@@ -9,6 +9,7 @@ export interface AccessTokenHolder {
   realm: Realm;
   clientId: string;
   subject: string;
+  issuedAt: Date;
   sessionId?: string;
 }
 
@@ -25,10 +26,11 @@ export class AccessTokenActivity {
     realm,
     clientId,
     subject,
+    issuedAt,
     sessionId,
   }: AccessTokenHolder): Promise<boolean> {
     const client = await this.clients.findByClientId(realm.id, clientId);
-    if (!client?.enabled) {
+    if (!client?.enabled || client.revokesTokensIssuedAt(issuedAt)) {
       return false;
     }
     if (sessionId === undefined) {

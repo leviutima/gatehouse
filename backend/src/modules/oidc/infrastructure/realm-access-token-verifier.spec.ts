@@ -229,6 +229,20 @@ describe('RealmAccessTokenVerifier', () => {
     await expect(verifier.verify(await sign())).resolves.toBeNull();
   });
 
+  it('rejects a token issued before the client revoked its tokens', async () => {
+    await clients.update('client-uuid', {
+      notBefore: new Date(now.getTime() + 1000),
+    });
+
+    await expect(verifier.verify(await sign())).resolves.toBeNull();
+  });
+
+  it('rejects a token without iat', async () => {
+    const { iat: _iat, ...claims } = validClaims();
+
+    await expect(verifier.verify(await sign(claims))).resolves.toBeNull();
+  });
+
   it('rejects a user token whose session has ended', async () => {
     await expect(
       verifier.verify(

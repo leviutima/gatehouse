@@ -56,6 +56,7 @@ export class RealmAccessTokenVerifier extends TokenVerifier {
     if (
       typeof claims?.sub !== 'string' ||
       typeof claims.client_id !== 'string' ||
+      typeof claims.iat !== 'number' ||
       (sessionId !== undefined && typeof sessionId !== 'string')
     ) {
       return null;
@@ -65,6 +66,7 @@ export class RealmAccessTokenVerifier extends TokenVerifier {
       realm,
       clientId: claims.client_id,
       subject: claims.sub,
+      issuedAt: new Date(claims.iat * 1000),
       sessionId,
     });
     if (!active) {

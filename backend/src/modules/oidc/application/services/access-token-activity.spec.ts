@@ -76,6 +76,7 @@ describe('AccessTokenActivity', () => {
     realm: shop,
     clientId: 'web',
     subject: ana.id,
+    issuedAt: TEST_NOW,
     sessionId: session.id,
   });
 
@@ -83,6 +84,7 @@ describe('AccessTokenActivity', () => {
     realm: shop,
     clientId: 'web',
     subject: web.id,
+    issuedAt: TEST_NOW,
   });
 
   it('keeps a user token active while its client, session and user are', async () => {
@@ -98,6 +100,24 @@ describe('AccessTokenActivity', () => {
 
     await expect(activity.isActive(userToken())).resolves.toBe(false);
     await expect(activity.isActive(serviceToken())).resolves.toBe(false);
+  });
+
+  it('drops every token the client was issued before its not-before', async () => {
+    await clients.update(web.id, {
+      notBefore: new Date(TEST_NOW.getTime() + 1000),
+    });
+
+    await expect(activity.isActive(userToken())).resolves.toBe(false);
+    await expect(activity.isActive(serviceToken())).resolves.toBe(false);
+  });
+
+  it('keeps the tokens the client was issued after its not-before', async () => {
+    await clients.update(web.id, {
+      notBefore: new Date(TEST_NOW.getTime() - 1000),
+    });
+
+    await expect(activity.isActive(userToken())).resolves.toBe(true);
+    await expect(activity.isActive(serviceToken())).resolves.toBe(true);
   });
 
   it('drops a token whose client is gone', async () => {
