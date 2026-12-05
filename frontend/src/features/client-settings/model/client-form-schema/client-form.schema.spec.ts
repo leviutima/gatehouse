@@ -18,6 +18,7 @@ const web: Client = {
   webOrigins: ['https://app.example'],
   grantTypes: ['AUTHORIZATION_CODE', 'REFRESH_TOKEN'],
   enabled: true,
+  notBefore: null,
 }
 
 describe('client form', () => {

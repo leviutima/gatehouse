@@ -7,6 +7,7 @@ import {
   createClient,
   getClient,
   listClients,
+  revokeClientTokens,
   rotateClientSecret,
   updateClient,
 } from './client-api.ts'
@@ -21,6 +22,7 @@ const billing = {
   webOrigins: [],
   grantTypes: ['CLIENT_CREDENTIALS'],
   enabled: true,
+  notBefore: null,
 }
 
 let lastBody: unknown
@@ -49,6 +51,8 @@ describe('listClients', () => {
   it.each([
     ['has an unknown type', [{ ...billing, type: 'SPA' }]],
     ['has an unknown grant', [{ ...billing, grantTypes: ['PASSWORD'] }]],
+    ['has a revocation time that is not a date', [{ ...billing, notBefore: 'yesterday' }]],
+    ['has no revocation time', [{ ...billing, notBefore: undefined }]],
   ])('rejects an answer that %s', async (_name, data) => {
     answer({ status: 200, data })
 
@@ -91,5 +95,15 @@ describe('one client', () => {
 
     await expect(rotateClientSecret('shop', 'billing')).resolves.toBe('n3w')
     expect(requests).toEqual(['POST /admin/realms/shop/clients/billing/secret'])
+  })
+
+  it('revokes every token of the client and reads when that happened', async () => {
+    const revoked = { ...billing, notBefore: '2026-12-05T14:03:00.000Z' }
+    const requests = answer({ status: 200, data: revoked })
+
+    await expect(revokeClientTokens('shop', 'a:b')).resolves.toEqual(revoked)
+    expect(requests).toEqual([
+      'POST /admin/realms/shop/clients/a%3Ab/revoke-tokens',
+    ])
   })
 })
