@@ -25,6 +25,7 @@ import { ExchangeAuthorizationCodeUseCase } from './application/use-cases/exchan
 import { GetUserInfoUseCase } from './application/use-cases/get-user-info.use-case.js';
 import { IssueClientCredentialsTokenUseCase } from './application/use-cases/issue-client-credentials-token.use-case.js';
 import { RefreshTokensUseCase } from './application/use-cases/refresh-tokens.use-case.js';
+import { RevokeTokenUseCase } from './application/use-cases/revoke-token.use-case.js';
 import { SignInUseCase } from './application/use-cases/sign-in.use-case.js';
 import { AuthorizationCodeRepository } from './domain/repositories/authorization-code.repository.js';
 import { RefreshTokenRepository } from './domain/repositories/refresh-token.repository.js';
@@ -40,6 +41,7 @@ import { AuthorizationController } from './presentation/controllers/authorizatio
 import { DiscoveryController } from './presentation/controllers/discovery.controller.js';
 import { JwksController } from './presentation/controllers/jwks.controller.js';
 import { LogoutController } from './presentation/controllers/logout.controller.js';
+import { RevocationController } from './presentation/controllers/revocation.controller.js';
 import { TokenController } from './presentation/controllers/token.controller.js';
 import { UserInfoController } from './presentation/controllers/user-info.controller.js';
 import { LoginCookies } from './presentation/http/login-cookies.js';
@@ -61,6 +63,7 @@ import { LoginTheme } from './presentation/login/login-theme.js';
     AuthorizationController,
     UserInfoController,
     LogoutController,
+    RevocationController,
     DiscoveryController,
   ],
   providers: [
@@ -91,6 +94,7 @@ import { LoginTheme } from './presentation/login/login-theme.js';
     RefreshTokenIssuer,
     UserTokenIssuer,
     RefreshTokensUseCase,
+    RevokeTokenUseCase,
     GetUserInfoUseCase,
     IdTokenHintReader,
     EndSessionUseCase,
