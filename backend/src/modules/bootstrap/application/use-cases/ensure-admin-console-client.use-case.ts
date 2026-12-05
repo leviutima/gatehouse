@@ -41,6 +41,7 @@ export class EnsureAdminConsoleClientUseCase {
       postLogoutRedirectUris: [`${base}/`],
       webOrigins: [new URL(base).origin],
       grantTypes: [GrantType.AUTHORIZATION_CODE, GrantType.REFRESH_TOKEN],
+      requireDpop: true,
     };
     Client.assertValid(data);
 
