@@ -3,9 +3,8 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
-import { AccessTokenIssuer } from '../src/modules/oidc/application/services/access-token-issuer.js';
-import { RealmRepository } from '../src/modules/realms/domain/repositories/realm.repository.js';
 import { PrismaService } from '../src/shared/infrastructure/prisma/prisma.service.js';
+import { userAccessToken } from './support/user-access-token.js';
 
 describe('Admin clients API (e2e)', () => {
   let app: INestApplication<App>;
@@ -29,15 +28,8 @@ describe('Admin clients API (e2e)', () => {
       .auth('billing', clientSecret)
       .send({ grant_type: 'client_credentials' });
 
-  async function tokenFor(realmName: string, userId: string): Promise<string> {
-    const realm = await app.get(RealmRepository).findByName(realmName);
-    const { token } = await app.get(AccessTokenIssuer).issue({
-      realm: realm!,
-      subject: userId,
-      clientId: 'admin-console',
-    });
-    return token;
-  }
+  const tokenFor = (realmName: string, userId: string) =>
+    userAccessToken(app, realmName, userId);
 
   async function createRealmWithAdmin(
     globalToken: string,
@@ -183,6 +175,7 @@ describe('Admin clients API (e2e)', () => {
       .expect(200);
 
     expect(list.map(({ clientId }: { clientId: string }) => clientId)).toEqual([
+      'admin-console',
       'billing',
       'web',
     ]);

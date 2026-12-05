@@ -3,9 +3,8 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
-import { AccessTokenIssuer } from '../src/modules/oidc/application/services/access-token-issuer.js';
-import { RealmRepository } from '../src/modules/realms/domain/repositories/realm.repository.js';
 import { PrismaService } from '../src/shared/infrastructure/prisma/prisma.service.js';
+import { userAccessToken } from './support/user-access-token.js';
 
 describe('Admin client roles API (e2e)', () => {
   let app: INestApplication<App>;
@@ -27,15 +26,8 @@ describe('Admin client roles API (e2e)', () => {
     `${realmPath}/users/${userId}/client-roles/${clientId}`;
   const roleNames = (body: { name: string }[]) => body.map(({ name }) => name);
 
-  async function tokenFor(realmName: string, userId: string): Promise<string> {
-    const realm = await app.get(RealmRepository).findByName(realmName);
-    const { token } = await app.get(AccessTokenIssuer).issue({
-      realm: realm!,
-      subject: userId,
-      clientId: 'admin-console',
-    });
-    return token;
-  }
+  const tokenFor = (realmName: string, userId: string) =>
+    userAccessToken(app, realmName, userId);
 
   async function createRealmWithAdmin(name: string, username: string) {
     await http()
