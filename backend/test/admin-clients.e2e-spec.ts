@@ -264,6 +264,25 @@ describe('Admin clients API (e2e)', () => {
     expect(body.secret).not.toBe(billingSecret);
     await requestToken(billingSecret).expect(401);
     await requestToken(body.secret).expect(200);
+    billingSecret = body.secret;
+  });
+
+  it('revokes the access tokens issued before the secret was replaced', async () => {
+    const { body: before } = await requestToken(billingSecret).expect(200);
+    const realmRead = (token: string) =>
+      http().get(`/admin/realms/${shop}`).auth(token, { type: 'bearer' });
+    await realmRead(before.access_token).expect(403);
+    await nextSecond();
+
+    const { body: rotated } = await http()
+      .post(`${clientsPath}/billing/secret`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(200);
+    billingSecret = rotated.secret;
+    const { body: after } = await requestToken(billingSecret).expect(200);
+
+    await realmRead(before.access_token).expect(401);
+    await realmRead(after.access_token).expect(403);
   });
 
   it('refuses to give a public client a secret', () => {
@@ -276,3 +295,9 @@ describe('Admin clients API (e2e)', () => {
       );
   });
 });
+
+function nextSecond(): Promise<void> {
+  return new Promise((resolve) =>
+    setTimeout(resolve, 1000 - (Date.now() % 1000) + 10),
+  );
+}
