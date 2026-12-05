@@ -16,3 +16,7 @@ export function consoleOidcConfig(
     postLogoutRedirectUri: `${consoleOrigin}/`,
   }
 }
+
+export function isConsoleClient(realm: string, clientId: string): boolean {
+  return realm === MASTER_REALM && clientId === CONSOLE_CLIENT_ID
+}

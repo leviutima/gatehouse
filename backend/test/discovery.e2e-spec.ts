@@ -42,6 +42,7 @@ describe('OpenID Provider configuration (e2e)', () => {
       introspection_endpoint: `${issuer}/protocol/openid-connect/token/introspect`,
       response_types_supported: ['code'],
       code_challenge_methods_supported: ['S256'],
+      dpop_signing_alg_values_supported: ['ES256'],
       id_token_signing_alg_values_supported: ['ES256'],
       scopes_supported: ['openid', 'profile', 'email'],
       token_endpoint_auth_methods_supported: [

@@ -11,6 +11,7 @@ export interface AuthorizationCodeProps {
   scope: string;
   codeChallenge: string;
   nonce: string | null;
+  dpopJkt?: string | null;
   expiresAt: Date;
   consumedAt: Date | null;
   createdAt: Date;
@@ -27,6 +28,7 @@ export class AuthorizationCode {
   readonly scope: string;
   readonly codeChallenge: string;
   readonly nonce: string | null;
+  readonly dpopJkt: string | null;
   readonly expiresAt: Date;
   readonly consumedAt: Date | null;
   readonly createdAt: Date;
@@ -42,6 +44,7 @@ export class AuthorizationCode {
     this.scope = props.scope;
     this.codeChallenge = props.codeChallenge;
     this.nonce = props.nonce;
+    this.dpopJkt = props.dpopJkt ?? null;
     this.expiresAt = props.expiresAt;
     this.consumedAt = props.consumedAt;
     this.createdAt = props.createdAt;

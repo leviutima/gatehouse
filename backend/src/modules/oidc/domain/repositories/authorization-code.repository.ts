@@ -10,6 +10,7 @@ export interface CreateAuthorizationCodeData {
   scope: string;
   codeChallenge: string;
   nonce: string | null;
+  dpopJkt?: string | null;
   expiresAt: Date;
 }
 

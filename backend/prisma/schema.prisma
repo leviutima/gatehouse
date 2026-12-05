@@ -90,6 +90,7 @@ model Client {
   grantTypes             GrantType[] @map("grant_types")
   enabled                Boolean     @default(true)
   notBefore              DateTime?   @map("not_before") @db.Timestamptz
+  requireDpop            Boolean     @default(false) @map("require_dpop")
   createdAt              DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt              DateTime    @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -182,6 +183,7 @@ model AuthorizationCode {
   scope         String
   codeChallenge String    @map("code_challenge")
   nonce         String?
+  dpopJkt       String?   @map("dpop_jkt")
   expiresAt     DateTime  @map("expires_at") @db.Timestamptz
   consumedAt    DateTime? @map("consumed_at") @db.Timestamptz
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
@@ -206,6 +208,7 @@ model RefreshToken {
   usedAt               DateTime? @map("used_at") @db.Timestamptz
   accessTokenJti       String?   @map("access_token_jti")
   accessTokenExpiresAt DateTime? @map("access_token_expires_at") @db.Timestamptz
+  dpopJkt              String?   @map("dpop_jkt")
   createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz
 
   client  Client  @relation(fields: [realmId, clientId], references: [realmId, id], onDelete: Cascade)
@@ -226,4 +229,14 @@ model RevokedAccessToken {
 
   @@index([expiresAt])
   @@map("revoked_access_tokens")
+}
+
+model DpopProofJti {
+  jkt       String
+  jti       String
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+
+  @@id([jkt, jti])
+  @@index([expiresAt])
+  @@map("dpop_proof_jtis")
 }

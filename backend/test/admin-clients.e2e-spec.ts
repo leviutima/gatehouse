@@ -102,6 +102,8 @@ describe('Admin clients API (e2e)', () => {
       webOrigins: [],
       grantTypes: ['CLIENT_CREDENTIALS'],
       enabled: true,
+      requireDpop: false,
+      notBefore: null,
       secret: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
       createdAt: expect.any(String),
       updatedAt: expect.any(String),
@@ -283,6 +285,31 @@ describe('Admin clients API (e2e)', () => {
 
     await realmRead(before.access_token).expect(401);
     await realmRead(after.access_token).expect(403);
+  });
+
+  it('revokes every token of a client on request, keeping its secret', async () => {
+    const { body: before } = await requestToken(billingSecret).expect(200);
+    const realmRead = (token: string) =>
+      http().get(`/admin/realms/${shop}`).auth(token, { type: 'bearer' });
+    await nextSecond();
+
+    const { body: revoked } = await http()
+      .post(`${clientsPath}/billing/revoke-tokens`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(200);
+    const { body: after } = await requestToken(billingSecret).expect(200);
+
+    expect(revoked).toMatchObject({ clientId: 'billing' });
+    expect(Date.parse(revoked.notBefore)).toBeGreaterThan(Date.now() - 60_000);
+    await realmRead(before.access_token).expect(401);
+    await realmRead(after.access_token).expect(403);
+  });
+
+  it('answers 404 when revoking the tokens of an unknown client', () => {
+    return http()
+      .post(`${clientsPath}/ghost/revoke-tokens`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(404);
   });
 
   it('refuses to give a public client a secret', () => {

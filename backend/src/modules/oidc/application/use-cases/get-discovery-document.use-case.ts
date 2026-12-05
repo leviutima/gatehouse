@@ -28,6 +28,7 @@ export interface DiscoveryDocument {
   revocation_endpoint_auth_methods_supported: string[];
   introspection_endpoint_auth_methods_supported: string[];
   code_challenge_methods_supported: string[];
+  dpop_signing_alg_values_supported: string[];
   scopes_supported: string[];
   claims_supported: string[];
   authorization_response_iss_parameter_supported: boolean;
@@ -74,6 +75,7 @@ export class GetDiscoveryDocumentUseCase {
         'client_secret_post',
       ],
       code_challenge_methods_supported: ['S256'],
+      dpop_signing_alg_values_supported: ['ES256'],
       scopes_supported: [...SUPPORTED_SCOPES],
       claims_supported: [
         'iss',

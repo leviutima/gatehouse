@@ -33,6 +33,7 @@ export interface BrowserLogin {
   password: string;
   scope?: string;
   nonce?: string;
+  dpopJkt?: string;
 }
 
 export interface BrowserLoginResult {
@@ -54,6 +55,7 @@ export function authorizationQuery(
     nonce: login.nonce ?? 'nonce-1',
     code_challenge: challenge.challenge,
     code_challenge_method: 'S256',
+    ...(login.dpopJkt === undefined ? {} : { dpop_jkt: login.dpopJkt }),
   }).toString();
 }
 

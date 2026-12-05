@@ -19,6 +19,11 @@ import { JoseJwtSigner } from '../../signing-keys/infrastructure/crypto/jose-jwt
 import { JoseJwtVerifier } from '../../signing-keys/infrastructure/crypto/jose-jwt-verifier.js';
 import { InMemorySigningKeyRepository } from '../../signing-keys/testing/in-memory-signing-key.repository.js';
 import { InMemoryUserRepository } from '../../users/testing/in-memory-user.repository.js';
+import { DpopProofVerifier } from '../../dpop/application/services/dpop-proof-verifier.js';
+import { HmacDpopNonces } from '../../dpop/infrastructure/crypto/hmac-dpop-nonces.js';
+import { JoseDpopProofReader } from '../../dpop/infrastructure/crypto/jose-dpop-proof-reader.js';
+import { DpopTestKey } from '../../dpop/testing/dpop-test-key.js';
+import { InMemoryDpopProofReplayRepository } from '../../dpop/testing/in-memory-dpop-proof-replay.repository.js';
 import { AccessTokenActivity } from '../application/services/access-token-activity.js';
 import { InMemoryRevokedAccessTokenRepository } from '../testing/in-memory-revoked-access-token.repository.js';
 import { JwtAccessTokenReader } from './jwt-access-token-reader.js';
@@ -37,12 +42,45 @@ describe('RealmAccessTokenVerifier', () => {
     }),
   );
   const issuer = realmIssuer.forRealm('shop');
+  const path = '/realms/shop/protocol/openid-connect/userinfo';
+  const url = `https://auth.example.com${path}`;
+  const nonces = new HmacDpopNonces(
+    new ConfigService<Env, true>({
+      GATEHOUSE_KEY_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
+    }),
+    new FixedClock(),
+  );
+  let key: DpopTestKey;
+
+  beforeAll(async () => {
+    key = await DpopTestKey.generate();
+  });
 
   let realms: InMemoryRealmRepository;
   let keys: InMemorySigningKeyRepository;
   let clients: InMemoryClientRepository;
   let revokedTokens: InMemoryRevokedAccessTokenRepository;
   let verifier: RealmAccessTokenVerifier;
+
+  const presented = (
+    token: string,
+    scheme: 'Bearer' | 'DPoP' = 'Bearer',
+    dpopProof?: string,
+  ) => verifier.verify({ scheme, token, dpopProof, method: 'GET', path });
+
+  const bearer = async (token: string) => {
+    const result = await presented(token);
+    return result.valid ? result.principal : null;
+  };
+
+  const proofFor = (token: string, withKey = key) =>
+    withKey.proof({
+      method: 'GET',
+      url,
+      accessToken: token,
+      nonce: nonces.issue(),
+      issuedAt: now,
+    });
   let privateKeys: Map<string, string>;
 
   async function addKey(
@@ -137,13 +175,23 @@ describe('RealmAccessTokenVerifier', () => {
         revokedTokens,
         clock,
       ),
+      new DpopProofVerifier(
+        new JoseDpopProofReader(),
+        nonces,
+        new InMemoryDpopProofReplayRepository(),
+        clock,
+      ),
+      nonces,
+      new ConfigService<Env, true>({
+        GATEHOUSE_ISSUER: 'https://auth.example.com',
+      }),
     );
     realms.realms.push(aRealm({ name: 'shop' }), aRealm({ name: 'other' }));
     await addKey('key-1');
   });
 
   it('turns a valid access token into the principal of its realm', async () => {
-    await expect(verifier.verify(await sign())).resolves.toEqual({
+    await expect(bearer(await sign())).resolves.toEqual({
       subject: 'client-uuid',
       realm: 'shop',
       clientId: 'billing',
@@ -153,7 +201,7 @@ describe('RealmAccessTokenVerifier', () => {
 
   it('reads the granted scopes of a user token', async () => {
     await expect(
-      verifier.verify(await sign({ ...validClaims(), scope: 'openid email' })),
+      bearer(await sign({ ...validClaims(), scope: 'openid email' })),
     ).resolves.toMatchObject({ scopes: ['openid', 'email'] });
   });
 
@@ -161,7 +209,7 @@ describe('RealmAccessTokenVerifier', () => {
     await addKey('key-0', 'shop-id', SigningKeyStatus.PASSIVE);
 
     await expect(
-      verifier.verify(await sign(validClaims(), { kid: 'key-0' })),
+      bearer(await sign(validClaims(), { kid: 'key-0' })),
     ).resolves.toMatchObject({ realm: 'shop' });
   });
 
@@ -169,7 +217,7 @@ describe('RealmAccessTokenVerifier', () => {
     await addKey('key-2');
 
     await expect(
-      verifier.verify(await sign(validClaims(), { signWith: 'key-2' })),
+      bearer(await sign(validClaims(), { signWith: 'key-2' })),
     ).resolves.toBeNull();
   });
 
@@ -177,21 +225,21 @@ describe('RealmAccessTokenVerifier', () => {
     await addKey('other-key', 'other-id');
 
     await expect(
-      verifier.verify(await sign(validClaims(), { kid: 'other-key' })),
+      bearer(await sign(validClaims(), { kid: 'other-key' })),
     ).resolves.toBeNull();
   });
 
   it('rejects a token of a disabled realm', async () => {
     realms.realms[0] = aRealm({ name: 'shop', enabled: false });
 
-    await expect(verifier.verify(await sign())).resolves.toBeNull();
+    await expect(bearer(await sign())).resolves.toBeNull();
   });
 
   it('rejects a token of an unknown realm', async () => {
     const ghost = realmIssuer.forRealm('ghost');
 
     await expect(
-      verifier.verify(await sign({ ...validClaims(), iss: ghost, aud: ghost })),
+      bearer(await sign({ ...validClaims(), iss: ghost, aud: ghost })),
     ).resolves.toBeNull();
   });
 
@@ -199,21 +247,19 @@ describe('RealmAccessTokenVerifier', () => {
     const foreign = 'https://evil.example.com/realms/shop';
 
     await expect(
-      verifier.verify(
-        await sign({ ...validClaims(), iss: foreign, aud: foreign }),
-      ),
+      bearer(await sign({ ...validClaims(), iss: foreign, aud: foreign })),
     ).resolves.toBeNull();
   });
 
   it('rejects a token of another type', async () => {
     await expect(
-      verifier.verify(await sign(validClaims(), { typ: 'JWT' })),
+      bearer(await sign(validClaims(), { typ: 'JWT' })),
     ).resolves.toBeNull();
   });
 
   it('rejects a token meant for another audience', async () => {
     await expect(
-      verifier.verify(
+      bearer(
         await sign({ ...validClaims(), aud: realmIssuer.forRealm('other') }),
       ),
     ).resolves.toBeNull();
@@ -221,20 +267,20 @@ describe('RealmAccessTokenVerifier', () => {
 
   it('rejects an expired token', async () => {
     await expect(
-      verifier.verify(await sign({ ...validClaims(), exp: nowSeconds - 1 })),
+      bearer(await sign({ ...validClaims(), exp: nowSeconds - 1 })),
     ).resolves.toBeNull();
   });
 
   it('rejects a token without client_id', async () => {
     const { client_id: _clientId, ...claims } = validClaims();
 
-    await expect(verifier.verify(await sign(claims))).resolves.toBeNull();
+    await expect(bearer(await sign(claims))).resolves.toBeNull();
   });
 
   it('rejects a token of a disabled client', async () => {
     await clients.update('client-uuid', { enabled: false });
 
-    await expect(verifier.verify(await sign())).resolves.toBeNull();
+    await expect(bearer(await sign())).resolves.toBeNull();
   });
 
   it('rejects a token issued before the client revoked its tokens', async () => {
@@ -242,7 +288,7 @@ describe('RealmAccessTokenVerifier', () => {
       notBefore: new Date(now.getTime() + 1000),
     });
 
-    await expect(verifier.verify(await sign())).resolves.toBeNull();
+    await expect(bearer(await sign())).resolves.toBeNull();
   });
 
   it('rejects a token whose jti was revoked', async () => {
@@ -252,36 +298,100 @@ describe('RealmAccessTokenVerifier', () => {
       expiresAt: new Date(now.getTime() + 300_000),
     });
 
-    await expect(verifier.verify(await sign())).resolves.toBeNull();
+    await expect(bearer(await sign())).resolves.toBeNull();
   });
 
   it('rejects a token without jti', async () => {
     const { jti: _jti, ...claims } = validClaims();
 
-    await expect(verifier.verify(await sign(claims))).resolves.toBeNull();
+    await expect(bearer(await sign(claims))).resolves.toBeNull();
   });
 
   it('rejects a token without iat', async () => {
     const { iat: _iat, ...claims } = validClaims();
 
-    await expect(verifier.verify(await sign(claims))).resolves.toBeNull();
+    await expect(bearer(await sign(claims))).resolves.toBeNull();
   });
 
   it('rejects a user token whose session has ended', async () => {
     await expect(
-      verifier.verify(
-        await sign({ ...validClaims(), sub: 'user-1', sid: 'gone' }),
-      ),
+      bearer(await sign({ ...validClaims(), sub: 'user-1', sid: 'gone' })),
     ).resolves.toBeNull();
   });
 
   it('rejects a sid that is not a string', async () => {
     await expect(
-      verifier.verify(await sign({ ...validClaims(), sid: 42 })),
+      bearer(await sign({ ...validClaims(), sid: 42 })),
     ).resolves.toBeNull();
   });
 
   it('rejects something that is not a JWT', async () => {
-    await expect(verifier.verify('not-a-jwt')).resolves.toBeNull();
+    await expect(bearer('not-a-jwt')).resolves.toBeNull();
+  });
+
+  describe('with DPoP', () => {
+    const bound = () =>
+      sign({ ...validClaims(), cnf: { jkt: key.thumbprint } });
+
+    it('accepts a bound token with a proof of its key', async () => {
+      const token = await bound();
+
+      const result = await presented(token, 'DPoP', await proofFor(token));
+      expect(result).toMatchObject({
+        valid: true,
+        principal: { subject: 'client-uuid' },
+        dpopNonce: expect.any(String),
+      });
+    });
+
+    it('refuses a bound token presented as a bearer token', async () => {
+      await expect(presented(await bound())).resolves.toMatchObject({
+        valid: false,
+        error: 'invalid_token',
+      });
+    });
+
+    it('refuses a bound token without a proof', async () => {
+      await expect(presented(await bound(), 'DPoP')).resolves.toMatchObject({
+        valid: false,
+        error: 'invalid_dpop_proof',
+      });
+    });
+
+    it('refuses a proof signed by another key', async () => {
+      const token = await bound();
+      const thief = await DpopTestKey.generate();
+
+      await expect(
+        presented(token, 'DPoP', await proofFor(token, thief)),
+      ).resolves.toMatchObject({ valid: false, error: 'invalid_dpop_proof' });
+    });
+
+    it('refuses a proof made for another access token', async () => {
+      const token = await bound();
+      const other = await sign({
+        ...validClaims(),
+        jti: 'token-2',
+        cnf: { jkt: key.thumbprint },
+      });
+
+      await expect(
+        presented(token, 'DPoP', await proofFor(other)),
+      ).resolves.toMatchObject({ valid: false, error: 'invalid_dpop_proof' });
+    });
+
+    it('refuses an unbound token presented with the DPoP scheme', async () => {
+      const token = await sign();
+
+      await expect(
+        presented(token, 'DPoP', await proofFor(token)),
+      ).resolves.toMatchObject({ valid: false, error: 'invalid_token' });
+    });
+
+    it('refuses a token whose cnf claim is malformed', async () => {
+      await expect(
+        bearer(await sign({ ...validClaims(), cnf: { jkt: 42 } })),
+      ).resolves.toBeNull();
+    });
   });
 });

@@ -6,9 +6,15 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Response } from 'express';
-import { TokenVerifier } from '../../application/auth/token-verifier.js';
+import {
+  TokenScheme,
+  TokenVerifier,
+} from '../../application/auth/token-verifier.js';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
 import type { AuthenticatedRequest } from '../http/authenticated-request.js';
+
+const DPOP_ALGORITHMS = 'algs="ES256"';
+const CHALLENGES = `Bearer, DPoP ${DPOP_ALGORITHMS}`;
 
 @Injectable()
 export class AccessTokenGuard implements CanActivate {
@@ -30,29 +36,56 @@ export class AccessTokenGuard implements CanActivate {
     const request = http.getRequest<AuthenticatedRequest>();
     const response = http.getResponse<Response>();
 
-    const token = extractBearerToken(request.headers.authorization);
-    if (!token) {
-      response.setHeader('WWW-Authenticate', 'Bearer');
-      throw unauthorized('Missing bearer token');
+    const credentials = parseAuthorization(request.headers.authorization);
+    if (!credentials) {
+      response.setHeader('WWW-Authenticate', CHALLENGES);
+      throw unauthorized('Missing access token');
     }
 
-    const principal = await this.tokenVerifier.verify(token);
-    if (!principal) {
-      response.setHeader('WWW-Authenticate', 'Bearer error="invalid_token"');
-      throw unauthorized('Invalid or expired token');
+    const dpopProof = request.headers.dpop;
+    const result = await this.tokenVerifier.verify({
+      ...credentials,
+      dpopProof: typeof dpopProof === 'string' ? dpopProof : undefined,
+      method: request.method,
+      path: request.originalUrl,
+    });
+    if (result.dpopNonce !== undefined) {
+      response.setHeader('DPoP-Nonce', result.dpopNonce);
+    }
+    if (!result.valid) {
+      response.setHeader(
+        'WWW-Authenticate',
+        challenge(credentials.scheme, result.error),
+      );
+      throw unauthorized(result.description);
     }
 
-    request.principal = principal;
+    request.principal = result.principal;
     return true;
   }
 }
 
-function extractBearerToken(header: string | undefined): string | null {
+function parseAuthorization(
+  header: string | undefined,
+): { scheme: TokenScheme; token: string } | null {
   const [scheme, token, ...rest] = header?.split(' ') ?? [];
-  if (scheme?.toLowerCase() !== 'bearer' || !token || rest.length > 0) {
+  if (!token || rest.length > 0) {
     return null;
   }
-  return token;
+  switch (scheme?.toLowerCase()) {
+    case 'bearer':
+      return { scheme: 'Bearer', token };
+    case 'dpop':
+      return { scheme: 'DPoP', token };
+    default:
+      return null;
+  }
+}
+
+function challenge(scheme: TokenScheme, error: string): string {
+  return scheme === 'DPoP'
+    ? `DPoP error="${error}", ${DPOP_ALGORITHMS}`
+    : `Bearer error="${error}"`;
 }
 
 function unauthorized(message: string): UnauthorizedException {

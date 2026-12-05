@@ -6,6 +6,7 @@ import { WebOriginPolicy } from './application/services/web-origin-policy.js';
 import { CreateClientUseCase } from './application/use-cases/create-client.use-case.js';
 import { GetClientUseCase } from './application/use-cases/get-client.use-case.js';
 import { ListClientsUseCase } from './application/use-cases/list-clients.use-case.js';
+import { RevokeClientTokensUseCase } from './application/use-cases/revoke-client-tokens.use-case.js';
 import { RotateClientSecretUseCase } from './application/use-cases/rotate-client-secret.use-case.js';
 import { UpdateClientUseCase } from './application/use-cases/update-client.use-case.js';
 import { ClientRepository } from './domain/repositories/client.repository.js';
@@ -25,6 +26,7 @@ import { WebOriginCorsMiddleware } from './presentation/http/web-origin-cors.mid
     GetClientUseCase,
     UpdateClientUseCase,
     RotateClientSecretUseCase,
+    RevokeClientTokensUseCase,
   ],
   exports: [
     ClientRepository,
@@ -34,6 +36,7 @@ import { WebOriginCorsMiddleware } from './presentation/http/web-origin-cors.mid
     GetClientUseCase,
     UpdateClientUseCase,
     RotateClientSecretUseCase,
+    RevokeClientTokensUseCase,
   ],
 })
 export class ClientsModule implements NestModule {
