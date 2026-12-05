@@ -4,6 +4,12 @@ import { RealmRepository } from '../../../realms/domain/repositories/realm.repos
 import { SUPPORTED_SCOPES } from '../../domain/scope.js';
 import { RealmIssuer } from '../realm-issuer.js';
 
+const CLIENT_AUTH_METHODS = [
+  'client_secret_basic',
+  'client_secret_post',
+  'none',
+] as const;
+
 export interface DiscoveryDocument {
   issuer: string;
   authorization_endpoint: string;
@@ -11,12 +17,14 @@ export interface DiscoveryDocument {
   userinfo_endpoint: string;
   jwks_uri: string;
   end_session_endpoint: string;
+  revocation_endpoint: string;
   response_types_supported: string[];
   response_modes_supported: string[];
   grant_types_supported: string[];
   subject_types_supported: string[];
   id_token_signing_alg_values_supported: string[];
   token_endpoint_auth_methods_supported: string[];
+  revocation_endpoint_auth_methods_supported: string[];
   code_challenge_methods_supported: string[];
   scopes_supported: string[];
   claims_supported: string[];
@@ -46,6 +54,7 @@ export class GetDiscoveryDocumentUseCase {
       userinfo_endpoint: endpoint('userinfo'),
       jwks_uri: endpoint('certs'),
       end_session_endpoint: endpoint('logout'),
+      revocation_endpoint: endpoint('revoke'),
       response_types_supported: ['code'],
       response_modes_supported: ['query'],
       grant_types_supported: [
@@ -55,11 +64,8 @@ export class GetDiscoveryDocumentUseCase {
       ],
       subject_types_supported: ['public'],
       id_token_signing_alg_values_supported: ['ES256'],
-      token_endpoint_auth_methods_supported: [
-        'client_secret_basic',
-        'client_secret_post',
-        'none',
-      ],
+      token_endpoint_auth_methods_supported: [...CLIENT_AUTH_METHODS],
+      revocation_endpoint_auth_methods_supported: [...CLIENT_AUTH_METHODS],
       code_challenge_methods_supported: ['S256'],
       scopes_supported: [...SUPPORTED_SCOPES],
       claims_supported: [
