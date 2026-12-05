@@ -44,11 +44,12 @@ model Realm {
   createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime        @updatedAt @map("updated_at") @db.Timestamptz
 
-  users       User[]
-  clients     Client[]
-  signingKeys SigningKey[]
-  roles       Role[]
-  sessions    Session[]
+  users               User[]
+  clients             Client[]
+  signingKeys         SigningKey[]
+  roles               Role[]
+  sessions            Session[]
+  revokedAccessTokens RevokedAccessToken[]
 
   @@map("realms")
 }
@@ -211,4 +212,16 @@ model RefreshToken {
 
   @@index([familyId])
   @@map("refresh_tokens")
+}
+
+model RevokedAccessToken {
+  jti       String   @id
+  realmId   String   @map("realm_id") @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  realm Realm @relation(fields: [realmId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("revoked_access_tokens")
 }
