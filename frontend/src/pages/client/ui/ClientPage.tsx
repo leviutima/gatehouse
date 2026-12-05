@@ -3,6 +3,7 @@ import { useClientQuery } from '@/entities/client'
 import { SessionExpiredError } from '@/entities/session'
 import { EditClientForm } from '@/features/client-settings'
 import { CreateRoleForm } from '@/features/create-role'
+import { RevokeClientTokens } from '@/features/revoke-client-tokens'
 import { RotateClientSecret } from '@/features/rotate-client-secret'
 import { hasHttpStatus } from '@/shared/api'
 import { LoadFailed, PageHeader, SettingsSection } from '@/shared/ui'
@@ -48,6 +49,12 @@ export function ClientPage({ realm, clientId }: ClientPageProps) {
           <RotateClientSecret realm={realm} clientId={data.clientId} />
         </SettingsSection>
       )}
+      <SettingsSection
+        title="Tokens"
+        description="Revoke every access and refresh token this client has received so far. The secret stays the same."
+      >
+        <RevokeClientTokens realm={realm} client={data} />
+      </SettingsSection>
       <SettingsSection
         title="Client roles"
         description={
