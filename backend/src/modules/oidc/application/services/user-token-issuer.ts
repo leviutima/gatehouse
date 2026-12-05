@@ -6,7 +6,7 @@ import { RoleRepository } from '../../../roles/domain/repositories/role.reposito
 import type { Session } from '../../../sessions/domain/entities/session.entity.js';
 import type { User } from '../../../users/domain/entities/user.entity.js';
 import { OPENID_SCOPE } from '../../domain/scope.js';
-import { AccessTokenIssuer } from './access-token-issuer.js';
+import { AccessTokenIssuer, AccessTokenType } from './access-token-issuer.js';
 import { IdTokenIssuer } from './id-token-issuer.js';
 import { RefreshTokenIssuer } from './refresh-token-issuer.js';
 
@@ -19,10 +19,12 @@ export interface UserTokenGrant {
   nonce: string | null;
   refreshScope?: string;
   refreshFamilyId?: string;
+  dpopJkt?: string;
 }
 
 export interface IssuedUserTokens {
   accessToken: string;
+  tokenType: AccessTokenType;
   idToken: string | null;
   refreshToken: string | null;
   expiresIn: number;
@@ -47,6 +49,7 @@ export class UserTokenIssuer {
     nonce,
     refreshScope = scope,
     refreshFamilyId,
+    dpopJkt,
   }: UserTokenGrant): Promise<IssuedUserTokens> {
     const scopes = scope.split(' ').filter(Boolean);
     const [realmRoles, clientRoles] = await Promise.all([
@@ -63,6 +66,7 @@ export class UserTokenIssuer {
         realm: realmRoles.map(({ name }) => name),
         client: clientRoles.map(({ name }) => name),
       },
+      dpopJkt,
     });
     const idToken = scopes.includes(OPENID_SCOPE)
       ? await this.idTokenIssuer.issue({
@@ -81,11 +85,13 @@ export class UserTokenIssuer {
           scope: refreshScope,
           familyId: refreshFamilyId,
           accessToken,
+          dpopJkt: client.isConfidential ? undefined : dpopJkt,
         })
       : null;
 
     return {
       accessToken: accessToken.token,
+      tokenType: accessToken.tokenType,
       idToken,
       refreshToken,
       expiresIn: accessToken.expiresIn,
