@@ -76,6 +76,7 @@ export class JwtAccessTokenReader extends AccessTokenReader {
           ? claims.scope.split(' ').filter(Boolean)
           : [],
       ...(sessionId === undefined ? {} : { sessionId }),
+      claims,
     };
   }
 }

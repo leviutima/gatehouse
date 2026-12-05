@@ -50,6 +50,7 @@ describe('RevokeTokenUseCase', () => {
       expiresAt,
       scopes: ['openid'],
       sessionId: 'session-1',
+      claims: {},
       ...overrides,
     });
     return tokenId;
