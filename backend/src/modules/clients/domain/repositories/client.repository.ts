@@ -22,6 +22,7 @@ export interface UpdateClientData {
   grantTypes?: GrantType[];
   enabled?: boolean;
   secretHash?: string;
+  notBefore?: Date;
 }
 
 export abstract class ClientRepository {
