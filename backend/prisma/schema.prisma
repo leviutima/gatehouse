@@ -183,6 +183,7 @@ model AuthorizationCode {
   scope         String
   codeChallenge String    @map("code_challenge")
   nonce         String?
+  dpopJkt       String?   @map("dpop_jkt")
   expiresAt     DateTime  @map("expires_at") @db.Timestamptz
   consumedAt    DateTime? @map("consumed_at") @db.Timestamptz
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
