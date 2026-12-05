@@ -24,6 +24,8 @@ export interface AccessTokenRequest {
 export interface IssuedAccessToken {
   token: string;
   expiresIn: number;
+  tokenId: string;
+  expiresAt: Date;
 }
 
 @Injectable()
@@ -46,6 +48,7 @@ export class AccessTokenIssuer {
     const issuer = this.realmIssuer.forRealm(realm.name);
     const issuedAt = Math.floor(this.clock.now().getTime() / 1000);
     const expiresIn = realm.accessTokenLifespan;
+    const tokenId = this.secretGenerator.generate();
 
     const token = await this.tokenSigner.sign(realm.id, ACCESS_TOKEN_TYPE, {
       iss: issuer,
@@ -54,13 +57,18 @@ export class AccessTokenIssuer {
       client_id: clientId,
       iat: issuedAt,
       exp: issuedAt + expiresIn,
-      jti: this.secretGenerator.generate(),
+      jti: tokenId,
       ...(scope === undefined ? {} : { scope }),
       ...(sessionId === undefined ? {} : { sid: sessionId }),
       ...roleClaims(clientId, roles),
     });
 
-    return { token, expiresIn };
+    return {
+      token,
+      expiresIn,
+      tokenId,
+      expiresAt: new Date((issuedAt + expiresIn) * 1000),
+    };
   }
 }
 

@@ -92,6 +92,17 @@ describe('AccessTokenIssuer', () => {
     });
   });
 
+  it('tells which jti it issued and when the token expires', async () => {
+    const issued = await issuer.issue({
+      realm,
+      subject: 'client-uuid',
+      clientId: 'billing',
+    });
+
+    expect(issued.tokenId).toBe('token-id-1');
+    expect(issued.expiresAt).toEqual(new Date((nowSeconds + 600) * 1000));
+  });
+
   it('carries the scope and the session of a user token', async () => {
     const { token } = await issuer.issue({
       realm,

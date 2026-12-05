@@ -16,6 +16,7 @@ import { AuthorizationCompleter } from './application/services/authorization-com
 import { AuthorizationRequestValidator } from './application/services/authorization-request-validator.js';
 import { IdTokenHintReader } from './application/services/id-token-hint-reader.js';
 import { IdTokenIssuer } from './application/services/id-token-issuer.js';
+import { RefreshFamilyRevoker } from './application/services/refresh-family-revoker.js';
 import { RefreshTokenIssuer } from './application/services/refresh-token-issuer.js';
 import { UserTokenIssuer } from './application/services/user-token-issuer.js';
 import { AuthorizeUseCase } from './application/use-cases/authorize.use-case.js';
@@ -95,6 +96,7 @@ import { LoginTheme } from './presentation/login/login-theme.js';
     IdTokenIssuer,
     ExchangeAuthorizationCodeUseCase,
     RefreshTokenIssuer,
+    RefreshFamilyRevoker,
     UserTokenIssuer,
     RefreshTokensUseCase,
     RevokeTokenUseCase,

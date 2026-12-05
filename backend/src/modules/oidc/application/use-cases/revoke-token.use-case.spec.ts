@@ -12,6 +12,7 @@ import { InMemoryRefreshTokenRepository } from '../../testing/in-memory-refresh-
 import { InMemoryRevokedAccessTokenRepository } from '../../testing/in-memory-revoked-access-token.repository.js';
 import { AccessTokenReader, ReadAccessToken } from '../access-token-reader.js';
 import { OAuthError } from '../errors/oauth.error.js';
+import { RefreshFamilyRevoker } from '../services/refresh-family-revoker.js';
 import { RevokeTokenUseCase } from './revoke-token.use-case.js';
 
 class FakeAccessTokenReader extends AccessTokenReader {
@@ -86,6 +87,7 @@ describe('RevokeTokenUseCase', () => {
       hasher,
       accessTokens,
       revokedTokens,
+      new RefreshFamilyRevoker(refreshTokens, revokedTokens, new FixedClock()),
       new FixedClock(),
     );
     web = await clients.create({
@@ -133,6 +135,27 @@ describe('RevokeTokenUseCase', () => {
 
     expect(refreshTokens.tokens.map(({ familyId }) => familyId)).toEqual([
       'family-2',
+    ]);
+  });
+
+  it('takes down the access tokens issued with the revoked family', async () => {
+    await refreshTokens.create({
+      realmId: shop.id,
+      tokenHash: 'hashed:refresh-1',
+      familyId: 'family-1',
+      clientId: web.id,
+      userId: 'user-1',
+      sessionId: 'session-1',
+      scope: 'openid',
+      expiresAt,
+      accessTokenId: 'jti-of-refresh-1',
+      accessTokenExpiresAt: expiresAt,
+    });
+
+    await revoke('refresh-1', 'refresh_token');
+
+    expect(revokedTokens.revoked).toEqual([
+      { jti: 'jti-of-refresh-1', realmId: shop.id, expiresAt },
     ]);
   });
 
