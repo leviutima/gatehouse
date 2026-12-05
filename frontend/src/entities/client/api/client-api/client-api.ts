@@ -19,6 +19,7 @@ export interface ClientSettings {
   webOrigins: string[]
   grantTypes: GrantType[]
   enabled: boolean
+  requireDpop: boolean
 }
 
 export interface NewClient extends Omit<ClientSettings, 'enabled'> {

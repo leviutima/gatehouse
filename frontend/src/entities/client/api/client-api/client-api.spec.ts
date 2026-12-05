@@ -22,6 +22,7 @@ const billing = {
   webOrigins: [],
   grantTypes: ['CLIENT_CREDENTIALS'],
   enabled: true,
+  requireDpop: false,
   notBefore: null,
 }
 
@@ -53,6 +54,7 @@ describe('listClients', () => {
     ['has an unknown grant', [{ ...billing, grantTypes: ['PASSWORD'] }]],
     ['has a revocation time that is not a date', [{ ...billing, notBefore: 'yesterday' }]],
     ['has no revocation time', [{ ...billing, notBefore: undefined }]],
+    ['does not say whether it requires DPoP', [{ ...billing, requireDpop: undefined }]],
   ])('rejects an answer that %s', async (_name, data) => {
     answer({ status: 200, data })
 
@@ -86,6 +88,7 @@ describe('one client', () => {
         postLogoutRedirectUris: [],
         webOrigins: [],
         grantTypes: ['CLIENT_CREDENTIALS'],
+        requireDpop: false,
       }),
     ).resolves.toEqual({ ...billing, secret: 's3cret' })
   })
