@@ -103,6 +103,31 @@ describe('AccessTokenIssuer', () => {
     expect(issued.expiresAt).toEqual(new Date((nowSeconds + 600) * 1000));
   });
 
+  it('binds the token to a DPoP key when given its thumbprint', async () => {
+    const { token, tokenType } = await issuer.issue({
+      realm,
+      subject: 'client-uuid',
+      clientId: 'billing',
+      dpopJkt: 'thumbprint-1',
+    });
+
+    const { payload } = await verify(token);
+    expect(tokenType).toBe('DPoP');
+    expect(payload.cnf).toEqual({ jkt: 'thumbprint-1' });
+  });
+
+  it('issues a plain bearer token without a DPoP key', async () => {
+    const { token, tokenType } = await issuer.issue({
+      realm,
+      subject: 'client-uuid',
+      clientId: 'billing',
+    });
+
+    const { payload } = await verify(token);
+    expect(tokenType).toBe('Bearer');
+    expect(payload).not.toHaveProperty('cnf');
+  });
+
   it('carries the scope and the session of a user token', async () => {
     const { token } = await issuer.issue({
       realm,
