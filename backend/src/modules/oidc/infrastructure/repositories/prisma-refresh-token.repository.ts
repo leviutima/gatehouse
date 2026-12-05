@@ -20,8 +20,13 @@ export class PrismaRefreshTokenRepository extends RefreshTokenRepository {
     return row ? RefreshTokenMapper.toDomain(row) : null;
   }
 
-  async create(data: CreateRefreshTokenData): Promise<RefreshToken> {
-    const row = await this.prisma.db.refreshToken.create({ data });
+  async create({
+    accessTokenId,
+    ...data
+  }: CreateRefreshTokenData): Promise<RefreshToken> {
+    const row = await this.prisma.db.refreshToken.create({
+      data: { ...data, accessTokenJti: accessTokenId },
+    });
     return RefreshTokenMapper.toDomain(row);
   }
 
@@ -33,7 +38,13 @@ export class PrismaRefreshTokenRepository extends RefreshTokenRepository {
     return count === 1;
   }
 
-  async revokeFamily(familyId: string): Promise<void> {
-    await this.prisma.db.refreshToken.deleteMany({ where: { familyId } });
+  async revokeFamily(familyId: string): Promise<RefreshToken[]> {
+    const rows = await this.prisma.db.refreshToken.findMany({
+      where: { familyId },
+    });
+    await this.prisma.db.refreshToken.deleteMany({
+      where: { id: { in: rows.map(({ id }) => id) } },
+    });
+    return rows.map((row) => RefreshTokenMapper.toDomain(row));
   }
 }

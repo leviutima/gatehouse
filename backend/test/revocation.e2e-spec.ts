@@ -134,9 +134,12 @@ describe('Token revocation (e2e)', () => {
     await userInfo((refreshed as TokenBody).access_token).expect(200);
   });
 
-  it('revokes a refresh token together with its whole family', async () => {
+  it('revokes a refresh token together with its whole family and their access tokens', async () => {
     const tokens = await userTokens();
-    const { body: rotated } = await refresh(tokens.refresh_token!).expect(200);
+    const { body } = await refresh(tokens.refresh_token!).expect(200);
+    const rotated = body as TokenBody;
+    await userInfo(tokens.access_token).expect(200);
+    await userInfo(rotated.access_token).expect(200);
 
     await revoke({
       client_id: 'app',
@@ -144,9 +147,26 @@ describe('Token revocation (e2e)', () => {
       token_type_hint: 'refresh_token',
     }).expect(200);
 
-    await refresh((rotated as TokenBody).refresh_token!)
+    await refresh(rotated.refresh_token!)
       .expect(400)
-      .expect(({ body }) => expect(body.error).toBe('invalid_grant'));
+      .expect(({ body: error }) => expect(error.error).toBe('invalid_grant'));
+    await userInfo(tokens.access_token).expect(401);
+    await userInfo(rotated.access_token).expect(401);
+  });
+
+  it('keeps the other logins of the same user alive', async () => {
+    const first = await userTokens();
+    const second = await userTokens();
+
+    await revoke({
+      client_id: 'app',
+      token: first.refresh_token!,
+      token_type_hint: 'refresh_token',
+    }).expect(200);
+
+    await userInfo(first.access_token).expect(401);
+    await userInfo(second.access_token).expect(200);
+    await refresh(second.refresh_token!).expect(200);
   });
 
   it('lets a confidential client revoke its own token with HTTP Basic', async () => {

@@ -13,6 +13,7 @@ import { RefreshTokenRepository } from '../../domain/repositories/refresh-token.
 import { RevokedAccessTokenRepository } from '../../domain/repositories/revoked-access-token.repository.js';
 import { AccessTokenReader } from '../access-token-reader.js';
 import { OAuthError } from '../errors/oauth.error.js';
+import { RefreshFamilyRevoker } from '../services/refresh-family-revoker.js';
 
 export interface RevokeTokenInput {
   realmName: string;
@@ -38,6 +39,7 @@ export class RevokeTokenUseCase {
     private readonly secretHasher: SecretHasher,
     private readonly accessTokens: AccessTokenReader,
     private readonly revokedTokens: RevokedAccessTokenRepository,
+    private readonly familyRevoker: RefreshFamilyRevoker,
     private readonly clock: Clock,
   ) {}
 
@@ -105,7 +107,7 @@ export class RevokeTokenUseCase {
       return false;
     }
     if (stored.clientId === client.id) {
-      await this.refreshTokens.revokeFamily(stored.familyId);
+      await this.familyRevoker.revoke(stored.familyId);
     }
     return true;
   };

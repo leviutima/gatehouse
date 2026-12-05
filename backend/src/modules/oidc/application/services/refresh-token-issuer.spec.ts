@@ -60,4 +60,20 @@ describe('RefreshTokenIssuer', () => {
 
     expect(tokens.tokens[1].familyId).toBe(tokens.tokens[0].familyId);
   });
+
+  it('remembers the access token issued alongside it', async () => {
+    const expiresAt = new Date(TEST_NOW.getTime() + 300_000);
+
+    await issuer.issue({
+      clientId: 'client-1',
+      session,
+      scope: 'openid',
+      accessToken: { tokenId: 'jti-1', expiresAt },
+    });
+
+    expect(tokens.tokens[0]).toMatchObject({
+      accessTokenId: 'jti-1',
+      accessTokenExpiresAt: expiresAt,
+    });
+  });
 });
