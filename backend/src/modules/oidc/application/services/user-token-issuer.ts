@@ -53,7 +53,7 @@ export class UserTokenIssuer {
       this.roles.listForUser(user.id),
       this.roles.listForUser(user.id, client.id),
     ]);
-    const { token, expiresIn } = await this.accessTokenIssuer.issue({
+    const accessToken = await this.accessTokenIssuer.issue({
       realm,
       subject: user.id,
       clientId: client.clientId,
@@ -80,9 +80,16 @@ export class UserTokenIssuer {
           session,
           scope: refreshScope,
           familyId: refreshFamilyId,
+          accessToken,
         })
       : null;
 
-    return { accessToken: token, idToken, refreshToken, expiresIn, scope };
+    return {
+      accessToken: accessToken.token,
+      idToken,
+      refreshToken,
+      expiresIn: accessToken.expiresIn,
+      scope,
+    };
   }
 }

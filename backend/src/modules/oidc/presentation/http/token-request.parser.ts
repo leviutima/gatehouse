@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import type { ClientCredentials } from '../../../clients/application/services/client-authenticator.js';
 import { OAuthError } from '../../application/errors/oauth.error.js';
 import {
@@ -16,8 +17,18 @@ export function assertFormEncoded(contentType: string | undefined): void {
   }
 }
 
+export interface ClientAuthenticationFields {
+  [field: string]: unknown;
+  client_id?: string;
+  client_secret?: string;
+}
+
 export function parseTokenRequest(body: unknown): TokenRequest {
-  const result = tokenRequestSchema.safeParse(body);
+  return parseFormRequest(tokenRequestSchema, body);
+}
+
+export function parseFormRequest<T>(schema: z.ZodType<T>, body: unknown): T {
+  const result = schema.safeParse(body);
   if (!result.success) {
     const [issue] = result.error.issues;
     const field = issue.path.map(String).join('.') || 'body';
@@ -28,7 +39,7 @@ export function parseTokenRequest(body: unknown): TokenRequest {
 
 export function resolveClientCredentials(
   authorization: string | undefined,
-  request: TokenRequest,
+  request: ClientAuthenticationFields,
 ): ClientCredentials {
   const basic = parseBasicCredentials(authorization);
   if (basic) {

@@ -11,6 +11,7 @@ import { RealmRepository } from '../../../realms/domain/repositories/realm.repos
 import { SessionManager } from '../../../sessions/application/services/session-manager.js';
 import { RefreshTokenRepository } from '../../domain/repositories/refresh-token.repository.js';
 import { OAuthError } from '../errors/oauth.error.js';
+import { RefreshFamilyRevoker } from '../services/refresh-family-revoker.js';
 import {
   IssuedUserTokens,
   UserTokenIssuer,
@@ -32,6 +33,7 @@ export class RefreshTokensUseCase {
     private readonly realms: RealmRepository,
     private readonly clientAuthenticator: ClientAuthenticator,
     private readonly refreshTokens: RefreshTokenRepository,
+    private readonly familyRevoker: RefreshFamilyRevoker,
     private readonly secretHasher: SecretHasher,
     private readonly sessions: SessionManager,
     private readonly userTokenIssuer: UserTokenIssuer,
@@ -75,11 +77,14 @@ export class RefreshTokensUseCase {
 
     const now = this.clock.now();
     if (stored.isUsed || !(await this.refreshTokens.markUsed(stored.id, now))) {
-      await this.refreshTokens.revokeFamily(stored.familyId);
+      await this.familyRevoker.revoke(stored.familyId);
       await this.sessions.end(stored.sessionId);
       throw OAuthError.invalidGrant(INVALID_REFRESH_TOKEN);
     }
-    if (stored.isExpiredAt(now)) {
+    if (
+      stored.isExpiredAt(now) ||
+      client.revokesTokensIssuedAt(stored.createdAt)
+    ) {
       throw OAuthError.invalidGrant(INVALID_REFRESH_TOKEN);
     }
 

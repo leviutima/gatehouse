@@ -38,6 +38,8 @@ describe('OpenID Provider configuration (e2e)', () => {
       userinfo_endpoint: `${issuer}/protocol/openid-connect/userinfo`,
       jwks_uri: `${issuer}/protocol/openid-connect/certs`,
       end_session_endpoint: `${issuer}/protocol/openid-connect/logout`,
+      revocation_endpoint: `${issuer}/protocol/openid-connect/revoke`,
+      introspection_endpoint: `${issuer}/protocol/openid-connect/token/introspect`,
       response_types_supported: ['code'],
       code_challenge_methods_supported: ['S256'],
       id_token_signing_alg_values_supported: ['ES256'],
@@ -46,6 +48,15 @@ describe('OpenID Provider configuration (e2e)', () => {
         'client_secret_basic',
         'client_secret_post',
         'none',
+      ],
+      revocation_endpoint_auth_methods_supported: [
+        'client_secret_basic',
+        'client_secret_post',
+        'none',
+      ],
+      introspection_endpoint_auth_methods_supported: [
+        'client_secret_basic',
+        'client_secret_post',
       ],
       authorization_response_iss_parameter_supported: true,
     });
