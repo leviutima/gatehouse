@@ -76,4 +76,19 @@ describe('RefreshTokenIssuer', () => {
       accessTokenExpiresAt: expiresAt,
     });
   });
+
+  it('binds the refresh token to a DPoP key when given one', async () => {
+    await issuer.issue({
+      clientId: 'client-1',
+      session,
+      scope: 'openid',
+      dpopJkt: 'thumbprint-1',
+    });
+    await issuer.issue({ clientId: 'client-1', session, scope: 'openid' });
+
+    expect(tokens.tokens.map(({ dpopJkt }) => dpopJkt)).toEqual([
+      'thumbprint-1',
+      null,
+    ]);
+  });
 });
