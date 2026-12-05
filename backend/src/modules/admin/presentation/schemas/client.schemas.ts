@@ -14,6 +14,10 @@ export const createClientSchema = z.object({
       'Browser origins allowed to call the token, userinfo and admin endpoints (CORS)',
   }),
   grantTypes: z.array(z.enum(GrantType)),
+  requireDpop: z.boolean().default(false).meta({
+    description:
+      'Refuse tokens to this client unless it proves possession of a key with DPoP (RFC 9449)',
+  }),
 });
 
 export type CreateClientRequest = z.infer<typeof createClientSchema>;
@@ -26,6 +30,7 @@ export const updateClientSchema = z
     webOrigins: z.array(z.string()),
     grantTypes: z.array(z.enum(GrantType)),
     enabled: z.boolean(),
+    requireDpop: z.boolean(),
   })
   .partial()
   .meta({
@@ -44,6 +49,7 @@ export const clientResponseSchema = z.object({
   webOrigins: z.array(z.string()),
   grantTypes: z.array(z.enum(GrantType)),
   enabled: z.boolean(),
+  requireDpop: z.boolean(),
   notBefore: z.iso.datetime().nullable().meta({
     description:
       'Tokens issued to the client before this instant are revoked. Null until a revocation or a secret rotation',
@@ -80,6 +86,7 @@ export function toClientResponse(client: Client): ClientResponse {
     webOrigins: [...client.webOrigins],
     grantTypes: [...client.grantTypes],
     enabled: client.enabled,
+    requireDpop: client.requireDpop,
     notBefore: client.notBefore?.toISOString() ?? null,
     createdAt: client.createdAt.toISOString(),
     updatedAt: client.updatedAt.toISOString(),
