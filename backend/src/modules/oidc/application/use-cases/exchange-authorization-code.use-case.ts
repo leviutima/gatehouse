@@ -13,6 +13,7 @@ import { UserRepository } from '../../../users/domain/repositories/user.reposito
 import { AuthorizationCodeRepository } from '../../domain/repositories/authorization-code.repository.js';
 import { CodeChallengeVerifier } from '../code-challenge-verifier.js';
 import { OAuthError } from '../errors/oauth.error.js';
+import { DpopTokenBinder } from '../services/dpop-token-binder.js';
 import {
   IssuedUserTokens,
   UserTokenIssuer,
@@ -24,6 +25,7 @@ export interface AuthorizationCodeTokenInput {
   code: string | undefined;
   redirectUri: string | undefined;
   codeVerifier: string | undefined;
+  dpopProof?: string;
 }
 
 @Injectable()
@@ -37,6 +39,7 @@ export class ExchangeAuthorizationCodeUseCase {
     private readonly users: UserRepository,
     private readonly sessions: SessionManager,
     private readonly userTokenIssuer: UserTokenIssuer,
+    private readonly dpopBinder: DpopTokenBinder,
     private readonly clock: Clock,
   ) {}
 
@@ -46,6 +49,7 @@ export class ExchangeAuthorizationCodeUseCase {
     code,
     redirectUri,
     codeVerifier,
+    dpopProof,
   }: AuthorizationCodeTokenInput): Promise<IssuedUserTokens> {
     const realm = await this.realms.findByName(realmName);
     if (!realm?.enabled) {
@@ -66,6 +70,11 @@ export class ExchangeAuthorizationCodeUseCase {
         'code, redirect_uri and code_verifier are required',
       );
     }
+    const dpopJkt = await this.dpopBinder.bind({
+      realm,
+      client,
+      proof: dpopProof,
+    });
 
     const stored = await this.codes.findByCodeHash(
       this.secretHasher.hash(code),
@@ -104,6 +113,7 @@ export class ExchangeAuthorizationCodeUseCase {
       session,
       scope: stored.scope,
       nonce: stored.nonce,
+      dpopJkt,
     });
   }
 }
