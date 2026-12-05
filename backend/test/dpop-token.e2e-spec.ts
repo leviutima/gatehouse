@@ -55,10 +55,11 @@ describe('DPoP at the token endpoint (e2e)', () => {
     });
   }
 
-  async function signIn(clientId = 'spa') {
+  async function signIn(dpopJkt?: string) {
     return signInThroughBrowser(app, {
       realm: realmName,
-      clientId,
+      clientId: 'spa',
+      dpopJkt,
       redirectUri,
       identifier: 'ana',
       password,
@@ -219,6 +220,38 @@ describe('DPoP at the token endpoint (e2e)', () => {
       await proof(key, nonceOf(first)),
     ).expect(200);
     expect((body as TokenBody).token_type).toBe('DPoP');
+  });
+
+  it('binds the code to the key named at the authorization endpoint', async () => {
+    const login = await signIn(key.thumbprint);
+
+    const { body } = await post(exchangeForm(login), await proof()).expect(200);
+    expect(decodeJwt((body as TokenBody).access_token).cnf).toEqual({
+      jkt: key.thumbprint,
+    });
+  });
+
+  it('refuses a bound code exchanged with another key or without a proof', async () => {
+    const thief = await DpopTestKey.generate();
+    const stolen = await signIn(key.thumbprint);
+    const bare = await signIn(key.thumbprint);
+
+    await post(exchangeForm(stolen), await proof(thief))
+      .expect(400)
+      .expect(({ body }) => expect(body.error).toBe('invalid_dpop_proof'));
+    await post(exchangeForm(bare))
+      .expect(400)
+      .expect(({ body }) => expect(body.error).toBe('invalid_dpop_proof'));
+  });
+
+  it('burns a bound code once someone tried it with the wrong key', async () => {
+    const thief = await DpopTestKey.generate();
+    const login = await signIn(key.thumbprint);
+    await post(exchangeForm(login), await proof(thief)).expect(400);
+
+    await post(exchangeForm(login), await proof())
+      .expect(400)
+      .expect(({ body }) => expect(body.error).toBe('invalid_grant'));
   });
 
   it('binds the refresh token of a public client to its key', async () => {
