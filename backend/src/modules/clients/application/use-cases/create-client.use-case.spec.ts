@@ -63,6 +63,17 @@ describe('CreateClientUseCase', () => {
     expect(client.secretHash).toBe('hashed:secret-1');
   });
 
+  it('accepts DPoP-bound tokens only when asked to', async () => {
+    const { client: optional } = await useCase.execute(web);
+    const { client: required } = await useCase.execute({
+      ...billing,
+      requireDpop: true,
+    });
+
+    expect(optional.requireDpop).toBe(false);
+    expect(required.requireDpop).toBe(true);
+  });
+
   it('fails for an unknown realm', async () => {
     await expect(
       useCase.execute({ ...web, realmName: 'missing' }),
