@@ -14,6 +14,7 @@ import type { Session } from '../../../sessions/domain/entities/session.entity.j
 import { InMemorySessionRepository } from '../../../sessions/testing/in-memory-session.repository.js';
 import type { User } from '../../../users/domain/entities/user.entity.js';
 import { InMemoryUserRepository } from '../../../users/testing/in-memory-user.repository.js';
+import { InMemoryRevokedAccessTokenRepository } from '../../testing/in-memory-revoked-access-token.repository.js';
 import { AccessTokenActivity } from './access-token-activity.js';
 
 describe('AccessTokenActivity', () => {
@@ -23,6 +24,7 @@ describe('AccessTokenActivity', () => {
   let clients: InMemoryClientRepository;
   let sessions: InMemorySessionRepository;
   let users: InMemoryUserRepository;
+  let revokedTokens: InMemoryRevokedAccessTokenRepository;
   let clock: ManualClock;
   let activity: AccessTokenActivity;
   let web: Client;
@@ -33,6 +35,7 @@ describe('AccessTokenActivity', () => {
     clients = new InMemoryClientRepository();
     sessions = new InMemorySessionRepository();
     users = new InMemoryUserRepository();
+    revokedTokens = new InMemoryRevokedAccessTokenRepository();
     clock = new ManualClock();
     activity = new AccessTokenActivity(
       clients,
@@ -44,6 +47,7 @@ describe('AccessTokenActivity', () => {
         clock,
       ),
       users,
+      revokedTokens,
       clock,
     );
     web = await clients.create({
@@ -74,6 +78,7 @@ describe('AccessTokenActivity', () => {
 
   const userToken = () => ({
     realm: shop,
+    tokenId: 'user-jti',
     clientId: 'web',
     subject: ana.id,
     issuedAt: TEST_NOW,
@@ -82,6 +87,7 @@ describe('AccessTokenActivity', () => {
 
   const serviceToken = () => ({
     realm: shop,
+    tokenId: 'service-jti',
     clientId: 'web',
     subject: web.id,
     issuedAt: TEST_NOW,
@@ -117,6 +123,17 @@ describe('AccessTokenActivity', () => {
     });
 
     await expect(activity.isActive(userToken())).resolves.toBe(true);
+    await expect(activity.isActive(serviceToken())).resolves.toBe(true);
+  });
+
+  it('drops a token whose jti was revoked, and only that one', async () => {
+    await revokedTokens.revoke({
+      jti: 'user-jti',
+      realmId: shop.id,
+      expiresAt: new Date(TEST_NOW.getTime() + 300_000),
+    });
+
+    await expect(activity.isActive(userToken())).resolves.toBe(false);
     await expect(activity.isActive(serviceToken())).resolves.toBe(true);
   });
 

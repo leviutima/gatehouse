@@ -20,6 +20,8 @@ import { JoseJwtVerifier } from '../../signing-keys/infrastructure/crypto/jose-j
 import { InMemorySigningKeyRepository } from '../../signing-keys/testing/in-memory-signing-key.repository.js';
 import { InMemoryUserRepository } from '../../users/testing/in-memory-user.repository.js';
 import { AccessTokenActivity } from '../application/services/access-token-activity.js';
+import { InMemoryRevokedAccessTokenRepository } from '../testing/in-memory-revoked-access-token.repository.js';
+import { JwtAccessTokenReader } from './jwt-access-token-reader.js';
 import { ConfigRealmIssuer } from './config-realm-issuer.js';
 import { RealmAccessTokenVerifier } from './realm-access-token-verifier.js';
 
@@ -39,6 +41,7 @@ describe('RealmAccessTokenVerifier', () => {
   let realms: InMemoryRealmRepository;
   let keys: InMemorySigningKeyRepository;
   let clients: InMemoryClientRepository;
+  let revokedTokens: InMemoryRevokedAccessTokenRepository;
   let verifier: RealmAccessTokenVerifier;
   let privateKeys: Map<string, string>;
 
@@ -70,6 +73,7 @@ describe('RealmAccessTokenVerifier', () => {
     client_id: 'billing',
     iat: nowSeconds,
     exp: nowSeconds + 300,
+    jti: 'token-1',
   });
 
   function sign(
@@ -111,11 +115,15 @@ describe('RealmAccessTokenVerifier', () => {
     const sessions = new InMemorySessionRepository();
     const users = new InMemoryUserRepository();
     const clock = new FixedClock();
+    revokedTokens = new InMemoryRevokedAccessTokenRepository();
     verifier = new RealmAccessTokenVerifier(
-      realmIssuer,
-      realms,
-      keys,
-      new JoseJwtVerifier(),
+      new JwtAccessTokenReader(
+        realmIssuer,
+        realms,
+        keys,
+        new JoseJwtVerifier(),
+        clock,
+      ),
       new AccessTokenActivity(
         clients,
         new SessionManager(
@@ -126,9 +134,9 @@ describe('RealmAccessTokenVerifier', () => {
           clock,
         ),
         users,
+        revokedTokens,
         clock,
       ),
-      clock,
     );
     realms.realms.push(aRealm({ name: 'shop' }), aRealm({ name: 'other' }));
     await addKey('key-1');
@@ -235,6 +243,22 @@ describe('RealmAccessTokenVerifier', () => {
     });
 
     await expect(verifier.verify(await sign())).resolves.toBeNull();
+  });
+
+  it('rejects a token whose jti was revoked', async () => {
+    await revokedTokens.revoke({
+      jti: 'token-1',
+      realmId: 'shop-id',
+      expiresAt: new Date(now.getTime() + 300_000),
+    });
+
+    await expect(verifier.verify(await sign())).resolves.toBeNull();
+  });
+
+  it('rejects a token without jti', async () => {
+    const { jti: _jti, ...claims } = validClaims();
+
+    await expect(verifier.verify(await sign(claims))).resolves.toBeNull();
   });
 
   it('rejects a token without iat', async () => {

@@ -4,9 +4,11 @@ import { ClientRepository } from '../../../clients/domain/repositories/client.re
 import type { Realm } from '../../../realms/domain/entities/realm.entity.js';
 import { SessionManager } from '../../../sessions/application/services/session-manager.js';
 import { UserRepository } from '../../../users/domain/repositories/user.repository.js';
+import { RevokedAccessTokenRepository } from '../../domain/repositories/revoked-access-token.repository.js';
 
 export interface AccessTokenHolder {
   realm: Realm;
+  tokenId: string;
   clientId: string;
   subject: string;
   issuedAt: Date;
@@ -19,11 +21,13 @@ export class AccessTokenActivity {
     private readonly clients: ClientRepository,
     private readonly sessions: SessionManager,
     private readonly users: UserRepository,
+    private readonly revokedTokens: RevokedAccessTokenRepository,
     private readonly clock: Clock,
   ) {}
 
   async isActive({
     realm,
+    tokenId,
     clientId,
     subject,
     issuedAt,
@@ -31,6 +35,9 @@ export class AccessTokenActivity {
   }: AccessTokenHolder): Promise<boolean> {
     const client = await this.clients.findByClientId(realm.id, clientId);
     if (!client?.enabled || client.revokesTokensIssuedAt(issuedAt)) {
+      return false;
+    }
+    if (await this.revokedTokens.isRevoked(tokenId)) {
       return false;
     }
     if (sessionId === undefined) {

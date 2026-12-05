@@ -6,6 +6,7 @@ import { RolesModule } from '../roles/roles.module.js';
 import { SessionsModule } from '../sessions/sessions.module.js';
 import { SigningKeysModule } from '../signing-keys/signing-keys.module.js';
 import { UsersModule } from '../users/users.module.js';
+import { AccessTokenReader } from './application/access-token-reader.js';
 import { CodeChallengeVerifier } from './application/code-challenge-verifier.js';
 import { RealmIssuer } from './application/realm-issuer.js';
 import { AccessTokenActivity } from './application/services/access-token-activity.js';
@@ -27,11 +28,14 @@ import { RefreshTokensUseCase } from './application/use-cases/refresh-tokens.use
 import { SignInUseCase } from './application/use-cases/sign-in.use-case.js';
 import { AuthorizationCodeRepository } from './domain/repositories/authorization-code.repository.js';
 import { RefreshTokenRepository } from './domain/repositories/refresh-token.repository.js';
+import { RevokedAccessTokenRepository } from './domain/repositories/revoked-access-token.repository.js';
 import { ConfigRealmIssuer } from './infrastructure/config-realm-issuer.js';
 import { S256CodeChallengeVerifier } from './infrastructure/crypto/s256-code-challenge-verifier.js';
+import { JwtAccessTokenReader } from './infrastructure/jwt-access-token-reader.js';
 import { RealmAccessTokenVerifier } from './infrastructure/realm-access-token-verifier.js';
 import { PrismaAuthorizationCodeRepository } from './infrastructure/repositories/prisma-authorization-code.repository.js';
 import { PrismaRefreshTokenRepository } from './infrastructure/repositories/prisma-refresh-token.repository.js';
+import { PrismaRevokedAccessTokenRepository } from './infrastructure/repositories/prisma-revoked-access-token.repository.js';
 import { AuthorizationController } from './presentation/controllers/authorization.controller.js';
 import { DiscoveryController } from './presentation/controllers/discovery.controller.js';
 import { JwksController } from './presentation/controllers/jwks.controller.js';
@@ -62,11 +66,16 @@ import { LoginTheme } from './presentation/login/login-theme.js';
   providers: [
     { provide: RealmIssuer, useClass: ConfigRealmIssuer },
     { provide: TokenVerifier, useClass: RealmAccessTokenVerifier },
+    { provide: AccessTokenReader, useClass: JwtAccessTokenReader },
     {
       provide: AuthorizationCodeRepository,
       useClass: PrismaAuthorizationCodeRepository,
     },
     { provide: RefreshTokenRepository, useClass: PrismaRefreshTokenRepository },
+    {
+      provide: RevokedAccessTokenRepository,
+      useClass: PrismaRevokedAccessTokenRepository,
+    },
     { provide: LoginTheme, useClass: DefaultLoginTheme },
     { provide: CodeChallengeVerifier, useClass: S256CodeChallengeVerifier },
     AccessTokenIssuer,
