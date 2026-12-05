@@ -227,3 +227,13 @@ model RevokedAccessToken {
   @@index([expiresAt])
   @@map("revoked_access_tokens")
 }
+
+model DpopProofJti {
+  jkt       String
+  jti       String
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+
+  @@id([jkt, jti])
+  @@index([expiresAt])
+  @@map("dpop_proof_jtis")
+}
