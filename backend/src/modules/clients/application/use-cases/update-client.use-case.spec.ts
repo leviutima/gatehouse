@@ -88,6 +88,22 @@ describe('Client administration', () => {
       });
     });
 
+    it('starts and stops requiring DPoP', async () => {
+      const required = await updateClient.execute({
+        realmName: 'shop',
+        clientId: 'web',
+        changes: { requireDpop: true },
+      });
+      const optional = await updateClient.execute({
+        realmName: 'shop',
+        clientId: 'web',
+        changes: { requireDpop: false },
+      });
+
+      expect(required.requireDpop).toBe(true);
+      expect(optional.requireDpop).toBe(false);
+    });
+
     it('keeps the fields it was not asked to change', async () => {
       const client = await updateClient.execute({
         realmName: 'shop',
