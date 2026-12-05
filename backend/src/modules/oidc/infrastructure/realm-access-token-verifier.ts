@@ -6,6 +6,7 @@ import { RealmRepository } from '../../realms/domain/repositories/realm.reposito
 import { JwtVerifier } from '../../signing-keys/application/jwt-verifier.js';
 import { SigningKeyRepository } from '../../signing-keys/domain/repositories/signing-key.repository.js';
 import { RealmIssuer } from '../application/realm-issuer.js';
+import { AccessTokenActivity } from '../application/services/access-token-activity.js';
 import { ACCESS_TOKEN_TYPE } from '../application/services/access-token-issuer.js';
 
 @Injectable()
@@ -15,6 +16,7 @@ export class RealmAccessTokenVerifier extends TokenVerifier {
     private readonly realmRepository: RealmRepository,
     private readonly signingKeyRepository: SigningKeyRepository,
     private readonly jwtVerifier: JwtVerifier,
+    private readonly activity: AccessTokenActivity,
     private readonly clock: Clock,
   ) {
     super();
@@ -50,10 +52,22 @@ export class RealmAccessTokenVerifier extends TokenVerifier {
       audience: issuer,
       currentDate: this.clock.now(),
     });
+    const sessionId = claims?.sid;
     if (
       typeof claims?.sub !== 'string' ||
-      typeof claims.client_id !== 'string'
+      typeof claims.client_id !== 'string' ||
+      (sessionId !== undefined && typeof sessionId !== 'string')
     ) {
+      return null;
+    }
+
+    const active = await this.activity.isActive({
+      realm,
+      clientId: claims.client_id,
+      subject: claims.sub,
+      sessionId,
+    });
+    if (!active) {
       return null;
     }
 

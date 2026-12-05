@@ -1,8 +1,16 @@
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../../../shared/infrastructure/config/env.schema.js';
+import { FakeSecretHasher } from '../../../shared/testing/fake-secret-hasher.js';
+import { SequentialSecretGenerator } from '../../../shared/testing/sequential-secret-generator.js';
 import { FixedClock, TEST_NOW } from '../../../shared/testing/test-clock.js';
+import { ClientType } from '../../clients/domain/client-type.js';
+import { Client } from '../../clients/domain/entities/client.entity.js';
+import { GrantType } from '../../clients/domain/grant-type.js';
+import { InMemoryClientRepository } from '../../clients/testing/in-memory-client.repository.js';
 import { InMemoryRealmRepository } from '../../realms/testing/in-memory-realm.repository.js';
 import { aRealm } from '../../realms/testing/realm.fixture.js';
+import { SessionManager } from '../../sessions/application/services/session-manager.js';
+import { InMemorySessionRepository } from '../../sessions/testing/in-memory-session.repository.js';
 import type { JwtClaims } from '../../signing-keys/application/jwt-signer.js';
 import { SigningKey } from '../../signing-keys/domain/entities/signing-key.entity.js';
 import { SigningKeyStatus } from '../../signing-keys/domain/signing-key-status.js';
@@ -10,6 +18,8 @@ import { JoseEs256KeyPairGenerator } from '../../signing-keys/infrastructure/cry
 import { JoseJwtSigner } from '../../signing-keys/infrastructure/crypto/jose-jwt-signer.js';
 import { JoseJwtVerifier } from '../../signing-keys/infrastructure/crypto/jose-jwt-verifier.js';
 import { InMemorySigningKeyRepository } from '../../signing-keys/testing/in-memory-signing-key.repository.js';
+import { InMemoryUserRepository } from '../../users/testing/in-memory-user.repository.js';
+import { AccessTokenActivity } from '../application/services/access-token-activity.js';
 import { ConfigRealmIssuer } from './config-realm-issuer.js';
 import { RealmAccessTokenVerifier } from './realm-access-token-verifier.js';
 
@@ -28,6 +38,7 @@ describe('RealmAccessTokenVerifier', () => {
 
   let realms: InMemoryRealmRepository;
   let keys: InMemorySigningKeyRepository;
+  let clients: InMemoryClientRepository;
   let verifier: RealmAccessTokenVerifier;
   let privateKeys: Map<string, string>;
 
@@ -82,12 +93,42 @@ describe('RealmAccessTokenVerifier', () => {
     realms = new InMemoryRealmRepository();
     keys = new InMemorySigningKeyRepository();
     privateKeys = new Map();
+    clients = new InMemoryClientRepository([
+      new Client({
+        id: 'client-uuid',
+        realmId: 'shop-id',
+        clientId: 'billing',
+        name: 'Billing',
+        type: ClientType.CONFIDENTIAL,
+        secretHash: 'hash',
+        redirectUris: [],
+        grantTypes: [GrantType.CLIENT_CREDENTIALS],
+        enabled: true,
+        createdAt: now,
+        updatedAt: now,
+      }),
+    ]);
+    const sessions = new InMemorySessionRepository();
+    const users = new InMemoryUserRepository();
+    const clock = new FixedClock();
     verifier = new RealmAccessTokenVerifier(
       realmIssuer,
       realms,
       keys,
       new JoseJwtVerifier(),
-      new FixedClock(),
+      new AccessTokenActivity(
+        clients,
+        new SessionManager(
+          sessions,
+          users,
+          new SequentialSecretGenerator(),
+          new FakeSecretHasher(),
+          clock,
+        ),
+        users,
+        clock,
+      ),
+      clock,
     );
     realms.realms.push(aRealm({ name: 'shop' }), aRealm({ name: 'other' }));
     await addKey('key-1');
@@ -180,6 +221,26 @@ describe('RealmAccessTokenVerifier', () => {
     const { client_id: _clientId, ...claims } = validClaims();
 
     await expect(verifier.verify(await sign(claims))).resolves.toBeNull();
+  });
+
+  it('rejects a token of a disabled client', async () => {
+    await clients.update('client-uuid', { enabled: false });
+
+    await expect(verifier.verify(await sign())).resolves.toBeNull();
+  });
+
+  it('rejects a user token whose session has ended', async () => {
+    await expect(
+      verifier.verify(
+        await sign({ ...validClaims(), sub: 'user-1', sid: 'gone' }),
+      ),
+    ).resolves.toBeNull();
+  });
+
+  it('rejects a sid that is not a string', async () => {
+    await expect(
+      verifier.verify(await sign({ ...validClaims(), sid: 42 })),
+    ).resolves.toBeNull();
   });
 
   it('rejects something that is not a JWT', async () => {

@@ -255,7 +255,7 @@ describe('Admin realms API (e2e)', () => {
         .expect(403);
     });
 
-    it('stops accepting a realm admin as soon as the user is disabled', async () => {
+    it('stops accepting the token of a realm admin as soon as the user is disabled', async () => {
       await prisma.user.updateMany({
         where: { username: 'ana', realm: { name: shop } },
         data: { enabled: false },
@@ -265,7 +265,7 @@ describe('Admin realms API (e2e)', () => {
         await http()
           .get(`/admin/realms/${shop}`)
           .auth(tokens.shopAdmin, { type: 'bearer' })
-          .expect(403);
+          .expect(401);
       } finally {
         await prisma.user.updateMany({
           where: { username: 'ana', realm: { name: shop } },

@@ -8,6 +8,7 @@ import { SigningKeysModule } from '../signing-keys/signing-keys.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { CodeChallengeVerifier } from './application/code-challenge-verifier.js';
 import { RealmIssuer } from './application/realm-issuer.js';
+import { AccessTokenActivity } from './application/services/access-token-activity.js';
 import { AccessTokenIssuer } from './application/services/access-token-issuer.js';
 import { AuthorizationCodeIssuer } from './application/services/authorization-code-issuer.js';
 import { AuthorizationCompleter } from './application/services/authorization-completer.js';
@@ -69,6 +70,7 @@ import { LoginTheme } from './presentation/login/login-theme.js';
     { provide: LoginTheme, useClass: DefaultLoginTheme },
     { provide: CodeChallengeVerifier, useClass: S256CodeChallengeVerifier },
     AccessTokenIssuer,
+    AccessTokenActivity,
     IssueClientCredentialsTokenUseCase,
     AuthorizationCodeIssuer,
     AuthorizationRequestValidator,
