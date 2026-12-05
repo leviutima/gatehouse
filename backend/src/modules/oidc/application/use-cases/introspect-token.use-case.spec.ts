@@ -185,6 +185,21 @@ describe('IntrospectTokenUseCase', () => {
     });
   });
 
+  it('describes a DPoP-bound token with its key', async () => {
+    const result = await run(
+      userToken({
+        dpopJkt: 'thumbprint-1',
+        claims: { sub: ana.id, client_id: 'web', cnf: { jkt: 'thumbprint-1' } },
+      }),
+    );
+
+    expect(result).toMatchObject({
+      active: true,
+      token_type: 'DPoP',
+      cnf: { jkt: 'thumbprint-1' },
+    });
+  });
+
   it('describes an active service token without a username', async () => {
     const result = await run(serviceToken());
 
