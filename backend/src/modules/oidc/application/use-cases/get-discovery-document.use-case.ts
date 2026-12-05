@@ -18,6 +18,7 @@ export interface DiscoveryDocument {
   jwks_uri: string;
   end_session_endpoint: string;
   revocation_endpoint: string;
+  introspection_endpoint: string;
   response_types_supported: string[];
   response_modes_supported: string[];
   grant_types_supported: string[];
@@ -25,6 +26,7 @@ export interface DiscoveryDocument {
   id_token_signing_alg_values_supported: string[];
   token_endpoint_auth_methods_supported: string[];
   revocation_endpoint_auth_methods_supported: string[];
+  introspection_endpoint_auth_methods_supported: string[];
   code_challenge_methods_supported: string[];
   scopes_supported: string[];
   claims_supported: string[];
@@ -55,6 +57,7 @@ export class GetDiscoveryDocumentUseCase {
       jwks_uri: endpoint('certs'),
       end_session_endpoint: endpoint('logout'),
       revocation_endpoint: endpoint('revoke'),
+      introspection_endpoint: endpoint('token/introspect'),
       response_types_supported: ['code'],
       response_modes_supported: ['query'],
       grant_types_supported: [
@@ -66,6 +69,10 @@ export class GetDiscoveryDocumentUseCase {
       id_token_signing_alg_values_supported: ['ES256'],
       token_endpoint_auth_methods_supported: [...CLIENT_AUTH_METHODS],
       revocation_endpoint_auth_methods_supported: [...CLIENT_AUTH_METHODS],
+      introspection_endpoint_auth_methods_supported: [
+        'client_secret_basic',
+        'client_secret_post',
+      ],
       code_challenge_methods_supported: ['S256'],
       scopes_supported: [...SUPPORTED_SCOPES],
       claims_supported: [
