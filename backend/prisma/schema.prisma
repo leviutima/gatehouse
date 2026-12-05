@@ -88,6 +88,7 @@ model Client {
   webOrigins             String[]    @default([]) @map("web_origins")
   grantTypes             GrantType[] @map("grant_types")
   enabled                Boolean     @default(true)
+  notBefore              DateTime?   @map("not_before") @db.Timestamptz
   createdAt              DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt              DateTime    @updatedAt @map("updated_at") @db.Timestamptz
 
