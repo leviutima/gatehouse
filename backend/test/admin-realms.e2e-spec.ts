@@ -3,9 +3,13 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
+import { ClientType } from '../src/modules/clients/domain/client-type.js';
+import { GrantType } from '../src/modules/clients/domain/grant-type.js';
+import { ClientRepository } from '../src/modules/clients/domain/repositories/client.repository.js';
 import { AccessTokenIssuer } from '../src/modules/oidc/application/services/access-token-issuer.js';
 import { RealmRepository } from '../src/modules/realms/domain/repositories/realm.repository.js';
 import { PrismaService } from '../src/shared/infrastructure/prisma/prisma.service.js';
+import { userAccessToken } from './support/user-access-token.js';
 
 describe('Admin realms API (e2e)', () => {
   let app: INestApplication<App>;
@@ -20,15 +24,8 @@ describe('Admin realms API (e2e)', () => {
 
   const http = () => request(app.getHttpServer());
 
-  async function tokenFor(realmName: string, userId: string): Promise<string> {
-    const realm = await app.get(RealmRepository).findByName(realmName);
-    const { token } = await app.get(AccessTokenIssuer).issue({
-      realm: realm!,
-      subject: userId,
-      clientId: 'admin-console',
-    });
-    return token;
-  }
+  const tokenFor = (realmName: string, userId: string) =>
+    userAccessToken(app, realmName, userId);
 
   const shopAdmin = {
     username: 'ana',
@@ -65,6 +62,9 @@ describe('Admin realms API (e2e)', () => {
 
   afterAll(async () => {
     await prisma.user.deleteMany({ where: { username: `plain-${suffix}` } });
+    await prisma.client.deleteMany({
+      where: { clientId: `billing-${suffix}` },
+    });
     await prisma.realm.deleteMany({ where: { name: { in: [shop, broken] } } });
     await app.close();
   });
@@ -234,10 +234,19 @@ describe('Admin realms API (e2e)', () => {
 
     it('is forbidden to a client token, which has no user behind it', async () => {
       const master = await app.get(RealmRepository).findByName('master');
+      const billing = await app.get(ClientRepository).create({
+        realmId: master!.id,
+        clientId: `billing-${suffix}`,
+        name: 'Billing',
+        type: ClientType.CONFIDENTIAL,
+        secretHash: 'unused',
+        redirectUris: [],
+        grantTypes: [GrantType.CLIENT_CREDENTIALS],
+      });
       const { token } = await app.get(AccessTokenIssuer).issue({
         realm: master!,
-        subject: '01a00000-0000-7000-8000-000000000000',
-        clientId: 'billing',
+        subject: billing.id,
+        clientId: billing.clientId,
       });
 
       await http()
@@ -246,7 +255,7 @@ describe('Admin realms API (e2e)', () => {
         .expect(403);
     });
 
-    it('stops accepting a realm admin as soon as the user is disabled', async () => {
+    it('stops accepting the token of a realm admin as soon as the user is disabled', async () => {
       await prisma.user.updateMany({
         where: { username: 'ana', realm: { name: shop } },
         data: { enabled: false },
@@ -256,7 +265,7 @@ describe('Admin realms API (e2e)', () => {
         await http()
           .get(`/admin/realms/${shop}`)
           .auth(tokens.shopAdmin, { type: 'bearer' })
-          .expect(403);
+          .expect(401);
       } finally {
         await prisma.user.updateMany({
           where: { username: 'ana', realm: { name: shop } },

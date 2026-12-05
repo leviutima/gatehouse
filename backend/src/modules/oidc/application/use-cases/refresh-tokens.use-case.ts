@@ -79,7 +79,10 @@ export class RefreshTokensUseCase {
       await this.sessions.end(stored.sessionId);
       throw OAuthError.invalidGrant(INVALID_REFRESH_TOKEN);
     }
-    if (stored.isExpiredAt(now)) {
+    if (
+      stored.isExpiredAt(now) ||
+      client.revokesTokensIssuedAt(stored.createdAt)
+    ) {
       throw OAuthError.invalidGrant(INVALID_REFRESH_TOKEN);
     }
 

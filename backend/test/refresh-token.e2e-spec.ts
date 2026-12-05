@@ -237,6 +237,25 @@ describe('refresh_token grant (e2e)', () => {
     }
   });
 
+  it('stops refreshing a token issued before the client revoked its tokens', async () => {
+    const { body } = await tokensFor('app');
+    await prisma.client.updateMany({
+      where: { clientId: 'app', realm: { name: realmName } },
+      data: { notBefore: new Date(Date.now() + 1000) },
+    });
+
+    try {
+      await refresh(body.refresh_token!)
+        .expect(400)
+        .expect(({ body: error }) => expect(error.error).toBe('invalid_grant'));
+    } finally {
+      await prisma.client.updateMany({
+        where: { clientId: 'app', realm: { name: realmName } },
+        data: { notBefore: null },
+      });
+    }
+  });
+
   it('requires the refresh token', () => {
     return http()
       .post(tokenPath)
