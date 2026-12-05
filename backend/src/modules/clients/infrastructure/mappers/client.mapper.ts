@@ -15,6 +15,7 @@ export const ClientMapper = {
       webOrigins: row.webOrigins,
       grantTypes: row.grantTypes,
       enabled: row.enabled,
+      notBefore: row.notBefore,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     });
