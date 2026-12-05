@@ -24,6 +24,7 @@ export interface CreateClientInput {
   postLogoutRedirectUris?: string[];
   webOrigins?: string[];
   grantTypes: GrantType[];
+  requireDpop?: boolean;
 }
 
 export interface CreateClientResult {
@@ -63,6 +64,7 @@ export class CreateClientUseCase {
       postLogoutRedirectUris: input.postLogoutRedirectUris ?? [],
       webOrigins: input.webOrigins ?? [],
       grantTypes: input.grantTypes,
+      requireDpop: input.requireDpop ?? false,
     };
     Client.assertValid(data);
 

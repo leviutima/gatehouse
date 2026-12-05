@@ -18,6 +18,8 @@ const web: Client = {
   webOrigins: ['https://app.example'],
   grantTypes: ['AUTHORIZATION_CODE', 'REFRESH_TOKEN'],
   enabled: true,
+  requireDpop: true,
+  notBefore: null,
 }
 
 describe('client form', () => {
@@ -45,10 +47,15 @@ describe('client form', () => {
       postLogoutRedirectUris: [],
       webOrigins: ['https://app.example'],
       enabled: true,
+      requireDpop: true,
     })
   })
 
-  it('builds a new client with its id and type but without the status', () => {
+  it('does not require DPoP from a new client unless asked', () => {
+    expect(emptyClientForm.requireDpop).toBe(false)
+  })
+
+  it('builds a new client with its id, type and DPoP choice but without the status', () => {
     const created = toNewClient({
       ...clientFormValues(web),
       redirectUris: ' https://app.example/cb \n\n',
@@ -62,6 +69,7 @@ describe('client form', () => {
       redirectUris: ['https://app.example/cb'],
       postLogoutRedirectUris: [],
       webOrigins: ['https://app.example'],
+      requireDpop: true,
     })
   })
 })

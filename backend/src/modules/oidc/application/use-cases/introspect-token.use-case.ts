@@ -18,10 +18,11 @@ export interface IntrospectTokenInput {
 
 export type TokenIntrospection =
   | { active: false }
-  | ({ active: true; token_type: 'Bearer'; username?: string } & Record<
-      string,
-      unknown
-    >);
+  | ({
+      active: true;
+      token_type: 'Bearer' | 'DPoP';
+      username?: string;
+    } & Record<string, unknown>);
 
 const INACTIVE: TokenIntrospection = { active: false };
 
@@ -71,7 +72,7 @@ export class IntrospectTokenUseCase {
     return {
       ...read.claims,
       active: true,
-      token_type: 'Bearer',
+      token_type: read.dpopJkt === undefined ? 'Bearer' : 'DPoP',
       ...(user ? { username: user.username } : {}),
     };
   }

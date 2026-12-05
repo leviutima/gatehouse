@@ -16,6 +16,7 @@ export const RefreshTokenMapper = {
       usedAt: row.usedAt,
       accessTokenId: row.accessTokenJti,
       accessTokenExpiresAt: row.accessTokenExpiresAt,
+      dpopJkt: row.dpopJkt,
       createdAt: row.createdAt,
     });
   },

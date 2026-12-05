@@ -36,6 +36,7 @@ describe('EnsureAdminConsoleClientUseCase', () => {
         postLogoutRedirectUris: ['http://localhost:8080/'],
         webOrigins: ['http://localhost:8080'],
         grantTypes: [GrantType.AUTHORIZATION_CODE, GrantType.REFRESH_TOKEN],
+        requireDpop: true,
       }),
     ]);
   });

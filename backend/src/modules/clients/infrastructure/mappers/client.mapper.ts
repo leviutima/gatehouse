@@ -16,6 +16,7 @@ export const ClientMapper = {
       grantTypes: row.grantTypes,
       enabled: row.enabled,
       notBefore: row.notBefore,
+      requireDpop: row.requireDpop,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     });

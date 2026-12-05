@@ -79,6 +79,29 @@ describe('AuthorizationRequestValidator', () => {
     });
   });
 
+  it('has no DPoP key unless the request names one', async () => {
+    await expect(validator.validate('shop', params())).resolves.toMatchObject({
+      request: { dpopJkt: null },
+    });
+  });
+
+  it('keeps the thumbprint of the DPoP key the code must be bound to', async () => {
+    const dpopJkt = 'NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs';
+
+    await expect(
+      validator.validate('shop', params({ dpop_jkt: dpopJkt })),
+    ).resolves.toMatchObject({ kind: 'valid', request: { dpopJkt } });
+  });
+
+  it('redirects with an error for a dpop_jkt that is not a thumbprint', async () => {
+    await expect(
+      validator.validate('shop', params({ dpop_jkt: 'not-a-thumbprint' })),
+    ).resolves.toMatchObject({
+      kind: 'redirect_error',
+      error: 'invalid_request',
+    });
+  });
+
   it('removes repeated scope values', async () => {
     await expect(
       validator.validate('shop', params({ scope: 'openid  openid email' })),

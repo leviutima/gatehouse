@@ -53,13 +53,15 @@ export class JwtAccessTokenReader extends AccessTokenReader {
       currentDate: this.clock.now(),
     });
     const sessionId = claims?.sid;
+    const dpopJkt = boundKeyOf(claims?.cnf);
     if (
       typeof claims?.sub !== 'string' ||
       typeof claims.client_id !== 'string' ||
       typeof claims.jti !== 'string' ||
       typeof claims.iat !== 'number' ||
       typeof claims.exp !== 'number' ||
-      (sessionId !== undefined && typeof sessionId !== 'string')
+      (sessionId !== undefined && typeof sessionId !== 'string') ||
+      dpopJkt === null
     ) {
       return null;
     }
@@ -76,7 +78,19 @@ export class JwtAccessTokenReader extends AccessTokenReader {
           ? claims.scope.split(' ').filter(Boolean)
           : [],
       ...(sessionId === undefined ? {} : { sessionId }),
+      ...(dpopJkt === undefined ? {} : { dpopJkt }),
       claims,
     };
   }
+}
+
+function boundKeyOf(cnf: unknown): string | undefined | null {
+  if (cnf === undefined) {
+    return undefined;
+  }
+  const jkt =
+    typeof cnf === 'object' && cnf !== null
+      ? (cnf as Record<string, unknown>).jkt
+      : undefined;
+  return typeof jkt === 'string' ? jkt : null;
 }

@@ -28,6 +28,7 @@ export class AuthorizationCompleter {
       scope: request.scope,
       codeChallenge: request.codeChallenge,
       nonce: request.nonce,
+      dpopJkt: request.dpopJkt,
     });
     return authorizationRedirect(request.redirectUri, {
       code,

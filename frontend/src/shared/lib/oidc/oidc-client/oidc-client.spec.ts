@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { DpopKey } from '@/shared/lib/dpop'
+import { readProof } from '@/shared/lib/dpop/testing/read-proof.ts'
 import {
   authorizationCode,
   authorizationUrl,
   exchangeCode,
   fetchProviderMetadata,
   logoutUrl,
+  refreshTokens,
   verifiedIdTokenClaims,
 } from './oidc-client.ts'
 import type { OidcConfig } from '../oidc-config/oidc-config.ts'
@@ -124,17 +127,29 @@ describe('authorizationCode', () => {
 })
 
 describe('exchangeCode', () => {
-  it('sends the code with its verifier and no client secret', async () => {
-    const requests: { url?: string; body: URLSearchParams }[] = []
+  let dpop: DpopKey
+
+  beforeEach(async () => {
+    dpop = await DpopKey.generate()
+  })
+
+  it('sends the code with its verifier, a DPoP proof and no client secret', async () => {
+    const requests: {
+      url?: string
+      body: URLSearchParams
+      proof: unknown
+    }[] = []
     stubOidcHttp((request) => {
       requests.push({
         url: request.url,
         body: new URLSearchParams(request.data as string),
+        proof: request.headers.get('DPoP'),
       })
       return {
         status: 200,
         data: {
           access_token: 'access',
+          token_type: 'DPoP',
           expires_in: 300,
           id_token: 'id',
           refresh_token: 'refresh',
@@ -147,6 +162,7 @@ describe('exchangeCode', () => {
       config,
       'code-1',
       'v-1',
+      dpop,
     )
 
     expect(requests[0].url).toBe(providerMetadata.token_endpoint)
@@ -157,19 +173,94 @@ describe('exchangeCode', () => {
       code: 'code-1',
       code_verifier: 'v-1',
     })
+    const proof = await readProof(requests[0].proof as string)
+    expect(proof.header.jwk).toEqual(dpop.publicJwk)
+    expect(proof.payload).toMatchObject({
+      htm: 'POST',
+      htu: providerMetadata.token_endpoint,
+    })
+    expect(proof.payload.ath).toBeUndefined()
     expect(tokens).toEqual({
       accessToken: 'access',
+      tokenType: 'DPoP',
       idToken: 'id',
       refreshToken: 'refresh',
       expiresInSeconds: 300,
     })
   })
 
+  it('retries once with the nonce the token endpoint asks for', async () => {
+    const proofs: string[] = []
+    stubOidcHttp((request) => {
+      proofs.push(request.headers.get('DPoP') as string)
+      return proofs.length === 1
+        ? {
+            status: 400,
+            data: { error: 'use_dpop_nonce' },
+            headers: { 'DPoP-Nonce': 'nonce-1' },
+          }
+        : {
+            status: 200,
+            data: { access_token: 'access', token_type: 'DPoP', expires_in: 300 },
+            headers: { 'DPoP-Nonce': 'nonce-2' },
+          }
+    })
+
+    await exchangeCode(providerMetadata, config, 'code-1', 'v-1', dpop)
+
+    const [first, retry] = await Promise.all(proofs.map(readProof))
+    expect(first.payload.nonce).toBeUndefined()
+    expect(retry.payload.nonce).toBe('nonce-1')
+    expect(retry.payload.jti).not.toBe(first.payload.jti)
+    expect(dpop.nonce).toBe('nonce-2')
+  })
+
+  it('gives up when the retry is asked for a nonce again', async () => {
+    let calls = 0
+    stubOidcHttp(() => {
+      calls += 1
+      return {
+        status: 400,
+        data: { error: 'use_dpop_nonce' },
+        headers: { 'DPoP-Nonce': `nonce-${calls}` },
+      }
+    })
+
+    await expect(
+      exchangeCode(providerMetadata, config, 'code-1', 'v-1', dpop),
+    ).rejects.toMatchObject({ code: 'use_dpop_nonce' })
+    expect(calls).toBe(2)
+  })
+
+  it('keeps the nonce of a refused request', async () => {
+    stubOidcHttp(() => ({
+      status: 400,
+      data: { error: 'invalid_grant' },
+      headers: { 'DPoP-Nonce': 'nonce-1' },
+    }))
+
+    await expect(
+      exchangeCode(providerMetadata, config, 'code-1', 'v-1', dpop),
+    ).rejects.toMatchObject({ code: 'invalid_grant' })
+    expect(dpop.nonce).toBe('nonce-1')
+  })
+
+  it('reads a token response without a type as a bearer token', async () => {
+    stubOidcHttp(() => ({
+      status: 200,
+      data: { access_token: 'access', expires_in: 300 },
+    }))
+
+    await expect(
+      exchangeCode(providerMetadata, config, 'code-1', 'v-1', dpop),
+    ).resolves.toMatchObject({ tokenType: 'Bearer' })
+  })
+
   it('surfaces the OAuth error of a refused request', async () => {
     stubOidcHttp(() => ({ status: 400, data: { error: 'invalid_grant' } }))
 
     await expect(
-      exchangeCode(providerMetadata, config, 'code-1', 'v-1'),
+      exchangeCode(providerMetadata, config, 'code-1', 'v-1', dpop),
     ).rejects.toMatchObject({ code: 'invalid_grant' })
   })
 
@@ -177,16 +268,53 @@ describe('exchangeCode', () => {
     stubOidcHttp(() => ({ status: 502, data: '<html></html>' }))
 
     await expect(
-      exchangeCode(providerMetadata, config, 'code-1', 'v-1'),
+      exchangeCode(providerMetadata, config, 'code-1', 'v-1', dpop),
     ).rejects.toMatchObject({ code: 'token_request_failed' })
   })
 
-  it('rejects a response without an access token', async () => {
-    stubOidcHttp(() => ({ status: 200, data: { expires_in: 300 } }))
+  it.each([
+    ['without an access token', { expires_in: 300 }],
+    [
+      'with a token type it cannot use',
+      { access_token: 'access', token_type: 'mac', expires_in: 300 },
+    ],
+  ])('rejects a response %s', async (_name, data) => {
+    stubOidcHttp(() => ({ status: 200, data }))
 
     await expect(
-      exchangeCode(providerMetadata, config, 'code-1', 'v-1'),
+      exchangeCode(providerMetadata, config, 'code-1', 'v-1', dpop),
     ).rejects.toMatchObject({ code: 'invalid_response' })
+  })
+})
+
+describe('refreshTokens', () => {
+  it('proves possession of the same key as the sign-in', async () => {
+    const dpop = await DpopKey.generate()
+    const requests: { body: URLSearchParams; proof: string }[] = []
+    stubOidcHttp((request) => {
+      requests.push({
+        body: new URLSearchParams(request.data as string),
+        proof: request.headers.get('DPoP') as string,
+      })
+      return {
+        status: 200,
+        data: { access_token: 'access-2', token_type: 'DPoP', expires_in: 300 },
+      }
+    })
+
+    await refreshTokens(providerMetadata, config, 'refresh-1', dpop)
+
+    expect(Object.fromEntries(requests[0].body)).toEqual({
+      grant_type: 'refresh_token',
+      client_id: 'admin-console',
+      refresh_token: 'refresh-1',
+    })
+    const proof = await readProof(requests[0].proof)
+    expect(proof.header.jwk).toEqual(dpop.publicJwk)
+    expect(proof.payload).toMatchObject({
+      htm: 'POST',
+      htu: providerMetadata.token_endpoint,
+    })
   })
 })
 

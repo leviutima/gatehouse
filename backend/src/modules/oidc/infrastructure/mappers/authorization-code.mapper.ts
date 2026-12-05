@@ -14,6 +14,7 @@ export const AuthorizationCodeMapper = {
       scope: row.scope,
       codeChallenge: row.codeChallenge,
       nonce: row.nonce,
+      dpopJkt: row.dpopJkt,
       expiresAt: row.expiresAt,
       consumedAt: row.consumedAt,
       createdAt: row.createdAt,

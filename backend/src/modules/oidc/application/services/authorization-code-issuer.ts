@@ -14,6 +14,7 @@ export interface AuthorizationGrant {
   scope: string;
   codeChallenge: string;
   nonce: string | null;
+  dpopJkt?: string | null;
 }
 
 @Injectable()

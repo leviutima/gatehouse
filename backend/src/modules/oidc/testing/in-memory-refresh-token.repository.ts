@@ -46,6 +46,7 @@ export class InMemoryRefreshTokenRepository extends RefreshTokenRepository {
       usedAt,
       accessTokenId: current.accessTokenId,
       accessTokenExpiresAt: current.accessTokenExpiresAt,
+      dpopJkt: current.dpopJkt,
       createdAt: current.createdAt,
     });
     return Promise.resolve(true);

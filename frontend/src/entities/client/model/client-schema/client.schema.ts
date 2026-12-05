@@ -18,6 +18,8 @@ export const clientSchema = z.object({
   webOrigins: z.array(z.string()),
   grantTypes: z.array(z.enum(grantTypes)),
   enabled: z.boolean(),
+  requireDpop: z.boolean(),
+  notBefore: z.iso.datetime({ offset: true }).nullable(),
 })
 
 export const clientListSchema = z.array(clientSchema)
