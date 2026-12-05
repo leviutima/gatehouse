@@ -99,6 +99,12 @@ export class ExchangeAuthorizationCodeUseCase {
     ) {
       throw OAuthError.invalidGrant();
     }
+    if (stored.dpopJkt !== null && stored.dpopJkt !== dpopJkt) {
+      throw new OAuthError(
+        'invalid_dpop_proof',
+        'The authorization code is bound to another DPoP key',
+      );
+    }
 
     const user = await this.users.findById(realm.id, stored.userId);
     const session = await this.sessions.find(stored.sessionId);
