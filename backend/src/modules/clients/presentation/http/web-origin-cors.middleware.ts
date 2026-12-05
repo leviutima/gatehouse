@@ -4,7 +4,7 @@ import { MASTER_REALM_NAME } from '../../../realms/domain/entities/realm.entity.
 import { WebOriginPolicy } from '../../application/services/web-origin-policy.js';
 
 const PROTOCOL_PATH =
-  /^\/realms\/([^/]+)\/(?:protocol\/openid-connect\/(?:token|userinfo|certs)|\.well-known\/openid-configuration)$/;
+  /^\/realms\/([^/]+)\/(?:protocol\/openid-connect\/(?:token|revoke|userinfo|certs)|\.well-known\/openid-configuration)$/;
 const ADMIN_PATH = /^\/admin(?:\/realms\/([^/]+))?(?:\/|$)/;
 const ALLOWED_METHODS = 'GET, POST, PUT, PATCH, DELETE';
 const ALLOWED_HEADERS = 'Authorization, Content-Type';
