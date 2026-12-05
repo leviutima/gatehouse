@@ -76,3 +76,13 @@ export async function rotateClientSecret(
   )
   return clientSecretSchema.parse(response.data).secret
 }
+
+export async function revokeClientTokens(
+  realm: string,
+  clientId: string,
+): Promise<Client> {
+  const response = await adminHttp.post<unknown>(
+    `${clientPath(realm, clientId)}/revoke-tokens`,
+  )
+  return clientSchema.parse(response.data)
+}
