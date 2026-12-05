@@ -21,5 +21,6 @@ export type {
   IdTokenClaims,
   ProviderMetadata,
   TokenSet,
+  TokenType,
 } from './oidc-client/oidc-client.ts'
 export type { OidcConfig } from './oidc-config/oidc-config.ts'
