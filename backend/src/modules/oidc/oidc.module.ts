@@ -23,6 +23,7 @@ import { EndSessionUseCase } from './application/use-cases/end-session.use-case.
 import { GetDiscoveryDocumentUseCase } from './application/use-cases/get-discovery-document.use-case.js';
 import { ExchangeAuthorizationCodeUseCase } from './application/use-cases/exchange-authorization-code.use-case.js';
 import { GetUserInfoUseCase } from './application/use-cases/get-user-info.use-case.js';
+import { IntrospectTokenUseCase } from './application/use-cases/introspect-token.use-case.js';
 import { IssueClientCredentialsTokenUseCase } from './application/use-cases/issue-client-credentials-token.use-case.js';
 import { RefreshTokensUseCase } from './application/use-cases/refresh-tokens.use-case.js';
 import { RevokeTokenUseCase } from './application/use-cases/revoke-token.use-case.js';
@@ -39,6 +40,7 @@ import { PrismaRefreshTokenRepository } from './infrastructure/repositories/pris
 import { PrismaRevokedAccessTokenRepository } from './infrastructure/repositories/prisma-revoked-access-token.repository.js';
 import { AuthorizationController } from './presentation/controllers/authorization.controller.js';
 import { DiscoveryController } from './presentation/controllers/discovery.controller.js';
+import { IntrospectionController } from './presentation/controllers/introspection.controller.js';
 import { JwksController } from './presentation/controllers/jwks.controller.js';
 import { LogoutController } from './presentation/controllers/logout.controller.js';
 import { RevocationController } from './presentation/controllers/revocation.controller.js';
@@ -64,6 +66,7 @@ import { LoginTheme } from './presentation/login/login-theme.js';
     UserInfoController,
     LogoutController,
     RevocationController,
+    IntrospectionController,
     DiscoveryController,
   ],
   providers: [
@@ -95,6 +98,7 @@ import { LoginTheme } from './presentation/login/login-theme.js';
     UserTokenIssuer,
     RefreshTokensUseCase,
     RevokeTokenUseCase,
+    IntrospectTokenUseCase,
     GetUserInfoUseCase,
     IdTokenHintReader,
     EndSessionUseCase,
