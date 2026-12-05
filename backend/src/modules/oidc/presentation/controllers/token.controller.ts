@@ -6,8 +6,10 @@ import {
   HttpCode,
   Param,
   Post,
+  Res,
   UseFilters,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import {
   ApiBadRequestResponse,
   ApiBasicAuth,
@@ -21,6 +23,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Public } from '../../../../shared/presentation/decorators/public.decorator.js';
+import { DpopNonces } from '../../../dpop/application/dpop-nonces.js';
 import { errorResponseSchema } from '../../../../shared/presentation/openapi/error-response.schema.js';
 import { openApiSchema } from '../../../../shared/presentation/openapi/openapi-schema.js';
 import { OAuthError } from '../../application/errors/oauth.error.js';
@@ -54,6 +57,7 @@ export class TokenController {
     private readonly issueClientCredentialsToken: IssueClientCredentialsTokenUseCase,
     private readonly exchangeAuthorizationCode: ExchangeAuthorizationCodeUseCase,
     private readonly refreshTokens: RefreshTokensUseCase,
+    private readonly dpopNonces: DpopNonces,
   ) {}
 
   @Post('token')
@@ -63,7 +67,7 @@ export class TokenController {
   @ApiOperation({
     summary: 'Token endpoint',
     description:
-      'Issues tokens for the client_credentials, authorization_code and refresh_token grants. Confidential clients authenticate with client_secret_basic or client_secret_post; public clients send only client_id and prove the code with PKCE.',
+      'Issues tokens for the client_credentials, authorization_code and refresh_token grants. Confidential clients authenticate with client_secret_basic or client_secret_post; public clients send only client_id and prove the code with PKCE. A DPoP header (RFC 9449) binds the tokens to the key of the proof; every response carries a fresh DPoP-Nonce to put in the next proof.',
   })
   @ApiParam({ name: 'realm', example: 'master' })
   @ApiConsumes('application/x-www-form-urlencoded')
@@ -77,21 +81,25 @@ export class TokenController {
     @Param('realm') realm: string,
     @Headers('content-type') contentType: string | undefined,
     @Headers('authorization') authorization: string | undefined,
+    @Headers('dpop') dpopProof: string | undefined,
     @Body() body: unknown,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<TokenResponse> {
+    response.setHeader('DPoP-Nonce', this.dpopNonces.issue());
     assertFormEncoded(contentType);
     const request = parseTokenRequest(body);
     const credentials = () => resolveClientCredentials(authorization, request);
 
     if (request.grant_type === CLIENT_CREDENTIALS) {
-      const { token, expiresIn } =
+      const { token, tokenType, expiresIn } =
         await this.issueClientCredentialsToken.execute({
           realmName: realm,
           credentials: credentials(),
+          dpopProof,
         });
       return {
         access_token: token,
-        token_type: 'Bearer',
+        token_type: tokenType,
         expires_in: expiresIn,
       };
     }
@@ -103,6 +111,7 @@ export class TokenController {
         code: request.code,
         redirectUri: request.redirect_uri,
         codeVerifier: request.code_verifier,
+        dpopProof,
       });
       return toUserTokenResponse(tokens);
     }
@@ -113,6 +122,7 @@ export class TokenController {
         credentials: credentials(),
         refreshToken: request.refresh_token,
         scope: request.scope,
+        dpopProof,
       });
       return toUserTokenResponse(tokens);
     }
@@ -124,7 +134,7 @@ export class TokenController {
 function toUserTokenResponse(tokens: IssuedUserTokens): TokenResponse {
   return {
     access_token: tokens.accessToken,
-    token_type: 'Bearer',
+    token_type: tokens.tokenType,
     expires_in: tokens.expiresIn,
     ...(tokens.idToken === null ? {} : { id_token: tokens.idToken }),
     ...(tokens.refreshToken === null
