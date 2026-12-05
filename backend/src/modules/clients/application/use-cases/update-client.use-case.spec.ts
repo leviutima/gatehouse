@@ -1,5 +1,6 @@
 import { FakeSecretHasher } from '../../../../shared/testing/fake-secret-hasher.js';
 import { SequentialSecretGenerator } from '../../../../shared/testing/sequential-secret-generator.js';
+import { FixedClock, TEST_NOW } from '../../../../shared/testing/test-clock.js';
 import { InMemoryRealmRepository } from '../../../realms/testing/in-memory-realm.repository.js';
 import { aRealm } from '../../../realms/testing/realm.fixture.js';
 import { ClientType } from '../../domain/client-type.js';
@@ -31,6 +32,7 @@ describe('Client administration', () => {
       clients,
       secrets,
       hasher,
+      new FixedClock(),
     );
 
     const createClient = new CreateClientUseCase(
@@ -134,6 +136,15 @@ describe('Client administration', () => {
       );
       expect(secret).toBe('secret-2');
       expect(billing?.secretHash).toBe('hashed:secret-2');
+    });
+
+    it('revokes every token the client was issued before the rotation', async () => {
+      await rotateSecret.execute({ realmName: 'shop', clientId: 'billing' });
+
+      const billing = clients.clients.find(
+        ({ clientId }) => clientId === 'billing',
+      );
+      expect(billing?.notBefore).toEqual(TEST_NOW);
     });
 
     it('refuses to give a public client a secret', async () => {
