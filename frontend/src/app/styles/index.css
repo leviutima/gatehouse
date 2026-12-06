@@ -1,2 +1,35 @@
 @import 'tailwindcss';
 @import '@leviutima/ds/styles.css';
+
+@layer base {
+  :root,
+  [data-theme='light'] {
+    --ds-foreground: #2c2b28;
+    --ds-muted-foreground: #63625d;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      --ds-foreground: #e8e8e8;
+      --ds-muted-foreground: #a8a8a8;
+      --ds-border: #3a3a3a;
+    }
+  }
+
+  [data-theme='dark'] {
+    --ds-foreground: #e8e8e8;
+    --ds-muted-foreground: #a8a8a8;
+    --ds-border: #3a3a3a;
+  }
+
+  [data-theme='light'] {
+    --ds-foreground: #2c2b28;
+    --ds-muted-foreground: #63625d;
+  }
+
+  body {
+    font-size: 0.875rem;
+    line-height: 1.5;
+    font-optical-sizing: auto;
+  }
+}
