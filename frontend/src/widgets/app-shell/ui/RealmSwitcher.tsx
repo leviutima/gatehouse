@@ -14,7 +14,7 @@ export function RealmSwitcher({ realm }: RealmSwitcherProps) {
 
   return (
     <label className="block">
-      <span className="mb-1.5 block px-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+      <span className="mb-1.5 block px-1 text-xs font-medium text-muted-foreground">
         Realm
       </span>
       <Select
@@ -25,7 +25,7 @@ export function RealmSwitcher({ realm }: RealmSwitcherProps) {
             params: { realm: event.target.value },
           })
         }
-        className="font-mono text-sm"
+        className="font-medium"
       >
         {!realm && <option value="">Choose a realm…</option>}
         {options.map((name) => (
