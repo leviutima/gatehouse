@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FakeResponse } from '@/shared/api/testing/fake-adapter.ts'
+import { readProof } from '@/shared/lib/dpop/testing/read-proof.ts'
 import { saveLoginTransaction } from '@/shared/lib/oidc'
 import { fakeJwt, providerMetadata } from '@/shared/lib/oidc/testing/fixtures.ts'
 import { memoryStorage } from '@/shared/lib/oidc/testing/memory-storage.ts'
@@ -43,6 +44,7 @@ function tokenResponse(name: string): FakeResponse {
     data: {
       access_token: `access-${name}`,
       refresh_token: `refresh-${name}`,
+      token_type: 'DPoP',
       expires_in: 300,
     },
   }
@@ -54,19 +56,23 @@ const loginTokens: FakeResponse = {
     access_token: 'access-1',
     refresh_token: 'refresh-1',
     id_token: idToken,
+    token_type: 'DPoP',
     expires_in: 300,
   },
 }
 
 describe('AuthSession', () => {
   const tokenEndpoint =
-    vi.fn<(body: URLSearchParams) => Promise<FakeResponse>>()
+    vi.fn<(body: URLSearchParams, proof: string) => Promise<FakeResponse>>()
 
   beforeEach(() => {
     tokenEndpoint.mockReset()
     stubOidcHttp((request) =>
       request.url === providerMetadata.token_endpoint
-        ? tokenEndpoint(new URLSearchParams(request.data as string))
+        ? tokenEndpoint(
+            new URLSearchParams(request.data as string),
+            request.headers.get('DPoP') as string,
+          )
         : { status: 200, data: providerMetadata },
     )
   })
@@ -184,6 +190,42 @@ describe('AuthSession', () => {
 
     await expect(session.validAccessToken()).rejects.toBeInstanceOf(TypeError)
     await expect(session.validAccessToken()).resolves.toBe('access-2')
+  })
+
+  it('binds the session to a key it creates at the callback', async () => {
+    const { session } = await signedInSession()
+
+    const key = session.boundKey()
+    const proof = await readProof(tokenEndpoint.mock.calls[0][1])
+    expect(key).not.toBeNull()
+    expect(proof.header.jwk).toEqual(key?.publicJwk)
+  })
+
+  it('refreshes with a proof of the same key', async () => {
+    const { browser, session } = await signedInSession()
+    const key = session.boundKey()
+    tokenEndpoint.mockResolvedValueOnce(tokenResponse('2'))
+    browser.advance(280_000)
+
+    await session.validAccessToken()
+
+    const proof = await readProof(tokenEndpoint.mock.calls[1][1])
+    expect(proof.header.jwk).toEqual(key?.publicJwk)
+    expect(session.boundKey()).toBe(key)
+  })
+
+  it('has no key to prove while the token is a bearer token', async () => {
+    const browser = fakeBrowser('/callback', callbackSearch)
+    saveLoginTransaction(browser.storage, transaction)
+    tokenEndpoint.mockResolvedValueOnce({
+      status: 200,
+      data: { ...(loginTokens.data as object), token_type: 'Bearer' },
+    })
+    const session = new AuthSession(config, browser)
+
+    await session.start()
+
+    expect(session.boundKey()).toBeNull()
   })
 
   it('signs out with the id token kept across refreshes', async () => {

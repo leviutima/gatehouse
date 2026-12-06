@@ -12,6 +12,7 @@ export interface CreateClientData {
   postLogoutRedirectUris?: string[];
   webOrigins?: string[];
   grantTypes: GrantType[];
+  requireDpop?: boolean;
 }
 
 export interface UpdateClientData {
@@ -22,6 +23,8 @@ export interface UpdateClientData {
   grantTypes?: GrantType[];
   enabled?: boolean;
   secretHash?: string;
+  notBefore?: Date;
+  requireDpop?: boolean;
 }
 
 export abstract class ClientRepository {

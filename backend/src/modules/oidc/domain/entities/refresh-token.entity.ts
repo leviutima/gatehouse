@@ -9,6 +9,9 @@ export interface RefreshTokenProps {
   scope: string;
   expiresAt: Date;
   usedAt: Date | null;
+  accessTokenId?: string | null;
+  accessTokenExpiresAt?: Date | null;
+  dpopJkt?: string | null;
   createdAt: Date;
 }
 
@@ -23,6 +26,9 @@ export class RefreshToken {
   readonly scope: string;
   readonly expiresAt: Date;
   readonly usedAt: Date | null;
+  readonly accessTokenId: string | null;
+  readonly accessTokenExpiresAt: Date | null;
+  readonly dpopJkt: string | null;
   readonly createdAt: Date;
 
   constructor(props: RefreshTokenProps) {
@@ -36,6 +42,9 @@ export class RefreshToken {
     this.scope = props.scope;
     this.expiresAt = props.expiresAt;
     this.usedAt = props.usedAt;
+    this.accessTokenId = props.accessTokenId ?? null;
+    this.accessTokenExpiresAt = props.accessTokenExpiresAt ?? null;
+    this.dpopJkt = props.dpopJkt ?? null;
     this.createdAt = props.createdAt;
   }
 

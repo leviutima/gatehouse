@@ -4,10 +4,11 @@ import { MASTER_REALM_NAME } from '../../../realms/domain/entities/realm.entity.
 import { WebOriginPolicy } from '../../application/services/web-origin-policy.js';
 
 const PROTOCOL_PATH =
-  /^\/realms\/([^/]+)\/(?:protocol\/openid-connect\/(?:token|userinfo|certs)|\.well-known\/openid-configuration)$/;
+  /^\/realms\/([^/]+)\/(?:protocol\/openid-connect\/(?:token|revoke|userinfo|certs)|\.well-known\/openid-configuration)$/;
 const ADMIN_PATH = /^\/admin(?:\/realms\/([^/]+))?(?:\/|$)/;
 const ALLOWED_METHODS = 'GET, POST, PUT, PATCH, DELETE';
-const ALLOWED_HEADERS = 'Authorization, Content-Type';
+const ALLOWED_HEADERS = 'Authorization, Content-Type, DPoP';
+const EXPOSED_HEADERS = 'WWW-Authenticate, DPoP-Nonce';
 const PREFLIGHT_MAX_AGE_SECONDS = '600';
 
 @Injectable()
@@ -29,7 +30,7 @@ export class WebOriginCorsMiddleware implements NestMiddleware {
     const allowed = await this.isAllowed(realms, origin);
     if (allowed) {
       response.setHeader('Access-Control-Allow-Origin', origin);
-      response.setHeader('Access-Control-Expose-Headers', 'WWW-Authenticate');
+      response.setHeader('Access-Control-Expose-Headers', EXPOSED_HEADERS);
     }
 
     if (request.method !== 'OPTIONS') {

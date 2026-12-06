@@ -26,6 +26,7 @@ import { ZodValidationPipe } from '../../../../shared/presentation/pipes/zod-val
 import { CreateClientUseCase } from '../../../clients/application/use-cases/create-client.use-case.js';
 import { GetClientUseCase } from '../../../clients/application/use-cases/get-client.use-case.js';
 import { ListClientsUseCase } from '../../../clients/application/use-cases/list-clients.use-case.js';
+import { RevokeClientTokensUseCase } from '../../../clients/application/use-cases/revoke-client-tokens.use-case.js';
 import { RotateClientSecretUseCase } from '../../../clients/application/use-cases/rotate-client-secret.use-case.js';
 import { UpdateClientUseCase } from '../../../clients/application/use-cases/update-client.use-case.js';
 import { RealmAdmin } from '../decorators/admin-access.decorator.js';
@@ -59,6 +60,7 @@ export class AdminClientsController {
     private readonly getClient: GetClientUseCase,
     private readonly updateClient: UpdateClientUseCase,
     private readonly rotateClientSecret: RotateClientSecretUseCase,
+    private readonly revokeClientTokens: RevokeClientTokensUseCase,
   ) {}
 
   @Get()
@@ -147,5 +149,23 @@ export class AdminClientsController {
       clientId,
     });
     return { secret };
+  }
+
+  @Post(':clientId/revoke-tokens')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Revoke every token of the client',
+    description:
+      'Every access token and refresh token issued to the client until now stops working at once, and users must sign in again. Tokens issued afterwards are not affected.',
+  })
+  @ApiParam({ name: 'clientId', example: 'web' })
+  @ApiOkResponse({ schema: openApiSchema(clientResponseSchema) })
+  async revokeTokens(
+    @Param('realm') realm: string,
+    @Param('clientId') clientId: string,
+  ): Promise<ClientResponse> {
+    return toClientResponse(
+      await this.revokeClientTokens.execute({ realmName: realm, clientId }),
+    );
   }
 }

@@ -31,6 +31,7 @@ export class InMemoryAuthorizationCodeRepository extends AuthorizationCodeReposi
       scope: current.scope,
       codeChallenge: current.codeChallenge,
       nonce: current.nonce,
+      dpopJkt: current.dpopJkt,
       expiresAt: current.expiresAt,
       consumedAt,
       createdAt: current.createdAt,

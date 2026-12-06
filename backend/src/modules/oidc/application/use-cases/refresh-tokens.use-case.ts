@@ -11,6 +11,8 @@ import { RealmRepository } from '../../../realms/domain/repositories/realm.repos
 import { SessionManager } from '../../../sessions/application/services/session-manager.js';
 import { RefreshTokenRepository } from '../../domain/repositories/refresh-token.repository.js';
 import { OAuthError } from '../errors/oauth.error.js';
+import { DpopTokenBinder } from '../services/dpop-token-binder.js';
+import { RefreshFamilyRevoker } from '../services/refresh-family-revoker.js';
 import {
   IssuedUserTokens,
   UserTokenIssuer,
@@ -21,6 +23,7 @@ export interface RefreshTokensInput {
   credentials: ClientCredentials;
   refreshToken: string | undefined;
   scope: string | undefined;
+  dpopProof?: string;
 }
 
 const INVALID_REFRESH_TOKEN =
@@ -32,9 +35,11 @@ export class RefreshTokensUseCase {
     private readonly realms: RealmRepository,
     private readonly clientAuthenticator: ClientAuthenticator,
     private readonly refreshTokens: RefreshTokenRepository,
+    private readonly familyRevoker: RefreshFamilyRevoker,
     private readonly secretHasher: SecretHasher,
     private readonly sessions: SessionManager,
     private readonly userTokenIssuer: UserTokenIssuer,
+    private readonly dpopBinder: DpopTokenBinder,
     private readonly clock: Clock,
   ) {}
 
@@ -43,6 +48,7 @@ export class RefreshTokensUseCase {
     credentials,
     refreshToken,
     scope,
+    dpopProof,
   }: RefreshTokensInput): Promise<IssuedUserTokens> {
     const realm = await this.realms.findByName(realmName);
     if (!realm?.enabled) {
@@ -61,6 +67,11 @@ export class RefreshTokensUseCase {
     if (!refreshToken) {
       throw OAuthError.invalidRequest('refresh_token is required');
     }
+    const dpopJkt = await this.dpopBinder.bind({
+      realm,
+      client,
+      proof: dpopProof,
+    });
 
     const stored = await this.refreshTokens.findByTokenHash(
       this.secretHasher.hash(refreshToken),
@@ -72,14 +83,23 @@ export class RefreshTokensUseCase {
     ) {
       throw OAuthError.invalidGrant(INVALID_REFRESH_TOKEN);
     }
+    if (stored.dpopJkt !== null && stored.dpopJkt !== dpopJkt) {
+      throw new OAuthError(
+        'invalid_dpop_proof',
+        'The refresh token is bound to another DPoP key',
+      );
+    }
 
     const now = this.clock.now();
     if (stored.isUsed || !(await this.refreshTokens.markUsed(stored.id, now))) {
-      await this.refreshTokens.revokeFamily(stored.familyId);
+      await this.familyRevoker.revoke(stored.familyId);
       await this.sessions.end(stored.sessionId);
       throw OAuthError.invalidGrant(INVALID_REFRESH_TOKEN);
     }
-    if (stored.isExpiredAt(now)) {
+    if (
+      stored.isExpiredAt(now) ||
+      client.revokesTokensIssuedAt(stored.createdAt)
+    ) {
       throw OAuthError.invalidGrant(INVALID_REFRESH_TOKEN);
     }
 
@@ -103,6 +123,7 @@ export class RefreshTokensUseCase {
       nonce: null,
       refreshScope: stored.scope,
       refreshFamilyId: stored.familyId,
+      dpopJkt,
     });
   }
 }

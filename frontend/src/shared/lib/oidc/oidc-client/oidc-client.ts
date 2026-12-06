@@ -1,5 +1,9 @@
 import { isAxiosError } from 'axios'
+import type { AxiosResponse } from 'axios'
 import { z } from 'zod'
+import { decodeBase64Url } from '@/shared/lib/base64url'
+import { dpopNonce } from '@/shared/lib/dpop'
+import type { DpopKey } from '@/shared/lib/dpop'
 import type { LoginTransaction } from '../login-transaction/login-transaction.ts'
 import type { OidcConfig } from '../oidc-config/oidc-config.ts'
 import { oidcHttp } from '../oidc-http/oidc-http.ts'
@@ -13,6 +17,10 @@ const providerMetadataSchema = z.object({
 
 const tokenResponseSchema = z.object({
   access_token: z.string().min(1),
+  token_type: z
+    .string()
+    .regex(/^(bearer|dpop)$/i)
+    .optional(),
   expires_in: z.number().int().positive(),
   id_token: z.string().optional(),
   refresh_token: z.string().optional(),
@@ -36,8 +44,11 @@ export type ProviderMetadata = z.infer<typeof providerMetadataSchema>
 
 export type IdTokenClaims = z.infer<typeof idTokenClaimsSchema>
 
+export type TokenType = 'Bearer' | 'DPoP'
+
 export interface TokenSet {
   accessToken: string
+  tokenType: TokenType
   idToken: string | null
   refreshToken: string | null
   expiresInSeconds: number
@@ -136,26 +147,36 @@ export function exchangeCode(
   config: OidcConfig,
   code: string,
   codeVerifier: string,
+  dpop: DpopKey,
 ): Promise<TokenSet> {
-  return requestTokens(metadata, {
-    grant_type: 'authorization_code',
-    client_id: config.clientId,
-    redirect_uri: config.redirectUri,
-    code,
-    code_verifier: codeVerifier,
-  })
+  return requestTokens(
+    metadata,
+    {
+      grant_type: 'authorization_code',
+      client_id: config.clientId,
+      redirect_uri: config.redirectUri,
+      code,
+      code_verifier: codeVerifier,
+    },
+    dpop,
+  )
 }
 
 export function refreshTokens(
   metadata: ProviderMetadata,
   config: OidcConfig,
   refreshToken: string,
+  dpop: DpopKey,
 ): Promise<TokenSet> {
-  return requestTokens(metadata, {
-    grant_type: 'refresh_token',
-    client_id: config.clientId,
-    refresh_token: refreshToken,
-  })
+  return requestTokens(
+    metadata,
+    {
+      grant_type: 'refresh_token',
+      client_id: config.clientId,
+      refresh_token: refreshToken,
+    },
+    dpop,
+  )
 }
 
 export function verifiedIdTokenClaims(
@@ -197,10 +218,14 @@ export function logoutUrl(
 async function requestTokens(
   metadata: ProviderMetadata,
   body: Record<string, string>,
+  dpop: DpopKey,
 ): Promise<TokenSet> {
-  const response = await oidcHttp
-    .post<unknown>(metadata.token_endpoint, new URLSearchParams(body), {
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+  const response = await postTokenRequest(metadata.token_endpoint, body, dpop)
+    .catch((error: unknown) => {
+      if (asksForNonce(error)) {
+        return postTokenRequest(metadata.token_endpoint, body, dpop)
+      }
+      throw error
     })
     .catch((error: unknown) => {
       if (isAxiosError(error) && error.response) {
@@ -214,10 +239,46 @@ async function requestTokens(
   }
   return {
     accessToken: tokens.data.access_token,
+    tokenType: /^dpop$/i.test(tokens.data.token_type ?? '') ? 'DPoP' : 'Bearer',
     idToken: tokens.data.id_token ?? null,
     refreshToken: tokens.data.refresh_token ?? null,
     expiresInSeconds: tokens.data.expires_in,
   }
+}
+
+async function postTokenRequest(
+  endpoint: string,
+  body: Record<string, string>,
+  dpop: DpopKey,
+): Promise<AxiosResponse<unknown>> {
+  const proof = await dpop.proof({ method: 'POST', url: endpoint })
+  try {
+    const response = await oidcHttp.post<unknown>(
+      endpoint,
+      new URLSearchParams(body),
+      {
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          DPoP: proof,
+        },
+      },
+    )
+    dpop.rememberNonce(dpopNonce(response.headers))
+    return response
+  } catch (error) {
+    if (isAxiosError(error)) {
+      dpop.rememberNonce(dpopNonce(error.response?.headers))
+    }
+    throw error
+  }
+}
+
+function asksForNonce(error: unknown): boolean {
+  if (!isAxiosError(error) || error.response?.status !== 400) {
+    return false
+  }
+  const failure = oauthErrorSchema.safeParse(error.response.data)
+  return failure.success && failure.data.error === 'use_dpop_nonce'
 }
 
 function tokenRequestError(status: number, data: unknown): OidcError {
@@ -236,8 +297,7 @@ function tokenRequestError(status: number, data: unknown): OidcError {
 
 function decodeJwtPayload(jwt: string): IdTokenClaims {
   try {
-    const payload = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
-    const bytes = Uint8Array.from(atob(payload), (char) => char.charCodeAt(0))
+    const bytes = decodeBase64Url(jwt.split('.')[1])
     return idTokenClaimsSchema.parse(
       JSON.parse(new TextDecoder().decode(bytes)),
     )

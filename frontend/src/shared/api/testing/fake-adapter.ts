@@ -1,9 +1,10 @@
-import { AxiosError } from 'axios'
+import { AxiosError, AxiosHeaders } from 'axios'
 import type { AxiosAdapter, InternalAxiosRequestConfig } from 'axios'
 
 export interface FakeResponse {
   status: number
   data?: unknown
+  headers?: Record<string, string>
 }
 
 export type FakeHandler = (
@@ -12,8 +13,14 @@ export type FakeHandler = (
 
 export function fakeAdapter(handler: FakeHandler): AxiosAdapter {
   return async (config) => {
-    const { status, data } = await handler(config)
-    const response = { status, data, statusText: '', headers: {}, config }
+    const { status, data, headers } = await handler(config)
+    const response = {
+      status,
+      data,
+      statusText: '',
+      headers: new AxiosHeaders(headers),
+      config,
+    }
     if (status >= 200 && status < 300) {
       return response
     }
