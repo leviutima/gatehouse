@@ -44,17 +44,18 @@ export class InMemoryRefreshTokenRepository extends RefreshTokenRepository {
       scope: current.scope,
       expiresAt: current.expiresAt,
       usedAt,
+      accessTokenId: current.accessTokenId,
+      accessTokenExpiresAt: current.accessTokenExpiresAt,
+      dpopJkt: current.dpopJkt,
       createdAt: current.createdAt,
     });
     return Promise.resolve(true);
   }
 
-  revokeFamily(familyId: string): Promise<void> {
-    for (let index = this.tokens.length - 1; index >= 0; index--) {
-      if (this.tokens[index].familyId === familyId) {
-        this.tokens.splice(index, 1);
-      }
-    }
-    return Promise.resolve();
+  revokeFamily(familyId: string): Promise<RefreshToken[]> {
+    const revoked = this.tokens.filter((token) => token.familyId === familyId);
+    const kept = this.tokens.filter((token) => token.familyId !== familyId);
+    this.tokens.splice(0, this.tokens.length, ...kept);
+    return Promise.resolve(revoked);
   }
 }

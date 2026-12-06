@@ -1,70 +1,91 @@
 import { Injectable } from '@nestjs/common';
-import type { Principal } from '../../../shared/application/auth/principal.js';
-import { TokenVerifier } from '../../../shared/application/auth/token-verifier.js';
-import { Clock } from '../../../shared/application/time/clock.js';
-import { RealmRepository } from '../../realms/domain/repositories/realm.repository.js';
-import { JwtVerifier } from '../../signing-keys/application/jwt-verifier.js';
-import { SigningKeyRepository } from '../../signing-keys/domain/repositories/signing-key.repository.js';
-import { RealmIssuer } from '../application/realm-issuer.js';
-import { ACCESS_TOKEN_TYPE } from '../application/services/access-token-issuer.js';
+import { ConfigService } from '@nestjs/config';
+import {
+  PresentedToken,
+  TokenVerification,
+  TokenVerifier,
+} from '../../../shared/application/auth/token-verifier.js';
+import type { Env } from '../../../shared/infrastructure/config/env.schema.js';
+import { DpopNonces } from '../../dpop/application/dpop-nonces.js';
+import { DpopProofVerifier } from '../../dpop/application/services/dpop-proof-verifier.js';
+import { AccessTokenReader } from '../application/access-token-reader.js';
+import { AccessTokenActivity } from '../application/services/access-token-activity.js';
 
 @Injectable()
 export class RealmAccessTokenVerifier extends TokenVerifier {
+  private readonly publicBaseUrl: string;
+
   constructor(
-    private readonly realmIssuer: RealmIssuer,
-    private readonly realmRepository: RealmRepository,
-    private readonly signingKeyRepository: SigningKeyRepository,
-    private readonly jwtVerifier: JwtVerifier,
-    private readonly clock: Clock,
+    private readonly reader: AccessTokenReader,
+    private readonly activity: AccessTokenActivity,
+    private readonly dpopProofs: DpopProofVerifier,
+    private readonly dpopNonces: DpopNonces,
+    config: ConfigService<Env, true>,
   ) {
     super();
+    this.publicBaseUrl = config.get('GATEHOUSE_ISSUER', { infer: true });
   }
 
-  async verify(token: string): Promise<Principal | null> {
-    const unverified = this.jwtVerifier.decode(token);
-    const issuer = unverified?.claims.iss;
-    if (!unverified?.kid || typeof issuer !== 'string') {
-      return null;
+  async verify({
+    scheme,
+    token,
+    dpopProof,
+    method,
+    path,
+  }: PresentedToken): Promise<TokenVerification> {
+    const nonce =
+      scheme === 'DPoP' ? { dpopNonce: this.dpopNonces.issue() } : {};
+    const read = await this.reader.read(token);
+    if (!read || !(await this.activity.isActive(read))) {
+      return { ...nonce, ...invalidToken('Invalid or expired token') };
     }
-
-    const realmName = this.realmIssuer.realmNameOf(issuer);
-    const realm = realmName
-      ? await this.realmRepository.findByName(realmName)
-      : null;
-    if (!realm?.enabled) {
-      return null;
+    if (scheme === 'Bearer' && read.dpopJkt !== undefined) {
+      return invalidToken('This token is bound to a DPoP key');
     }
-
-    const keys = await this.signingKeyRepository.findPublished(realm.id);
-    const key = keys.find(({ kid }) => kid === unverified.kid);
-    if (!key) {
-      return null;
-    }
-
-    const claims = await this.jwtVerifier.verify({
-      token,
-      publicJwk: key.publicJwk,
-      algorithm: key.algorithm,
-      typ: ACCESS_TOKEN_TYPE,
-      issuer,
-      audience: issuer,
-      currentDate: this.clock.now(),
-    });
-    if (
-      typeof claims?.sub !== 'string' ||
-      typeof claims.client_id !== 'string'
-    ) {
-      return null;
+    if (scheme === 'DPoP') {
+      if (read.dpopJkt === undefined) {
+        return {
+          ...nonce,
+          ...invalidToken('This token is not bound to a key'),
+        };
+      }
+      const proof = await this.dpopProofs.verify({
+        proof: dpopProof,
+        method,
+        url: `${this.publicBaseUrl}${path}`,
+        accessToken: token,
+      });
+      if (!proof.valid) {
+        return {
+          ...nonce,
+          valid: false,
+          error: proof.error,
+          description: proof.description,
+        };
+      }
+      if (proof.jkt !== read.dpopJkt) {
+        return {
+          ...nonce,
+          valid: false,
+          error: 'invalid_dpop_proof',
+          description: 'The DPoP proof was signed by another key',
+        };
+      }
     }
 
     return {
-      subject: claims.sub,
-      realm: realm.name,
-      clientId: claims.client_id,
-      scopes:
-        typeof claims.scope === 'string'
-          ? claims.scope.split(' ').filter(Boolean)
-          : [],
+      ...nonce,
+      valid: true,
+      principal: {
+        subject: read.subject,
+        realm: read.realm.name,
+        clientId: read.clientId,
+        scopes: read.scopes,
+      },
     };
   }
+}
+
+function invalidToken(description: string): TokenVerification {
+  return { valid: false, error: 'invalid_token', description };
 }

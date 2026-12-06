@@ -47,6 +47,8 @@ export class InMemoryClientRepository extends ClientRepository {
       webOrigins: [...current.webOrigins],
       grantTypes: [...current.grantTypes],
       enabled: current.enabled,
+      notBefore: current.notBefore,
+      requireDpop: current.requireDpop,
       createdAt: current.createdAt,
       updatedAt: current.updatedAt,
       ...definedFields(data),

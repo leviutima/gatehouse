@@ -2,7 +2,9 @@ import { z } from 'zod';
 
 export const tokenResponseSchema = z.object({
   access_token: z.string(),
-  token_type: z.literal('Bearer'),
+  token_type: z.enum(['Bearer', 'DPoP']).meta({
+    description: 'DPoP when the request carried a valid DPoP proof',
+  }),
   expires_in: z.number().int(),
   id_token: z
     .string()

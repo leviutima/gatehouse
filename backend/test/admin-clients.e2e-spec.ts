@@ -3,9 +3,8 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
-import { AccessTokenIssuer } from '../src/modules/oidc/application/services/access-token-issuer.js';
-import { RealmRepository } from '../src/modules/realms/domain/repositories/realm.repository.js';
 import { PrismaService } from '../src/shared/infrastructure/prisma/prisma.service.js';
+import { userAccessToken } from './support/user-access-token.js';
 
 describe('Admin clients API (e2e)', () => {
   let app: INestApplication<App>;
@@ -29,15 +28,8 @@ describe('Admin clients API (e2e)', () => {
       .auth('billing', clientSecret)
       .send({ grant_type: 'client_credentials' });
 
-  async function tokenFor(realmName: string, userId: string): Promise<string> {
-    const realm = await app.get(RealmRepository).findByName(realmName);
-    const { token } = await app.get(AccessTokenIssuer).issue({
-      realm: realm!,
-      subject: userId,
-      clientId: 'admin-console',
-    });
-    return token;
-  }
+  const tokenFor = (realmName: string, userId: string) =>
+    userAccessToken(app, realmName, userId);
 
   async function createRealmWithAdmin(
     globalToken: string,
@@ -110,6 +102,8 @@ describe('Admin clients API (e2e)', () => {
       webOrigins: [],
       grantTypes: ['CLIENT_CREDENTIALS'],
       enabled: true,
+      requireDpop: false,
+      notBefore: null,
       secret: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
       createdAt: expect.any(String),
       updatedAt: expect.any(String),
@@ -183,6 +177,7 @@ describe('Admin clients API (e2e)', () => {
       .expect(200);
 
     expect(list.map(({ clientId }: { clientId: string }) => clientId)).toEqual([
+      'admin-console',
       'billing',
       'web',
     ]);
@@ -271,6 +266,50 @@ describe('Admin clients API (e2e)', () => {
     expect(body.secret).not.toBe(billingSecret);
     await requestToken(billingSecret).expect(401);
     await requestToken(body.secret).expect(200);
+    billingSecret = body.secret;
+  });
+
+  it('revokes the access tokens issued before the secret was replaced', async () => {
+    const { body: before } = await requestToken(billingSecret).expect(200);
+    const realmRead = (token: string) =>
+      http().get(`/admin/realms/${shop}`).auth(token, { type: 'bearer' });
+    await realmRead(before.access_token).expect(403);
+    await nextSecond();
+
+    const { body: rotated } = await http()
+      .post(`${clientsPath}/billing/secret`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(200);
+    billingSecret = rotated.secret;
+    const { body: after } = await requestToken(billingSecret).expect(200);
+
+    await realmRead(before.access_token).expect(401);
+    await realmRead(after.access_token).expect(403);
+  });
+
+  it('revokes every token of a client on request, keeping its secret', async () => {
+    const { body: before } = await requestToken(billingSecret).expect(200);
+    const realmRead = (token: string) =>
+      http().get(`/admin/realms/${shop}`).auth(token, { type: 'bearer' });
+    await nextSecond();
+
+    const { body: revoked } = await http()
+      .post(`${clientsPath}/billing/revoke-tokens`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(200);
+    const { body: after } = await requestToken(billingSecret).expect(200);
+
+    expect(revoked).toMatchObject({ clientId: 'billing' });
+    expect(Date.parse(revoked.notBefore)).toBeGreaterThan(Date.now() - 60_000);
+    await realmRead(before.access_token).expect(401);
+    await realmRead(after.access_token).expect(403);
+  });
+
+  it('answers 404 when revoking the tokens of an unknown client', () => {
+    return http()
+      .post(`${clientsPath}/ghost/revoke-tokens`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(404);
   });
 
   it('refuses to give a public client a secret', () => {
@@ -283,3 +322,9 @@ describe('Admin clients API (e2e)', () => {
       );
   });
 });
+
+function nextSecond(): Promise<void> {
+  return new Promise((resolve) =>
+    setTimeout(resolve, 1000 - (Date.now() % 1000) + 10),
+  );
+}

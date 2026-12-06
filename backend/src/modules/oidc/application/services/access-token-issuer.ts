@@ -19,11 +19,17 @@ export interface AccessTokenRequest {
   scope?: string;
   sessionId?: string;
   roles?: AccessTokenRoles;
+  dpopJkt?: string;
 }
+
+export type AccessTokenType = 'Bearer' | 'DPoP';
 
 export interface IssuedAccessToken {
   token: string;
+  tokenType: AccessTokenType;
   expiresIn: number;
+  tokenId: string;
+  expiresAt: Date;
 }
 
 @Injectable()
@@ -42,10 +48,12 @@ export class AccessTokenIssuer {
     scope,
     sessionId,
     roles,
+    dpopJkt,
   }: AccessTokenRequest): Promise<IssuedAccessToken> {
     const issuer = this.realmIssuer.forRealm(realm.name);
     const issuedAt = Math.floor(this.clock.now().getTime() / 1000);
     const expiresIn = realm.accessTokenLifespan;
+    const tokenId = this.secretGenerator.generate();
 
     const token = await this.tokenSigner.sign(realm.id, ACCESS_TOKEN_TYPE, {
       iss: issuer,
@@ -54,13 +62,20 @@ export class AccessTokenIssuer {
       client_id: clientId,
       iat: issuedAt,
       exp: issuedAt + expiresIn,
-      jti: this.secretGenerator.generate(),
+      jti: tokenId,
       ...(scope === undefined ? {} : { scope }),
       ...(sessionId === undefined ? {} : { sid: sessionId }),
       ...roleClaims(clientId, roles),
+      ...(dpopJkt === undefined ? {} : { cnf: { jkt: dpopJkt } }),
     });
 
-    return { token, expiresIn };
+    return {
+      token,
+      tokenType: dpopJkt === undefined ? 'Bearer' : 'DPoP',
+      expiresIn,
+      tokenId,
+      expiresAt: new Date((issuedAt + expiresIn) * 1000),
+    };
   }
 }
 

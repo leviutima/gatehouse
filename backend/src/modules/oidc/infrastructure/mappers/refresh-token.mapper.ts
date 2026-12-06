@@ -14,6 +14,9 @@ export const RefreshTokenMapper = {
       scope: row.scope,
       expiresAt: row.expiresAt,
       usedAt: row.usedAt,
+      accessTokenId: row.accessTokenJti,
+      accessTokenExpiresAt: row.accessTokenExpiresAt,
+      dpopJkt: row.dpopJkt,
       createdAt: row.createdAt,
     });
   },

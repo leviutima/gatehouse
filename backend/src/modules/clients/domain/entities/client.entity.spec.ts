@@ -90,4 +90,36 @@ describe('Client', () => {
       expect(client().isRedirectUriAllowed(uri)).toBe(false);
     });
   });
+
+  describe('revokesTokensIssuedAt', () => {
+    const notBefore = new Date('2026-12-05T12:00:00.500Z');
+
+    it('revokes nothing while no tokens were ever revoked', () => {
+      expect(client().revokesTokensIssuedAt(new Date(0))).toBe(false);
+    });
+
+    it('revokes a token issued in an earlier second', () => {
+      expect(
+        client({ notBefore }).revokesTokensIssuedAt(
+          new Date('2026-12-05T11:59:59.999Z'),
+        ),
+      ).toBe(true);
+    });
+
+    it('keeps a token issued in the same second, since JWT times have no milliseconds', () => {
+      expect(
+        client({ notBefore }).revokesTokensIssuedAt(
+          new Date('2026-12-05T12:00:00.000Z'),
+        ),
+      ).toBe(false);
+    });
+
+    it('keeps a token issued afterwards', () => {
+      expect(
+        client({ notBefore }).revokesTokensIssuedAt(
+          new Date('2026-12-05T12:00:01Z'),
+        ),
+      ).toBe(false);
+    });
+  });
 });

@@ -1,4 +1,5 @@
 import { Checkbox, Field, Input, Radio, Switch, Textarea } from '@leviutima/ds'
+import { useId } from 'react'
 import type { FieldErrors, UseFormRegister } from 'react-hook-form'
 import type { GrantType } from '@/entities/client'
 import { SettingsSection } from '@/shared/ui'
@@ -35,6 +36,8 @@ export function ClientFieldset({
   errors,
   type,
 }: ClientFieldsetProps) {
+  const dpopHintId = useId()
+
   return (
     <>
       <SettingsSection
@@ -114,6 +117,23 @@ export function ClientFieldset({
           <Field label="Web origins" hint="Allowed to call the token, userinfo and admin endpoints (CORS).">
             <Textarea {...register('webOrigins')} rows={2} className="font-mono text-sm" />
           </Field>
+        </div>
+      </SettingsSection>
+
+      <SettingsSection
+        title="Token binding"
+        description="Ties tokens to a key the client holds, so a stolen token is useless without that key."
+      >
+        <div className="flex max-w-xl flex-col gap-1">
+          <Switch
+            {...register('requireDpop')}
+            label="Require DPoP"
+            aria-describedby={dpopHintId}
+          />
+          <p id={dpopHintId} className="ml-10 text-xs text-muted-foreground">
+            Gatehouse refuses tokens to this client unless every token request carries a DPoP
+            proof of possession of its key (RFC 9449). Turn on only if the client sends DPoP proofs.
+          </p>
         </div>
       </SettingsSection>
 

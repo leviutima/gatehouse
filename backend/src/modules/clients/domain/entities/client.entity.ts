@@ -16,6 +16,8 @@ export interface ClientProps {
   webOrigins?: string[];
   grantTypes: GrantType[];
   enabled: boolean;
+  notBefore?: Date | null;
+  requireDpop?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -42,6 +44,8 @@ export class Client {
   readonly webOrigins: readonly string[];
   readonly grantTypes: readonly GrantType[];
   readonly enabled: boolean;
+  readonly notBefore: Date | null;
+  readonly requireDpop: boolean;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 
@@ -58,6 +62,8 @@ export class Client {
     this.webOrigins = [...(props.webOrigins ?? [])];
     this.grantTypes = [...props.grantTypes];
     this.enabled = props.enabled;
+    this.notBefore = props.notBefore ?? null;
+    this.requireDpop = props.requireDpop ?? false;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
   }
@@ -80,6 +86,12 @@ export class Client {
 
   isPostLogoutRedirectUriAllowed(uri: string): boolean {
     return this.postLogoutRedirectUris.includes(uri);
+  }
+
+  revokesTokensIssuedAt(issuedAt: Date): boolean {
+    return (
+      this.notBefore !== null && toSeconds(issuedAt) < toSeconds(this.notBefore)
+    );
   }
 
   static assertValid(props: ClientConfiguration): void {
@@ -133,4 +145,8 @@ export class Client {
       assertValidWebOrigin(origin);
     }
   }
+}
+
+function toSeconds(instant: Date): number {
+  return Math.floor(instant.getTime() / 1000);
 }

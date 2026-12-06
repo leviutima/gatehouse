@@ -44,11 +44,12 @@ model Realm {
   createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime        @updatedAt @map("updated_at") @db.Timestamptz
 
-  users       User[]
-  clients     Client[]
-  signingKeys SigningKey[]
-  roles       Role[]
-  sessions    Session[]
+  users               User[]
+  clients             Client[]
+  signingKeys         SigningKey[]
+  roles               Role[]
+  sessions            Session[]
+  revokedAccessTokens RevokedAccessToken[]
 
   @@map("realms")
 }
@@ -88,6 +89,8 @@ model Client {
   webOrigins             String[]    @default([]) @map("web_origins")
   grantTypes             GrantType[] @map("grant_types")
   enabled                Boolean     @default(true)
+  notBefore              DateTime?   @map("not_before") @db.Timestamptz
+  requireDpop            Boolean     @default(false) @map("require_dpop")
   createdAt              DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt              DateTime    @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -180,6 +183,7 @@ model AuthorizationCode {
   scope         String
   codeChallenge String    @map("code_challenge")
   nonce         String?
+  dpopJkt       String?   @map("dpop_jkt")
   expiresAt     DateTime  @map("expires_at") @db.Timestamptz
   consumedAt    DateTime? @map("consumed_at") @db.Timestamptz
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
@@ -192,17 +196,20 @@ model AuthorizationCode {
 }
 
 model RefreshToken {
-  id        String    @id @default(uuid(7)) @db.Uuid
-  realmId   String    @map("realm_id") @db.Uuid
-  tokenHash String    @unique @map("token_hash")
-  familyId  String    @default(uuid(7)) @map("family_id") @db.Uuid
-  clientId  String    @map("client_id") @db.Uuid
-  userId    String    @map("user_id") @db.Uuid
-  sessionId String    @map("session_id") @db.Uuid
-  scope     String
-  expiresAt DateTime  @map("expires_at") @db.Timestamptz
-  usedAt    DateTime? @map("used_at") @db.Timestamptz
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  id                   String    @id @default(uuid(7)) @db.Uuid
+  realmId              String    @map("realm_id") @db.Uuid
+  tokenHash            String    @unique @map("token_hash")
+  familyId             String    @default(uuid(7)) @map("family_id") @db.Uuid
+  clientId             String    @map("client_id") @db.Uuid
+  userId               String    @map("user_id") @db.Uuid
+  sessionId            String    @map("session_id") @db.Uuid
+  scope                String
+  expiresAt            DateTime  @map("expires_at") @db.Timestamptz
+  usedAt               DateTime? @map("used_at") @db.Timestamptz
+  accessTokenJti       String?   @map("access_token_jti")
+  accessTokenExpiresAt DateTime? @map("access_token_expires_at") @db.Timestamptz
+  dpopJkt              String?   @map("dpop_jkt")
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz
 
   client  Client  @relation(fields: [realmId, clientId], references: [realmId, id], onDelete: Cascade)
   user    User    @relation(fields: [realmId, userId], references: [realmId, id], onDelete: Cascade)
@@ -210,4 +217,26 @@ model RefreshToken {
 
   @@index([familyId])
   @@map("refresh_tokens")
+}
+
+model RevokedAccessToken {
+  jti       String   @id
+  realmId   String   @map("realm_id") @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  realm Realm @relation(fields: [realmId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("revoked_access_tokens")
+}
+
+model DpopProofJti {
+  jkt       String
+  jti       String
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+
+  @@id([jkt, jti])
+  @@index([expiresAt])
+  @@map("dpop_proof_jtis")
 }

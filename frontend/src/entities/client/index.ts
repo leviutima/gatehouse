@@ -1,5 +1,6 @@
 export {
   createClient,
+  revokeClientTokens,
   rotateClientSecret,
   updateClient,
 } from './api/client-api/client-api.ts'

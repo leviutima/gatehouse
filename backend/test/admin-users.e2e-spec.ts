@@ -3,11 +3,11 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
-import { AccessTokenIssuer } from '../src/modules/oidc/application/services/access-token-issuer.js';
 import { RealmRepository } from '../src/modules/realms/domain/repositories/realm.repository.js';
 import { AdminRoleProvisioner } from '../src/modules/roles/application/services/admin-role-provisioner.js';
 import { PasswordHasher } from '../src/shared/application/crypto/password-hasher.js';
 import { PrismaService } from '../src/shared/infrastructure/prisma/prisma.service.js';
+import { userAccessToken } from './support/user-access-token.js';
 
 describe('Admin users API (e2e)', () => {
   let app: INestApplication<App>;
@@ -26,15 +26,8 @@ describe('Admin users API (e2e)', () => {
 
   const http = () => request(app.getHttpServer());
 
-  async function tokenFor(realmName: string, userId: string): Promise<string> {
-    const realm = await app.get(RealmRepository).findByName(realmName);
-    const { token } = await app.get(AccessTokenIssuer).issue({
-      realm: realm!,
-      subject: userId,
-      clientId: 'admin-console',
-    });
-    return token;
-  }
+  const tokenFor = (realmName: string, userId: string) =>
+    userAccessToken(app, realmName, userId);
 
   async function createRealmWithAdmin(name: string, username: string) {
     await http()
