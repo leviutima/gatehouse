@@ -34,7 +34,7 @@ export function AppShell({ username, children }: AppShellProps) {
             className="absolute inset-0 bg-foreground/20"
             onClick={() => setMenuOpen(false)}
           />
-          <aside className="absolute inset-y-0 left-0 w-72 border-r border-border bg-subtle shadow-lg">
+          <aside className="absolute inset-y-0 left-0 w-72 border-r border-border bg-subtle">
             <Button
               variant="ghost"
               size="sm"
@@ -62,16 +62,21 @@ export function AppShell({ username, children }: AppShellProps) {
           </Button>
           <Breadcrumbs />
           {issuer && (
-            <div className="ml-auto hidden items-center gap-2 lg:flex">
-              <span className="text-xs text-muted-foreground">Issuer</span>
-              <code className="rounded border border-border bg-subtle px-2 py-0.5 font-mono text-xs">
+            <div className="ml-auto hidden min-w-0 items-center gap-2 lg:flex">
+              <span className="text-sm text-muted-foreground">Issuer</span>
+              <code
+                title={issuer}
+                className="max-w-sm truncate rounded-sm border border-border bg-subtle px-2 py-0.5 font-mono text-xs"
+              >
                 {issuer}
               </code>
               <CopyButton value={issuer} label="Copy the issuer URL" />
             </div>
           )}
         </header>
-        <main className="flex-1 px-4 py-8 md:px-8">{children}</main>
+        <main className="flex-1 px-4 py-8 md:px-8">
+          <div className="mx-auto w-full max-w-[1140px]">{children}</div>
+        </main>
       </div>
     </div>
   )
