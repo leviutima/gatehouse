@@ -1,3 +1,4 @@
+import { DpopKey } from '@/shared/lib/dpop'
 import {
   authorizationCode,
   authorizationUrl,
@@ -51,7 +52,9 @@ export class AuthSession {
   private metadata: Promise<ProviderMetadata> | null = null
   private started: Promise<SessionStart> | null = null
   private refreshing: Promise<string> | null = null
+  private dpop: DpopKey | null = null
   private accessToken: string | null = null
+  private accessTokenBound = false
   private accessTokenExpiresAt = 0
   private idToken: string | null = null
   private refreshToken: string | null = null
@@ -74,6 +77,10 @@ export class AuthSession {
       return this.accessToken
     }
     return this.renewAccessToken()
+  }
+
+  boundKey(): DpopKey | null {
+    return this.accessTokenBound ? this.dpop : null
   }
 
   renewAccessToken(): Promise<string> {
@@ -126,12 +133,17 @@ export class AuthSession {
       )
     }
     const code = authorizationCode(params, this.config, transaction)
-    const metadata = await this.providerMetadata()
+    const [metadata, dpop] = await Promise.all([
+      this.providerMetadata(),
+      DpopKey.generate(),
+    ])
+    this.dpop = dpop
     const tokens = await exchangeCode(
       metadata,
       this.config,
       code,
       transaction.codeVerifier,
+      dpop,
     )
     const claims = verifiedIdTokenClaims(
       tokens.idToken,
@@ -146,7 +158,7 @@ export class AuthSession {
   }
 
   private async refresh(): Promise<string> {
-    if (!this.refreshToken) {
+    if (!this.refreshToken || !this.dpop) {
       throw new SessionExpiredError()
     }
     const metadata = await this.providerMetadata()
@@ -155,6 +167,7 @@ export class AuthSession {
         metadata,
         this.config,
         this.refreshToken,
+        this.dpop,
       )
       this.store(tokens)
       return tokens.accessToken
@@ -170,6 +183,7 @@ export class AuthSession {
 
   private store(tokens: TokenSet): void {
     this.accessToken = tokens.accessToken
+    this.accessTokenBound = tokens.tokenType === 'DPoP'
     this.accessTokenExpiresAt =
       this.browser.now() + tokens.expiresInSeconds * 1000
     this.idToken = tokens.idToken ?? this.idToken

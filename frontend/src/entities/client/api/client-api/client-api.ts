@@ -19,6 +19,7 @@ export interface ClientSettings {
   webOrigins: string[]
   grantTypes: GrantType[]
   enabled: boolean
+  requireDpop: boolean
 }
 
 export interface NewClient extends Omit<ClientSettings, 'enabled'> {
@@ -75,4 +76,14 @@ export async function rotateClientSecret(
     `${clientPath(realm, clientId)}/secret`,
   )
   return clientSecretSchema.parse(response.data).secret
+}
+
+export async function revokeClientTokens(
+  realm: string,
+  clientId: string,
+): Promise<Client> {
+  const response = await adminHttp.post<unknown>(
+    `${clientPath(realm, clientId)}/revoke-tokens`,
+  )
+  return clientSchema.parse(response.data)
 }

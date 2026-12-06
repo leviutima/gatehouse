@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TokenVerifier } from '../../shared/application/auth/token-verifier.js';
 import { ClientsModule } from '../clients/clients.module.js';
+import { DpopModule } from '../dpop/dpop.module.js';
 import { RealmsModule } from '../realms/realms.module.js';
 import { RolesModule } from '../roles/roles.module.js';
 import { SessionsModule } from '../sessions/sessions.module.js';
@@ -14,6 +15,7 @@ import { AccessTokenIssuer } from './application/services/access-token-issuer.js
 import { AuthorizationCodeIssuer } from './application/services/authorization-code-issuer.js';
 import { AuthorizationCompleter } from './application/services/authorization-completer.js';
 import { AuthorizationRequestValidator } from './application/services/authorization-request-validator.js';
+import { DpopTokenBinder } from './application/services/dpop-token-binder.js';
 import { IdTokenHintReader } from './application/services/id-token-hint-reader.js';
 import { IdTokenIssuer } from './application/services/id-token-issuer.js';
 import { RefreshFamilyRevoker } from './application/services/refresh-family-revoker.js';
@@ -59,6 +61,7 @@ import { LoginTheme } from './presentation/login/login-theme.js';
     UsersModule,
     SessionsModule,
     RolesModule,
+    DpopModule,
   ],
   controllers: [
     JwksController,
@@ -97,6 +100,7 @@ import { LoginTheme } from './presentation/login/login-theme.js';
     ExchangeAuthorizationCodeUseCase,
     RefreshTokenIssuer,
     RefreshFamilyRevoker,
+    DpopTokenBinder,
     UserTokenIssuer,
     RefreshTokensUseCase,
     RevokeTokenUseCase,

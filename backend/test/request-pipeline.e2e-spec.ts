@@ -117,12 +117,12 @@ describe('Request pipeline (e2e)', () => {
     return request(app.getHttpServer())
       .get('/probe/me')
       .expect(401)
-      .expect('WWW-Authenticate', 'Bearer')
+      .expect('WWW-Authenticate', 'Bearer, DPoP algs="ES256"')
       .expect((response) => {
         expect(response.body).toEqual({
           statusCode: 401,
           error: 'unauthorized',
-          message: 'Missing bearer token',
+          message: 'Missing access token',
         });
       });
   });

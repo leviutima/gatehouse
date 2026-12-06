@@ -11,6 +11,7 @@ export interface CreateRefreshTokenData {
   expiresAt: Date;
   accessTokenId?: string;
   accessTokenExpiresAt?: Date;
+  dpopJkt?: string;
 }
 
 export abstract class RefreshTokenRepository {

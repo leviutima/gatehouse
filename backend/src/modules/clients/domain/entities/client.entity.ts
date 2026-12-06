@@ -17,6 +17,7 @@ export interface ClientProps {
   grantTypes: GrantType[];
   enabled: boolean;
   notBefore?: Date | null;
+  requireDpop?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -44,6 +45,7 @@ export class Client {
   readonly grantTypes: readonly GrantType[];
   readonly enabled: boolean;
   readonly notBefore: Date | null;
+  readonly requireDpop: boolean;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 
@@ -61,6 +63,7 @@ export class Client {
     this.grantTypes = [...props.grantTypes];
     this.enabled = props.enabled;
     this.notBefore = props.notBefore ?? null;
+    this.requireDpop = props.requireDpop ?? false;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
   }

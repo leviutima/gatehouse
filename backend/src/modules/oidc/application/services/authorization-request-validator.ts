@@ -10,6 +10,7 @@ const CODE_CHALLENGE_METHOD = 'S256';
 const S256_CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const MAX_STATE_LENGTH = 512;
 const MAX_NONCE_LENGTH = 255;
+const JWK_THUMBPRINT_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 export type AuthorizationErrorCode =
   | 'invalid_request'
@@ -25,6 +26,7 @@ export interface ValidAuthorizationRequest {
   state: string | null;
   codeChallenge: string;
   nonce: string | null;
+  dpopJkt: string | null;
 }
 
 export type AuthorizationRequestOutcome =
@@ -130,6 +132,13 @@ export class AuthorizationRequestValidator {
     if ((nonce?.length ?? 0) > MAX_NONCE_LENGTH) {
       return fail('invalid_request', 'nonce is too long');
     }
+    const dpopJkt = single(params.dpop_jkt) ?? null;
+    if (dpopJkt !== null && !JWK_THUMBPRINT_PATTERN.test(dpopJkt)) {
+      return fail(
+        'invalid_request',
+        'dpop_jkt is not a SHA-256 JWK thumbprint',
+      );
+    }
 
     return {
       kind: 'valid',
@@ -141,6 +150,7 @@ export class AuthorizationRequestValidator {
         state,
         codeChallenge,
         nonce,
+        dpopJkt,
       },
     };
   }

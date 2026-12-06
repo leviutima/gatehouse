@@ -15,6 +15,7 @@ export interface RefreshTokenGrant {
   scope: string;
   familyId?: string;
   accessToken?: IssuedAlongside;
+  dpopJkt?: string;
 }
 
 @Injectable()
@@ -31,6 +32,7 @@ export class RefreshTokenIssuer {
     scope,
     familyId,
     accessToken,
+    dpopJkt,
   }: RefreshTokenGrant): Promise<string> {
     const token = this.secretGenerator.generate();
     await this.refreshTokens.create({
@@ -44,6 +46,7 @@ export class RefreshTokenIssuer {
       expiresAt: session.expiresAt,
       accessTokenId: accessToken?.tokenId,
       accessTokenExpiresAt: accessToken?.expiresAt,
+      dpopJkt,
     });
     return token;
   }

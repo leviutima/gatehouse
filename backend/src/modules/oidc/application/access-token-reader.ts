@@ -10,6 +10,7 @@ export interface ReadAccessToken {
   expiresAt: Date;
   scopes: string[];
   sessionId?: string;
+  dpopJkt?: string;
   claims: Readonly<JwtClaims>;
 }
 

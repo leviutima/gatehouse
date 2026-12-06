@@ -12,6 +12,7 @@ export const clientFormSchema = z.object({
   postLogoutRedirectUris: z.string(),
   webOrigins: z.string(),
   enabled: z.boolean(),
+  requireDpop: z.boolean(),
 })
 
 export type ClientFormValues = z.infer<typeof clientFormSchema>
@@ -25,6 +26,7 @@ export const emptyClientForm: ClientFormValues = {
   postLogoutRedirectUris: '',
   webOrigins: '',
   enabled: true,
+  requireDpop: false,
 }
 
 export function clientFormValues(client: Client): ClientFormValues {
@@ -37,6 +39,7 @@ export function clientFormValues(client: Client): ClientFormValues {
     postLogoutRedirectUris: fromLines(client.postLogoutRedirectUris),
     webOrigins: fromLines(client.webOrigins),
     enabled: client.enabled,
+    requireDpop: client.requireDpop,
   }
 }
 
@@ -48,6 +51,7 @@ export function toClientSettings(values: ClientFormValues): ClientSettings {
     postLogoutRedirectUris: toLines(values.postLogoutRedirectUris),
     webOrigins: toLines(values.webOrigins),
     enabled: values.enabled,
+    requireDpop: values.requireDpop,
   }
 }
 

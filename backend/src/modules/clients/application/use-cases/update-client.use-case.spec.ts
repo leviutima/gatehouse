@@ -11,6 +11,7 @@ import { GrantType } from '../../domain/grant-type.js';
 import { InMemoryClientRepository } from '../../testing/in-memory-client.repository.js';
 import { RealmClientFinder } from '../services/realm-client-finder.js';
 import { CreateClientUseCase } from './create-client.use-case.js';
+import { RevokeClientTokensUseCase } from './revoke-client-tokens.use-case.js';
 import { RotateClientSecretUseCase } from './rotate-client-secret.use-case.js';
 import { UpdateClientUseCase } from './update-client.use-case.js';
 
@@ -19,6 +20,7 @@ describe('Client administration', () => {
   let secrets: SequentialSecretGenerator;
   let updateClient: UpdateClientUseCase;
   let rotateSecret: RotateClientSecretUseCase;
+  let revokeTokens: RevokeClientTokensUseCase;
 
   beforeEach(async () => {
     const realms = new InMemoryRealmRepository([aRealm()]);
@@ -32,6 +34,12 @@ describe('Client administration', () => {
       clients,
       secrets,
       hasher,
+      new FixedClock(),
+    );
+
+    revokeTokens = new RevokeClientTokensUseCase(
+      finder,
+      clients,
       new FixedClock(),
     );
 
@@ -78,6 +86,22 @@ describe('Client administration', () => {
         grantTypes: [GrantType.AUTHORIZATION_CODE, GrantType.REFRESH_TOKEN],
         enabled: false,
       });
+    });
+
+    it('starts and stops requiring DPoP', async () => {
+      const required = await updateClient.execute({
+        realmName: 'shop',
+        clientId: 'web',
+        changes: { requireDpop: true },
+      });
+      const optional = await updateClient.execute({
+        realmName: 'shop',
+        clientId: 'web',
+        changes: { requireDpop: false },
+      });
+
+      expect(required.requireDpop).toBe(true);
+      expect(optional.requireDpop).toBe(false);
     });
 
     it('keeps the fields it was not asked to change', async () => {
@@ -151,6 +175,26 @@ describe('Client administration', () => {
       await expect(
         rotateSecret.execute({ realmName: 'shop', clientId: 'web' }),
       ).rejects.toBeInstanceOf(PublicClientHasNoSecretError);
+    });
+  });
+
+  describe('RevokeClientTokensUseCase', () => {
+    it('revokes every token the client was issued until now', async () => {
+      const web = await revokeTokens.execute({
+        realmName: 'shop',
+        clientId: 'web',
+      });
+
+      expect(web.notBefore).toEqual(TEST_NOW);
+      expect(
+        clients.clients.find(({ clientId }) => clientId === 'web')?.notBefore,
+      ).toEqual(TEST_NOW);
+    });
+
+    it('fails for an unknown client', async () => {
+      await expect(
+        revokeTokens.execute({ realmName: 'shop', clientId: 'ghost' }),
+      ).rejects.toBeInstanceOf(ClientNotFoundError);
     });
   });
 });

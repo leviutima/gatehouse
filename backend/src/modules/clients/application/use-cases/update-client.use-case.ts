@@ -12,6 +12,7 @@ export interface UpdateClientChanges {
   webOrigins?: string[];
   grantTypes?: GrantType[];
   enabled?: boolean;
+  requireDpop?: boolean;
 }
 
 export interface UpdateClientInput {

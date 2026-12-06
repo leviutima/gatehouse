@@ -70,7 +70,7 @@ describe('Browser origins (e2e)', () => {
 
     expect(response.headers).toMatchObject({
       'access-control-allow-origin': appOrigin,
-      'access-control-allow-headers': 'Authorization, Content-Type',
+      'access-control-allow-headers': 'Authorization, Content-Type, DPoP',
       'access-control-max-age': '600',
     });
     expect(response.headers['access-control-allow-methods']).toContain('POST');
@@ -99,7 +99,7 @@ describe('Browser origins (e2e)', () => {
     expect(response.status).toBe(400);
     expect(response.headers['access-control-allow-origin']).toBe(appOrigin);
     expect(response.headers['access-control-expose-headers']).toBe(
-      'WWW-Authenticate',
+      'WWW-Authenticate, DPoP-Nonce',
     );
   });
 
