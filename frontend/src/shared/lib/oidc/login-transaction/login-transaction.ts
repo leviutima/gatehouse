@@ -11,7 +11,7 @@ const loginTransactionSchema = z.object({
 
 export type LoginTransaction = z.output<typeof loginTransactionSchema>
 
-export type NewLoginTransaction = z.input<typeof loginTransactionSchema>
+type NewLoginTransaction = z.input<typeof loginTransactionSchema>
 
 export type TransactionStorage = Pick<
   Storage,
