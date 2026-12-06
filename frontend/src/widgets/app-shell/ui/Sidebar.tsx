@@ -20,7 +20,7 @@ const realmNav = [
 
 const itemClass =
   'flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors'
-const activeClass = 'bg-background font-medium text-foreground shadow-xs ring-1 ring-border'
+const activeClass = 'bg-subtle-hover font-medium text-foreground'
 const inactiveClass = 'text-muted-foreground hover:bg-subtle-hover hover:text-foreground'
 
 function NavLabel({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
