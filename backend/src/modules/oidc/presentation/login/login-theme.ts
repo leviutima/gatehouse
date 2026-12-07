@@ -1,6 +1,9 @@
 import type { LoginIdentifier } from '../../../realms/domain/login-identifier.js';
+import type { RejectionReason } from '../../application/rejection-reason.js';
+import type { UiLocale } from '../../application/ui-locales.js';
 
 export interface LoginPageModel {
+  locale: UiLocale;
   realmDisplayName: string;
   loginIdentifier: LoginIdentifier;
   formAction: string;
@@ -10,17 +13,20 @@ export interface LoginPageModel {
 }
 
 export interface LogoutConfirmPageModel {
+  locale: UiLocale;
   realmDisplayName: string;
   formAction: string;
   csrfToken: string;
 }
 
 export interface SignedOutPageModel {
+  locale: UiLocale;
   realmDisplayName: string;
 }
 
 export interface ErrorPageModel {
-  message: string;
+  locale: UiLocale;
+  reason: RejectionReason;
 }
 
 export abstract class LoginTheme {

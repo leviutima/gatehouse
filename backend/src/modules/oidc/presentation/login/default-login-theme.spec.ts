@@ -5,6 +5,7 @@ import type { LoginPageModel } from './login-theme.js';
 describe('DefaultLoginTheme', () => {
   const theme = new DefaultLoginTheme();
   const model: LoginPageModel = {
+    locale: 'en',
     realmDisplayName: 'Shop',
     loginIdentifier: LoginIdentifier.USERNAME_OR_EMAIL,
     formAction: '/realms/shop/protocol/openid-connect/auth?client_id=web',
@@ -37,6 +38,18 @@ describe('DefaultLoginTheme', () => {
     );
   });
 
+  it('speaks the language of the page and declares it', () => {
+    const html = theme.loginPage({ ...model, locale: 'pt-BR', failed: true });
+
+    expect(html).toContain('<html lang="pt-BR">');
+    expect(html).toContain('Entrar em Shop');
+    expect(html).toContain('<label for="identifier">Usuário ou e-mail</label>');
+    expect(html).toContain('<label for="password">Senha</label>');
+    expect(html).toContain(
+      'Não foi possível entrar com esses dados. Confira e tente novamente.',
+    );
+  });
+
   it('shows the realm initial next to the title', () => {
     expect(theme.loginPage({ ...model, realmDisplayName: ' shop' })).toContain(
       '<div class="avatar" aria-hidden="true">S</div>',
@@ -59,6 +72,7 @@ describe('DefaultLoginTheme', () => {
 
   it('asks for confirmation with a CSRF-protected form before signing out', () => {
     const html = theme.logoutConfirmPage({
+      locale: 'en',
       realmDisplayName: '<Shop>',
       formAction: '/logout?state=1',
       csrfToken: 'csrf-1',
@@ -70,14 +84,19 @@ describe('DefaultLoginTheme', () => {
   });
 
   it('confirms the user is signed out', () => {
-    expect(theme.signedOutPage({ realmDisplayName: 'Shop' })).toContain(
-      'You are signed out',
-    );
+    expect(
+      theme.signedOutPage({ locale: 'pt-BR', realmDisplayName: 'Shop' }),
+    ).toContain('Você saiu da sua conta');
   });
 
-  it('escapes the message of the error page', () => {
-    expect(theme.errorPage({ message: '<b>bad</b>' })).toContain(
-      '&lt;b&gt;bad&lt;/b&gt;',
+  it('explains why the request was rejected in the page language', () => {
+    expect(
+      theme.errorPage({ locale: 'en', reason: 'unregistered_redirect_uri' }),
+    ).toContain(
+      'The address this application asked to return to is not registered.',
     );
+    expect(
+      theme.errorPage({ locale: 'pt-BR', reason: 'unknown_client' }),
+    ).toContain('Esta aplicação não está registrada neste realm.');
   });
 });

@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { LoginIdentifier } from '../../../realms/domain/login-identifier.js';
+import type { UiLocale } from '../../application/ui-locales.js';
 import { escapeHtml } from './html.js';
+import { LOGIN_MESSAGES } from './login-messages.js';
 import {
   ErrorPageModel,
   LoginPageModel,
@@ -8,12 +10,6 @@ import {
   LogoutConfirmPageModel,
   SignedOutPageModel,
 } from './login-theme.js';
-
-const IDENTIFIER_LABELS: Record<LoginIdentifier, string> = {
-  [LoginIdentifier.USERNAME]: 'Username',
-  [LoginIdentifier.EMAIL]: 'Email',
-  [LoginIdentifier.USERNAME_OR_EMAIL]: 'Username or email',
-};
 
 const STYLES = `
   :root { color-scheme: light dark; --background: light-dark(#fafaf9, #111111); --surface: light-dark(#ffffff, #191919); --foreground: light-dark(#1f1e1c, #ededed); --muted: light-dark(#6b6a66, #a1a1a1); --border: light-dark(#e2e1de, #2e2e2e); --border-strong: light-dark(#c9c8c4, #444444); --hover: light-dark(#3d3c39, #d4d4d4); --subtle: light-dark(#f4f3f1, #222222); --grid: light-dark(rgb(0 0 0 / 0.045), rgb(255 255 255 / 0.04)); --glow: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.07)); --shadow: light-dark(0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -12px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -16px rgb(0 0 0 / 0.7)); }
@@ -49,54 +45,62 @@ const ERROR_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" s
 @Injectable()
 export class DefaultLoginTheme extends LoginTheme {
   loginPage(model: LoginPageModel): string {
-    const label = IDENTIFIER_LABELS[model.loginIdentifier];
+    const t = LOGIN_MESSAGES[model.locale];
+    const realm = escapeHtml(model.realmDisplayName);
     const inputType =
       model.loginIdentifier === LoginIdentifier.EMAIL ? 'email' : 'text';
     const error = model.failed
-      ? `<div class="error" role="alert">${ERROR_ICON}<span>Those credentials did not work. Check them and try again.</span></div>`
+      ? `<div class="error" role="alert">${ERROR_ICON}<span>${t.failedSignIn}</span></div>`
       : '';
 
     return page(
-      `Sign in to ${model.realmDisplayName}`,
-      `${realmHeader(model.realmDisplayName, `Sign in to ${escapeHtml(model.realmDisplayName)}`, 'Enter your details to continue.')}
+      model.locale,
+      t.signInTitle(model.realmDisplayName),
+      `${realmHeader(model.realmDisplayName, t.signInTitle(realm), t.signInSubtitle)}
       ${error}
       <form method="post" action="${escapeHtml(model.formAction)}">
         <input type="hidden" name="csrf_token" value="${escapeHtml(model.csrfToken)}">
-        <label for="identifier">${label}</label>
+        <label for="identifier">${t.identifierLabels[model.loginIdentifier]}</label>
         <input id="identifier" name="identifier" type="${inputType}" value="${escapeHtml(model.identifier)}" autocomplete="username" required autofocus>
-        <label for="password">Password</label>
+        <label for="password">${t.passwordLabel}</label>
         <input id="password" name="password" type="password" autocomplete="current-password" required>
-        <button type="submit">Sign in</button>
+        <button type="submit">${t.signInButton}</button>
       </form>`,
     );
   }
 
   logoutConfirmPage(model: LogoutConfirmPageModel): string {
+    const t = LOGIN_MESSAGES[model.locale];
     return page(
-      `Sign out of ${model.realmDisplayName}`,
-      `${realmHeader(model.realmDisplayName, 'Sign out', `Do you want to sign out of ${escapeHtml(model.realmDisplayName)}?`)}
+      model.locale,
+      t.signOutTitle(model.realmDisplayName),
+      `${realmHeader(model.realmDisplayName, t.signOutHeading, t.signOutQuestion(escapeHtml(model.realmDisplayName)))}
       <form method="post" action="${escapeHtml(model.formAction)}">
         <input type="hidden" name="csrf_token" value="${escapeHtml(model.csrfToken)}">
-        <button type="submit">Sign out</button>
+        <button type="submit">${t.signOutButton}</button>
       </form>`,
     );
   }
 
   signedOutPage(model: SignedOutPageModel): string {
+    const t = LOGIN_MESSAGES[model.locale];
     return page(
-      'Signed out',
+      model.locale,
+      t.signedOutTitle,
       realmHeader(
         model.realmDisplayName,
-        'You are signed out',
-        `You can close this window. ${escapeHtml(model.realmDisplayName)} no longer has your session.`,
+        t.signedOutHeading,
+        t.signedOutBody(escapeHtml(model.realmDisplayName)),
       ),
     );
   }
 
   errorPage(model: ErrorPageModel): string {
+    const t = LOGIN_MESSAGES[model.locale];
     return page(
-      'Sign-in error',
-      `<div class="realm"><div class="avatar" aria-hidden="true">!</div><div><h1>We could not sign you in</h1><p class="subtitle">${escapeHtml(model.message)}</p></div></div>`,
+      model.locale,
+      t.errorTitle,
+      `<div class="realm"><div class="avatar" aria-hidden="true">!</div><div><h1>${t.errorHeading}</h1><p class="subtitle">${t.rejections[model.reason]}</p></div></div>`,
     );
   }
 }
@@ -106,9 +110,9 @@ function realmHeader(realm: string, title: string, subtitle: string): string {
   return `<div class="realm"><div class="avatar" aria-hidden="true">${initial}</div><div><h1>${title}</h1><p class="subtitle">${subtitle}</p></div></div>`;
 }
 
-function page(title: string, body: string): string {
+function page(locale: UiLocale, title: string, body: string): string {
   return `<!doctype html>
-<html lang="en">
+<html lang="${locale}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
