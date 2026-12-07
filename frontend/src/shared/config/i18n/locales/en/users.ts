@@ -54,6 +54,8 @@ export const users: Messages['users'] = {
       '{{count, number}} failed sign-in attempt in a row. The count resets at their next successful sign-in.',
     failuresInRow_other:
       '{{count, number}} failed sign-in attempts in a row. The count resets at their next successful sign-in.',
+    mfaTitle: 'Two-step verification',
+    mfaDescription: 'The 6-digit code the user types after the password.',
     passwordTitle: 'Password',
     passwordDescription: 'Sets a new password right away. The realm password policy applies.',
     realmRolesTitle: 'Realm roles',
@@ -69,6 +71,7 @@ export const users: Messages['users'] = {
     username: 'Username',
     email: 'Email',
     verified: 'Verified',
+    mfa: 'MFA',
     notVerified: 'Not verified',
     signIn: 'Sign-in',
     until: 'Until <time>{{time}}</time>',
@@ -83,6 +86,18 @@ export const users: Messages['users'] = {
       'Ends in {{duration}}, after {{count, number}} wrong passwords in a row. Until then their sign-in page only says the credentials did not work.',
     unlock: 'Unlock',
     failed: 'The user could not be unlocked. Try again.',
+  },
+  mfa: {
+    authenticator: 'Authenticator app',
+    configured: 'On',
+    notConfigured: 'Not set up',
+    configuredBody: 'Sign-in asks for a code from the app or one of the recovery codes.',
+    requiredBody: 'The realm requires MFA, so the user sets up an app at the next sign-in.',
+    optionalBody:
+      'Sign-in asks only for the password. Turn on "Require for everyone" in the realm settings to ask for an app.',
+    reset: 'Reset',
+    resetQuestion: 'Remove the app and the recovery codes?',
+    resetFailed: 'The reset failed. Try again.',
   },
   status: {
     enabled: 'Enabled',

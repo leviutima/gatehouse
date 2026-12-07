@@ -25,6 +25,8 @@ export const tips: Messages['tips'] = {
       'How many wrong passwords in a row lock the account. Low values stop guessing sooner but lock out people who mistype; 5 to 10 is a common balance. A successful sign-in resets the count.',
     lockoutDuration:
       'How long the account stays locked, in minutes. Longer locks slow attackers down more, but legitimate users wait longer; an admin can unlock a user early from their user page.',
+    otpRequired:
+      'Makes every user of the realm use an authenticator app (TOTP) such as Google Authenticator, Authy or 1Password. Even with a leaked password, nobody gets in without the user’s phone. At the first sign-in the user scans a QR code and gets 10 single-use recovery codes.',
     accessTokenLifespan:
       'How many seconds APIs accept an access token. Short lifespans (5 to 15 minutes) limit the damage of a leaked token and make role changes apply sooner; refresh tokens keep users signed in meanwhile.',
     sessionIdleTimeout:
@@ -84,6 +86,8 @@ export const tips: Messages['tips'] = {
       'Realm roles apply to every client of the realm and appear in the realm_access claim. Changes reach new tokens only; tokens already issued keep their roles until they expire. The admin role gives full control of this realm.',
     clientRoles:
       'Roles defined by one client, visible only in that client’s tokens (resource_access). Choose the client, then assign its roles.',
+    resetOtp:
+      'Deletes the user’s authenticator app and recovery codes. Use it when they lose their phone. If the realm requires MFA, they set up a new app at the next sign-in; otherwise they sign in with the password only. Confirm the user’s identity first.',
     unlock:
       'Ends the lock now and resets the failure count, so the user can sign in right away. First make sure the attempts came from the user, not from an attacker.',
   },

@@ -5,6 +5,7 @@ import { useRealmQuery } from '@/entities/realm'
 import { SessionExpiredError } from '@/entities/session'
 import { lockStatus, useUserQuery } from '@/entities/user'
 import type { LockStatus, User } from '@/entities/user'
+import { UserOtpStatus } from '@/features/reset-user-otp'
 import { SetUserPasswordForm } from '@/features/set-user-password'
 import { UserLockoutNotice } from '@/features/unlock-user'
 import { UserRolesEditor } from '@/features/user-roles'
@@ -73,6 +74,14 @@ export function UserPage({ realm, userId }: UserPageProps) {
               )}
             </div>
           </Panel>
+          <Panel title={t('users.page.mfaTitle')} description={t('users.page.mfaDescription')}>
+            <UserOtpStatus
+              realm={realm}
+              userId={data.id}
+              configured={data.otpConfigured}
+              required={realmData?.otpRequired === true}
+            />
+          </Panel>
           <Panel
             title={t('users.page.passwordTitle')}
             description={t('users.page.passwordDescription')}
@@ -129,6 +138,7 @@ function UserAbout({ user, lock }: { user: User; lock: LockStatus }) {
               {user.enabled ? t('common.enabled') : t('common.disabled')}
             </Badge>
             {lock.locked && <Badge variant="outline">{t('common.locked')}</Badge>}
+            {user.otpConfigured && <Badge variant="outline">{t('users.about.mfa')}</Badge>}
           </span>
           {lock.locked ? (
             <span className="mt-1 block text-muted-foreground">

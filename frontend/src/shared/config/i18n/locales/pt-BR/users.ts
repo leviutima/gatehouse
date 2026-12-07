@@ -52,6 +52,8 @@ export const users = {
       '{{count, number}} tentativa de login falha seguida. A contagem zera no próximo login bem-sucedido.',
     failuresInRow_other:
       '{{count, number}} tentativas de login falhas seguidas. A contagem zera no próximo login bem-sucedido.',
+    mfaTitle: 'Verificação em duas etapas',
+    mfaDescription: 'O código de 6 dígitos que o usuário digita depois da senha.',
     passwordTitle: 'Senha',
     passwordDescription: 'Define uma nova senha na hora. A política de senha do realm se aplica.',
     realmRolesTitle: 'Realm roles',
@@ -67,6 +69,7 @@ export const users = {
     username: 'Nome de usuário',
     email: 'E-mail',
     verified: 'Verificado',
+    mfa: 'MFA',
     notVerified: 'Não verificado',
     signIn: 'Login',
     until: 'Até <time>{{time}}</time>',
@@ -81,6 +84,18 @@ export const users = {
       'Termina em {{duration}}, depois de {{count, number}} senhas erradas seguidas. Até lá, a página de login só diz que as credenciais não funcionaram.',
     unlock: 'Desbloquear',
     failed: 'Não foi possível desbloquear o usuário. Tente novamente.',
+  },
+  mfa: {
+    authenticator: 'App autenticador',
+    configured: 'Ativo',
+    notConfigured: 'Não configurado',
+    configuredBody:
+      'O login pede um código do app ou um dos códigos de recuperação.',
+    requiredBody: 'O realm exige MFA, então o usuário configura um app no próximo login.',
+    optionalBody: 'O login pede só a senha. Ligue "Exigir para todos" nas configurações do realm para pedir um app.',
+    reset: 'Resetar',
+    resetQuestion: 'Remover o app e os códigos de recuperação?',
+    resetFailed: 'Não foi possível resetar. Tente novamente.',
   },
   status: {
     enabled: 'Habilitado',
