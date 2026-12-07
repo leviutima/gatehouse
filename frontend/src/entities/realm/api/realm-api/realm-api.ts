@@ -16,6 +16,7 @@ export interface RealmSettings {
   maxLoginFailures: number
   lockoutDuration: number
   otpRequired: boolean
+  keyRotationDays: number | null
 }
 
 export interface NewRealm {
