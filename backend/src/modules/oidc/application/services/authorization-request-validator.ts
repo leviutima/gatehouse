@@ -5,6 +5,7 @@ import { ClientRepository } from '../../../clients/domain/repositories/client.re
 import type { Realm } from '../../../realms/domain/entities/realm.entity.js';
 import { RealmRepository } from '../../../realms/domain/repositories/realm.repository.js';
 import { parseScope } from '../../domain/scope.js';
+import type { RejectionReason } from '../rejection-reason.js';
 
 const CODE_CHALLENGE_METHOD = 'S256';
 const S256_CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{43}$/;
@@ -30,7 +31,7 @@ export interface ValidAuthorizationRequest {
 }
 
 export type AuthorizationRequestOutcome =
-  | { kind: 'rejected'; reason: string }
+  | { kind: 'rejected'; reason: RejectionReason }
   | {
       kind: 'redirect_error';
       redirectUri: string;
@@ -55,7 +56,7 @@ export class AuthorizationRequestValidator {
   ): Promise<AuthorizationRequestOutcome> {
     const realm = await this.realms.findByName(realmName);
     if (!realm?.enabled) {
-      return rejected('This realm does not exist.');
+      return rejected('unknown_realm');
     }
 
     const clientId = single(params.client_id);
@@ -63,14 +64,12 @@ export class AuthorizationRequestValidator {
       ? await this.clients.findByClientId(realm.id, clientId)
       : null;
     if (!client?.enabled) {
-      return rejected('This application is not registered with this realm.');
+      return rejected('unknown_client');
     }
 
     const redirectUri = single(params.redirect_uri);
     if (!redirectUri || !client.isRedirectUriAllowed(redirectUri)) {
-      return rejected(
-        'The address this application asked to return to is not registered.',
-      );
+      return rejected('unregistered_redirect_uri');
     }
 
     const state = single(params.state) ?? null;
@@ -160,6 +159,6 @@ function single(value: unknown): string | undefined {
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
-function rejected(reason: string): AuthorizationRequestOutcome {
+function rejected(reason: RejectionReason): AuthorizationRequestOutcome {
   return { kind: 'rejected', reason };
 }
