@@ -53,6 +53,8 @@ describe('IdTokenIssuer', () => {
     enabled: true,
     loginFailures: 0,
     lockedUntil: null,
+    otpSecret: null,
+    otpLastUsedStep: null,
     createdAt: TEST_NOW,
     updatedAt: TEST_NOW,
   });

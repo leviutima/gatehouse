@@ -1,7 +1,7 @@
 import { definedFields } from '../../../shared/testing/defined-fields.js';
 import { TEST_NOW } from '../../../shared/testing/test-clock.js';
 import type { LoginLockoutPolicy } from '../../realms/domain/login-lockout-policy.js';
-import { User } from '../domain/entities/user.entity.js';
+import { User, type UserProps } from '../domain/entities/user.entity.js';
 import { UserAlreadyExistsError } from '../domain/errors/user-already-exists.error.js';
 import {
   CreateUserData,
@@ -68,6 +68,8 @@ export class InMemoryUserRepository extends UserRepository {
       enabled: true,
       loginFailures: 0,
       lockedUntil: null,
+      otpSecret: null,
+      otpLastUsedStep: null,
       createdAt: TEST_NOW,
       updatedAt: TEST_NOW,
       ...data,
@@ -77,6 +79,64 @@ export class InMemoryUserRepository extends UserRepository {
   }
 
   update(id: string, data: UpdateUserData): Promise<User> {
+    return Promise.resolve(this.replace(id, definedFields(data)));
+  }
+
+  recordLoginFailure(
+    id: string,
+    { maxFailures, lockoutDuration }: LoginLockoutPolicy,
+    now: Date,
+  ): Promise<void> {
+    const current = this.users.find((user) => user.id === id);
+    if (!current) {
+      return Promise.resolve();
+    }
+    const last = this.lastLoginFailures.get(id);
+    const stale =
+      !last ||
+      last.getTime() <= now.getTime() - lockoutDuration * 1000 ||
+      (current.lockedUntil !== null && current.lockedUntil <= now);
+    const loginFailures = stale ? 1 : current.loginFailures + 1;
+    this.lastLoginFailures.set(id, now);
+    this.replace(id, {
+      loginFailures,
+      lockedUntil:
+        loginFailures >= maxFailures
+          ? new Date(now.getTime() + lockoutDuration * 1000)
+          : null,
+    });
+    return Promise.resolve();
+  }
+
+  clearLoginFailures(id: string): Promise<void> {
+    this.lastLoginFailures.delete(id);
+    this.replace(id, { loginFailures: 0, lockedUntil: null });
+    return Promise.resolve();
+  }
+
+  enrollOtp(id: string, encryptedSecret: string): Promise<void> {
+    this.replace(id, { otpSecret: encryptedSecret, otpLastUsedStep: null });
+    return Promise.resolve();
+  }
+
+  consumeOtpStep(id: string, step: number): Promise<boolean> {
+    const current = this.users.find((user) => user.id === id);
+    if (
+      !current?.hasOtp ||
+      (current.otpLastUsedStep !== null && current.otpLastUsedStep >= step)
+    ) {
+      return Promise.resolve(false);
+    }
+    this.replace(id, { otpLastUsedStep: step });
+    return Promise.resolve(true);
+  }
+
+  removeOtp(id: string): Promise<void> {
+    this.replace(id, { otpSecret: null, otpLastUsedStep: null });
+    return Promise.resolve();
+  }
+
+  private replace(id: string, changes: Partial<UserProps>): User {
     const index = this.users.findIndex((user) => user.id === id);
     const current = this.users[index];
     const updated = new User({
@@ -89,62 +149,13 @@ export class InMemoryUserRepository extends UserRepository {
       enabled: current.enabled,
       loginFailures: current.loginFailures,
       lockedUntil: current.lockedUntil,
+      otpSecret: current.otpSecret,
+      otpLastUsedStep: current.otpLastUsedStep,
       createdAt: current.createdAt,
       updatedAt: current.updatedAt,
-      ...definedFields(data),
+      ...changes,
     });
     this.users[index] = updated;
-    return Promise.resolve(updated);
+    return updated;
   }
-
-  recordLoginFailure(
-    id: string,
-    { maxFailures, lockoutDuration }: LoginLockoutPolicy,
-    now: Date,
-  ): Promise<void> {
-    const index = this.users.findIndex((user) => user.id === id);
-    const current = this.users[index];
-    const last = this.lastLoginFailures.get(id);
-    const stale =
-      !last ||
-      last.getTime() <= now.getTime() - lockoutDuration * 1000 ||
-      (current.lockedUntil !== null && current.lockedUntil <= now);
-    const loginFailures = stale ? 1 : current.loginFailures + 1;
-    this.lastLoginFailures.set(id, now);
-    this.users[index] = withLoginState(
-      current,
-      loginFailures,
-      loginFailures >= maxFailures
-        ? new Date(now.getTime() + lockoutDuration * 1000)
-        : null,
-    );
-    return Promise.resolve();
-  }
-
-  clearLoginFailures(id: string): Promise<void> {
-    const index = this.users.findIndex((user) => user.id === id);
-    this.lastLoginFailures.delete(id);
-    this.users[index] = withLoginState(this.users[index], 0, null);
-    return Promise.resolve();
-  }
-}
-
-function withLoginState(
-  user: User,
-  loginFailures: number,
-  lockedUntil: Date | null,
-): User {
-  return new User({
-    id: user.id,
-    realmId: user.realmId,
-    username: user.username,
-    email: user.email,
-    emailVerified: user.emailVerified,
-    passwordHash: user.passwordHash,
-    enabled: user.enabled,
-    loginFailures,
-    lockedUntil,
-    createdAt: user.createdAt,
-    updatedAt: user.updatedAt,
-  });
 }

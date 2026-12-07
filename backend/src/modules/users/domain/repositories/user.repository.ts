@@ -36,4 +36,7 @@ export abstract class UserRepository {
     now: Date,
   ): Promise<void>;
   abstract clearLoginFailures(id: string): Promise<void>;
+  abstract enrollOtp(id: string, encryptedSecret: string): Promise<void>;
+  abstract consumeOtpStep(id: string, step: number): Promise<boolean>;
+  abstract removeOtp(id: string): Promise<void>;
 }

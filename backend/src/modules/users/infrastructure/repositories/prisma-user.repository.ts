@@ -105,4 +105,30 @@ export class PrismaUserRepository extends UserRepository {
       data: { loginFailures: 0, lastLoginFailureAt: null, lockedUntil: null },
     });
   }
+
+  async enrollOtp(id: string, encryptedSecret: string): Promise<void> {
+    await this.prisma.db.user.update({
+      where: { id },
+      data: { otpSecret: encryptedSecret, otpLastUsedStep: null },
+    });
+  }
+
+  async consumeOtpStep(id: string, step: number): Promise<boolean> {
+    const { count } = await this.prisma.db.user.updateMany({
+      where: {
+        id,
+        otpSecret: { not: null },
+        OR: [{ otpLastUsedStep: null }, { otpLastUsedStep: { lt: step } }],
+      },
+      data: { otpLastUsedStep: step },
+    });
+    return count === 1;
+  }
+
+  async removeOtp(id: string): Promise<void> {
+    await this.prisma.db.user.update({
+      where: { id },
+      data: { otpSecret: null, otpLastUsedStep: null },
+    });
+  }
 }
