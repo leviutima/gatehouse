@@ -1,18 +1,20 @@
 import { Alert, Button } from '@leviutima/ds'
+import { useTranslation } from 'react-i18next'
 
 interface LoadFailedProps {
-  what: string
+  message: string
   onRetry(): void
 }
 
-export function LoadFailed({ what, onRetry }: LoadFailedProps) {
+export function LoadFailed({ message, onRetry }: LoadFailedProps) {
+  const { t } = useTranslation()
   return (
     <div className="flex flex-col items-start gap-4">
       <Alert tone="error" className="w-full">
-        The {what} could not be loaded.
+        {message}
       </Alert>
       <Button variant="secondary" onClick={onRetry}>
-        Try again
+        {t('common.tryAgain')}
       </Button>
     </div>
   )

@@ -15,6 +15,9 @@ const master = {
   accessTokenLifespan: 300,
   sessionIdleTimeout: 1800,
   sessionMaxLifespan: 36000,
+  bruteForceProtected: true,
+  maxLoginFailures: 5,
+  lockoutDuration: 900,
 }
 
 let lastBody: unknown
@@ -45,6 +48,7 @@ describe('listRealms', () => {
     ['has a realm without a name', [{ ...master, name: undefined }]],
     ['has a realm with an invalid status', [{ ...master, enabled: 'yes' }]],
     ['has an unknown login identifier', [{ ...master, loginIdentifier: 'PHONE' }]],
+    ['has no lockout duration', [{ ...master, lockoutDuration: undefined }]],
   ])('rejects an answer that %s', async (_name, data) => {
     answer({ status: 200, data })
 

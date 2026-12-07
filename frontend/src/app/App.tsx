@@ -1,16 +1,18 @@
-import { Button } from '@leviutima/ds'
 import { RouterProvider } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useSession } from '@/entities/session'
 import { createAppRouter } from './router/router.tsx'
 import type { AppRouter } from './router/router.tsx'
+import { SessionSplash } from './splash/SessionSplash.tsx'
 
 type AppState =
   | { kind: 'starting' }
   | { kind: 'signed_in'; router: AppRouter }
-  | { kind: 'failed'; message: string }
+  | { kind: 'failed'; message: string | null }
 
 export function App() {
+  const { t } = useTranslation()
   const session = useSession()
   const [state, setState] = useState<AppState>({ kind: 'starting' })
 
@@ -24,7 +26,7 @@ export function App() {
       (error: unknown) => {
         setState({
           kind: 'failed',
-          message: error instanceof Error ? error.message : 'Unknown error',
+          message: error instanceof Error ? error.message : null,
         })
       },
     )
@@ -32,14 +34,14 @@ export function App() {
 
   switch (state.kind) {
     case 'starting':
-      return <p className="mx-auto mt-[20vh] max-w-120 px-4 text-center text-sm text-muted-foreground">Signing in…</p>
+      return <SessionSplash state="starting" />
     case 'failed':
       return (
-        <main className="mx-auto mt-[20vh] max-w-120 px-4 text-center" role="alert">
-          <h1 className="mb-2 text-xl font-semibold">Could not sign in</h1>
-          <p className="mb-4 text-sm text-muted-foreground">{state.message}</p>
-          <Button onClick={() => void session.redirectToLogin()}>Try again</Button>
-        </main>
+        <SessionSplash
+          state="failed"
+          message={state.message ?? t('shell.splash.unknownError')}
+          onRetry={() => void session.redirectToLogin()}
+        />
       )
     case 'signed_in':
       return <RouterProvider router={state.router} />

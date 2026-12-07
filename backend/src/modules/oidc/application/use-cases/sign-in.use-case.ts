@@ -11,6 +11,7 @@ import {
   AuthorizationParams,
   AuthorizationRequestValidator,
 } from '../services/authorization-request-validator.js';
+import type { RejectionReason } from '../rejection-reason.js';
 
 export interface SignInInput {
   realmName: string;
@@ -19,7 +20,7 @@ export interface SignInInput {
 }
 
 export type SignInOutcome =
-  | { kind: 'rejected'; reason: string }
+  | { kind: 'rejected'; reason: RejectionReason }
   | { kind: 'redirect'; location: string }
   | { kind: 'failed'; realm: Realm }
   | {

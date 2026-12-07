@@ -1,0 +1,22 @@
+import type { Messages } from '../../resources/resources.ts'
+import { apiErrors } from './api-errors.ts'
+import { clients } from './clients.ts'
+import { common } from './common.ts'
+import { realms } from './realms.ts'
+import { roles } from './roles.ts'
+import { shell } from './shell.ts'
+import { tips } from './tips.ts'
+import { users } from './users.ts'
+import { validation } from './validation.ts'
+
+export const en: Messages = {
+  common,
+  shell,
+  realms,
+  clients,
+  users,
+  roles,
+  validation,
+  apiErrors,
+  tips,
+}

@@ -1,0 +1,16 @@
+export const apiErrors = {
+  weak_password:
+    'A senha não atende à política do realm: ela precisa ter de {{min}} a {{max}} caracteres.',
+  invalid_username:
+    'O nome de usuário precisa ter de 3 a 64 caracteres e usar apenas letras, dígitos, ".", "_" e "-".',
+  username_required: 'Este realm identifica os usuários pelo nome de usuário, então informe um.',
+  invalid_role_name:
+    'O nome da role precisa ter de 1 a 64 letras, dígitos, pontos, sublinhados, dois-pontos ou hífens, começando com letra ou dígito.',
+  user_already_exists: 'Este realm já tem um usuário com este nome de usuário ou e-mail.',
+  realm_already_exists: 'Já existe um realm com este nome.',
+  client_already_exists: 'Este realm já tem um client com este client ID.',
+  role_already_exists: 'Já existe uma role com este nome.',
+  last_realm_admin: 'Esta alteração deixaria o realm sem nenhum admin habilitado.',
+  realm_status_requires_global_admin:
+    'Apenas um admin do realm master pode habilitar ou desabilitar um realm.',
+}

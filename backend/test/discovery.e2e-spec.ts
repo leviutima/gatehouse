@@ -59,6 +59,7 @@ describe('OpenID Provider configuration (e2e)', () => {
         'client_secret_basic',
         'client_secret_post',
       ],
+      ui_locales_supported: ['pt-BR', 'en'],
       authorization_response_iss_parameter_supported: true,
     });
   });

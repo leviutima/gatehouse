@@ -6,6 +6,8 @@ export const userSchema = z.object({
   email: z.string(),
   emailVerified: z.boolean(),
   enabled: z.boolean(),
+  loginFailures: z.number(),
+  lockedUntil: z.string().nullable(),
 })
 
 export const userListSchema = z.array(userSchema)

@@ -9,6 +9,7 @@ import {
   IdTokenHint,
   IdTokenHintReader,
 } from '../services/id-token-hint-reader.js';
+import type { RejectionReason } from '../rejection-reason.js';
 
 export interface EndSessionInput {
   realmName: string;
@@ -18,7 +19,7 @@ export interface EndSessionInput {
 }
 
 export type EndSessionOutcome =
-  | { kind: 'rejected'; reason: string }
+  | { kind: 'rejected'; reason: RejectionReason }
   | { kind: 'confirm'; realm: Realm }
   | { kind: 'signed_out'; realm: Realm; location: string | null };
 
@@ -39,35 +40,33 @@ export class EndSessionUseCase {
   }: EndSessionInput): Promise<EndSessionOutcome> {
     const realm = await this.realms.findByName(realmName);
     if (!realm?.enabled) {
-      return rejected('This realm does not exist.');
+      return rejected('unknown_realm');
     }
     if (Object.values(params).some((value) => Array.isArray(value))) {
-      return rejected('The sign-out request is not valid.');
+      return rejected('invalid_logout_request');
     }
 
     const rawHint = single(params.id_token_hint);
     const hint = rawHint ? await this.hintReader.read(realm, rawHint) : null;
     if (rawHint && !hint) {
-      return rejected('The sign-out request is not valid.');
+      return rejected('invalid_logout_request');
     }
 
     const requestedClientId = single(params.client_id);
     if (hint && requestedClientId && requestedClientId !== hint.clientId) {
-      return rejected('The sign-out request is not valid.');
+      return rejected('invalid_logout_request');
     }
     const clientId = hint?.clientId ?? requestedClientId;
     const client = clientId
       ? await this.clients.findByClientId(realm.id, clientId)
       : null;
     if (clientId && !client) {
-      return rejected('This application is not registered with this realm.');
+      return rejected('unknown_client');
     }
 
     const redirectUri = single(params.post_logout_redirect_uri);
     if (redirectUri && !isAllowed(client, redirectUri)) {
-      return rejected(
-        'The address this application asked to return to is not registered.',
-      );
+      return rejected('unregistered_redirect_uri');
     }
 
     if (!hint && !confirmed) {
@@ -112,6 +111,6 @@ function single(value: unknown): string | undefined {
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
-function rejected(reason: string): EndSessionOutcome {
+function rejected(reason: RejectionReason): EndSessionOutcome {
   return { kind: 'rejected', reason };
 }
