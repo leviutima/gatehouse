@@ -1,4 +1,7 @@
 export const apiErrors = {
+  active_signing_key_cannot_be_revoked:
+    'A chave ativa não pode ser revogada. Rotacione primeiro e depois revogue a antiga.',
+  signing_key_not_found: 'Esta chave já não existe no realm.',
   weak_password:
     'A senha não atende à política do realm: ela precisa ter de {{min}} a {{max}} caracteres.',
   invalid_username:

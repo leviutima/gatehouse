@@ -1,4 +1,12 @@
 export const tips = {
+  keys: {
+    rotate:
+      'Cria uma chave nova que passa a assinar na hora. A atual vira passiva: continua validando os tokens que já assinou até expirarem e depois sai do JWKS. Use se suspeitar que a chave vazou ou para antecipar a rotação automática.',
+    keyRotationEnabled:
+      'Ligada, o realm troca a chave de assinatura sozinho no intervalo abaixo. É o recomendado: limita o estrago se uma chave vazar sem que ninguém perceba.',
+    keyRotationDays:
+      'De quantos em quantos dias o realm troca a chave sozinho, na próxima vez que assinar um token. Intervalos curtos expõem menos tokens a uma chave vazada; 90 dias é um bom padrão.',
+  },
   realm: {
     name: 'Identificador do realm em todas as URLs, inclusive no issuer em que os clients confiam (/realms/<nome>). Escolha algo curto e estável: ele não pode ser alterado, e mudar o issuer quebraria todos os clients.',
     displayName:
