@@ -1,5 +1,6 @@
 import { Alert, Badge } from '@leviutima/ds'
 import type { ReactNode } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { useRealmQuery } from '@/entities/realm'
 import { SessionExpiredError } from '@/entities/session'
 import { lockStatus, useUserQuery } from '@/entities/user'
@@ -20,18 +21,19 @@ interface UserPageProps {
 }
 
 export function UserPage({ realm, userId }: UserPageProps) {
+  const { t } = useTranslation()
   const { data, error, isFetching, refetch } = useUserQuery(realm, userId)
   const { data: realmData } = useRealmQuery(realm)
   const now = useNow(15_000)
 
   if ((isFetching && !data) || error instanceof SessionExpiredError) {
-    return <p className="text-sm text-muted-foreground">Loading user…</p>
+    return <p className="text-sm text-muted-foreground">{t('users.page.loading')}</p>
   }
   if (hasHttpStatus(error, 404) || hasHttpStatus(error, 400)) {
-    return <Alert tone="error">This realm has no such user.</Alert>
+    return <Alert tone="error">{t('users.page.notFound')}</Alert>
   }
   if (!data) {
-    return <LoadFailed what="user" onRetry={() => void refetch()} />
+    return <LoadFailed message={t('users.page.loadFailed')} onRetry={() => void refetch()} />
   }
   const lock: LockStatus =
     realmData?.bruteForceProtected === false
@@ -44,18 +46,15 @@ export function UserPage({ realm, userId }: UserPageProps) {
         title={
           <span className="flex min-w-0 items-center gap-3">
             <span className="truncate">{data.username}</span>
-            {!data.enabled && <Badge variant="outline">Disabled</Badge>}
-            {lock.locked && <Badge variant="outline">Locked</Badge>}
+            {!data.enabled && <Badge variant="outline">{t('common.disabled')}</Badge>}
+            {lock.locked && <Badge variant="outline">{t('common.locked')}</Badge>}
           </span>
         }
         description={data.email}
       />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="flex min-w-0 flex-col gap-6">
-          <Panel
-            title="Status"
-            description="A disabled user cannot sign in, and their sessions and refresh tokens stop working."
-          >
+          <Panel title={t('users.page.statusTitle')} description={t('users.page.statusDescription')}>
             <div className="flex flex-col gap-4">
               {lock.locked && (
                 <UserLockoutNotice
@@ -69,27 +68,28 @@ export function UserPage({ realm, userId }: UserPageProps) {
               <UserStatusSwitches realm={realm} user={data} />
               {!lock.locked && lock.failures > 0 && (
                 <p className="text-sm text-muted-foreground">
-                  {lock.failures} failed sign-in{' '}
-                  {lock.failures === 1 ? 'attempt' : 'attempts'} in a row. The count resets at their next successful sign-in.
+                  {t('users.page.failuresInRow', { count: lock.failures })}
                 </p>
               )}
             </div>
           </Panel>
           <Panel
-            title="Password"
-            description="Sets a new password right away. The realm password policy applies."
+            title={t('users.page.passwordTitle')}
+            description={t('users.page.passwordDescription')}
           >
             <SetUserPasswordForm realm={realm} userId={data.id} />
           </Panel>
           <Panel
-            title="Realm roles"
-            description="Valid in the whole realm. New tokens carry the change; tokens already issued keep their roles until they expire."
+            title={t('users.page.realmRolesTitle')}
+            description={t('users.page.realmRolesDescription')}
+            tip={t('tips.user.realmRoles')}
           >
             <UserRolesEditor scope={{ realm }} userId={data.id} />
           </Panel>
           <Panel
-            title="Client roles"
-            description="Roles inside one client. Only that client sees them in its tokens."
+            title={t('users.page.clientRolesTitle')}
+            description={t('users.page.clientRolesDescription')}
+            tip={t('tips.user.clientRoles')}
           >
             <UserClientRoles realm={realm} userId={data.id} />
           </Panel>
@@ -101,44 +101,51 @@ export function UserPage({ realm, userId }: UserPageProps) {
 }
 
 function UserAbout({ user, lock }: { user: User; lock: LockStatus }) {
+  const { t, i18n } = useTranslation()
+  const locale = i18n.language
   return (
-    <Panel title="About">
+    <Panel title={t('users.about.title')}>
       <dl className="flex flex-col gap-4 text-sm">
-        <AboutItem label="User ID">
+        <AboutItem label={t('users.about.userId')}>
           <span className="flex min-w-0 items-center gap-1">
             <code title={user.id} className="min-w-0 truncate font-mono text-xs">
               {user.id}
             </code>
-            <CopyButton value={user.id} label="Copy the user ID" />
+            <CopyButton value={user.id} label={t('users.about.copyUserId')} />
           </span>
         </AboutItem>
-        <AboutItem label="Username">{user.username}</AboutItem>
-        <AboutItem label="Email">
+        <AboutItem label={t('users.about.username')}>{user.username}</AboutItem>
+        <AboutItem label={t('users.about.email')}>
           <span className="block truncate" title={user.email}>
             {user.email}
           </span>
           <span className="text-muted-foreground">
-            {user.emailVerified ? 'Verified' : 'Not verified'}
+            {user.emailVerified ? t('users.about.verified') : t('users.about.notVerified')}
           </span>
         </AboutItem>
-        <AboutItem label="Sign-in">
+        <AboutItem label={t('users.about.signIn')}>
           <span className="flex flex-wrap items-center gap-2">
             <Badge variant={user.enabled ? 'solid' : 'outline'}>
-              {user.enabled ? 'Enabled' : 'Disabled'}
+              {user.enabled ? t('common.enabled') : t('common.disabled')}
             </Badge>
-            {lock.locked && <Badge variant="outline">Locked</Badge>}
+            {lock.locked && <Badge variant="outline">{t('common.locked')}</Badge>}
           </span>
           {lock.locked ? (
             <span className="mt-1 block text-muted-foreground">
-              Until{' '}
-              <time dateTime={lock.until} title={formatDateTime(lock.until)}>
-                {formatShortInstant(lock.until)}
-              </time>
+              <Trans
+                i18nKey="users.about.until"
+                values={{ time: formatShortInstant(lock.until, { locale }) }}
+                components={{
+                  time: (
+                    <time dateTime={lock.until} title={formatDateTime(lock.until, { locale })} />
+                  ),
+                }}
+              />
             </span>
           ) : (
             lock.failures > 0 && (
               <span className="mt-1 block text-muted-foreground">
-                {lock.failures} failed {lock.failures === 1 ? 'attempt' : 'attempts'}
+                {t('users.about.failedAttempts', { count: lock.failures })}
               </span>
             )
           )}

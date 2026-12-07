@@ -1,6 +1,7 @@
 import { buttonVariants } from '@leviutima/ds'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import type { CreatedClient } from '@/entities/client'
 import { CreateClientForm } from '@/features/client-settings'
 import { PageHeader, SecretReveal } from '@/shared/ui'
@@ -10,6 +11,7 @@ interface NewClientPageProps {
 }
 
 export function NewClientPage({ realm }: NewClientPageProps) {
+  const { t } = useTranslation()
   const [created, setCreated] = useState<CreatedClient | null>(null)
 
   if (created) {
@@ -17,9 +19,11 @@ export function NewClientPage({ realm }: NewClientPageProps) {
       <>
         <PageHeader
           title={
-            <>
-              Client <span className="font-mono">{created.clientId}</span> created
-            </>
+            <Trans
+              i18nKey="clients.create.created"
+              values={{ clientId: created.clientId }}
+              components={{ code: <span className="font-mono" /> }}
+            />
           }
           actions={
             <Link
@@ -27,7 +31,7 @@ export function NewClientPage({ realm }: NewClientPageProps) {
               params={{ realm, clientId: created.clientId }}
               className={buttonVariants({ size: 'sm' })}
             >
-              Open the client
+              {t('clients.create.open')}
             </Link>
           }
         />
@@ -36,7 +40,7 @@ export function NewClientPage({ realm }: NewClientPageProps) {
             <SecretReveal secret={created.secret} />
           ) : (
             <p className="text-sm text-muted-foreground">
-              Public clients have no secret. They prove who they are with PKCE.
+              {t('clients.create.publicNoSecret')}
             </p>
           )}
         </div>
@@ -45,7 +49,7 @@ export function NewClientPage({ realm }: NewClientPageProps) {
   }
   return (
     <>
-      <PageHeader title="New client" />
+      <PageHeader title={t('clients.create.title')} />
       <CreateClientForm realm={realm} onCreated={setCreated} />
     </>
   )
