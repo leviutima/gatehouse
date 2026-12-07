@@ -62,7 +62,9 @@ export class SignInUseCase {
       return { kind: 'failed', realm: request.realm };
     }
 
-    const { session, token } = await this.sessions.start(request.realm, user);
+    const { session, token } = await this.sessions.start(request.realm, user, [
+      'pwd',
+    ]);
     return {
       kind: 'signed_in',
       location: await this.completer.complete(request, session),

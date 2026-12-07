@@ -14,6 +14,7 @@ describe('RefreshTokenIssuer', () => {
     authTime: TEST_NOW,
     lastSeenAt: TEST_NOW,
     expiresAt: new Date(TEST_NOW.getTime() + 36_000_000),
+    amr: ['pwd'],
     createdAt: TEST_NOW,
   });
 

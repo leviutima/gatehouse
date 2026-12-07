@@ -41,6 +41,7 @@ export class InMemorySessionRepository extends SessionRepository {
       authTime: current.authTime,
       lastSeenAt,
       expiresAt: current.expiresAt,
+      amr: current.amr,
       createdAt: current.createdAt,
     });
     return Promise.resolve();

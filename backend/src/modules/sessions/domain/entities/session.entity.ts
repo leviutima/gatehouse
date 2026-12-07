@@ -6,6 +6,7 @@ export interface SessionProps {
   authTime: Date;
   lastSeenAt: Date;
   expiresAt: Date;
+  amr: readonly string[];
   createdAt: Date;
 }
 
@@ -17,6 +18,7 @@ export class Session {
   readonly authTime: Date;
   readonly lastSeenAt: Date;
   readonly expiresAt: Date;
+  readonly amr: readonly string[];
   readonly createdAt: Date;
 
   constructor(props: SessionProps) {
@@ -27,6 +29,7 @@ export class Session {
     this.authTime = props.authTime;
     this.lastSeenAt = props.lastSeenAt;
     this.expiresAt = props.expiresAt;
+    this.amr = props.amr;
     this.createdAt = props.createdAt;
   }
 

@@ -45,7 +45,7 @@ describe('SessionManager', () => {
   });
 
   it('starts a session that stores only the hash of its token', async () => {
-    const { session, token } = await manager.start(shop, ana);
+    const { session, token } = await manager.start(shop, ana, ['pwd']);
 
     expect(token).toBe('token-1');
     expect(session).toMatchObject({
@@ -55,11 +55,12 @@ describe('SessionManager', () => {
       authTime: TEST_NOW,
       lastSeenAt: TEST_NOW,
       expiresAt: new Date(TEST_NOW.getTime() + 7200 * 1000),
+      amr: ['pwd'],
     });
   });
 
   it('resumes the session from its token and marks it as seen', async () => {
-    const { session, token } = await manager.start(shop, ana);
+    const { session, token } = await manager.start(shop, ana, ['pwd']);
     clock.advance(600);
 
     const resumed = await manager.resume(shop, token);
@@ -73,19 +74,19 @@ describe('SessionManager', () => {
     ['no token', undefined],
     ['an unknown token', 'forged'],
   ])('resumes nothing for %s', async (_case, token) => {
-    await manager.start(shop, ana);
+    await manager.start(shop, ana, ['pwd']);
 
     await expect(manager.resume(shop, token)).resolves.toBeNull();
   });
 
   it('does not resume a session in another realm', async () => {
-    const { token } = await manager.start(shop, ana);
+    const { token } = await manager.start(shop, ana, ['pwd']);
 
     await expect(manager.resume(other, token)).resolves.toBeNull();
   });
 
   it('keeps an active session alive past the idle timeout of its start', async () => {
-    const { token } = await manager.start(shop, ana);
+    const { token } = await manager.start(shop, ana, ['pwd']);
     clock.advance(1500);
     await manager.resume(shop, token);
     clock.advance(1500);
@@ -94,7 +95,7 @@ describe('SessionManager', () => {
   });
 
   it('drops a session left idle too long', async () => {
-    const { token } = await manager.start(shop, ana);
+    const { token } = await manager.start(shop, ana, ['pwd']);
     clock.advance(1800);
 
     await expect(manager.resume(shop, token)).resolves.toBeNull();
@@ -102,7 +103,7 @@ describe('SessionManager', () => {
   });
 
   it('drops a session at its max lifespan even if it keeps being used', async () => {
-    const { token } = await manager.start(shop, ana);
+    const { token } = await manager.start(shop, ana, ['pwd']);
     for (let step = 0; step < 4; step++) {
       clock.advance(1500);
       await manager.resume(shop, token);
@@ -113,14 +114,14 @@ describe('SessionManager', () => {
   });
 
   it('does not resume the session of a disabled user', async () => {
-    const { token } = await manager.start(shop, ana);
+    const { token } = await manager.start(shop, ana, ['pwd']);
     await users.update(ana.id, { enabled: false });
 
     await expect(manager.resume(shop, token)).resolves.toBeNull();
   });
 
   it('resumes a session by id under the same rules', async () => {
-    const { session } = await manager.start(shop, ana);
+    const { session } = await manager.start(shop, ana, ['pwd']);
     clock.advance(600);
 
     await expect(manager.resumeById(shop, session.id)).resolves.toMatchObject({

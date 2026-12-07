@@ -7,6 +7,7 @@ export interface CreateSessionData {
   authTime: Date;
   lastSeenAt: Date;
   expiresAt: Date;
+  amr: readonly string[];
 }
 
 export abstract class SessionRepository {

@@ -26,7 +26,7 @@ export async function userAccessToken(
   }
 
   const client = await consoleClientOf(app, realm);
-  const { session } = await app.get(SessionManager).start(realm, user);
+  const { session } = await app.get(SessionManager).start(realm, user, ['pwd']);
   const { token } = await app.get(AccessTokenIssuer).issue({
     realm,
     subject: user.id,
