@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import { LoginChallenges } from '../../../mfa/application/services/login-challenges.js';
+import {
+  OtpSetup,
+  SecondFactor,
+} from '../../../mfa/application/services/second-factor.js';
 import type { Realm } from '../../../realms/domain/entities/realm.entity.js';
-import { SessionManager } from '../../../sessions/application/services/session-manager.js';
-import { LoginAttempts } from '../../../users/application/services/login-attempts.js';
 import {
   PasswordAuthenticator,
   PasswordCredentials,
@@ -11,6 +14,7 @@ import {
   AuthorizationParams,
   AuthorizationRequestValidator,
 } from '../services/authorization-request-validator.js';
+import { LoginFinisher } from '../services/login-finisher.js';
 import type { RejectionReason } from '../rejection-reason.js';
 
 export interface SignInInput {
@@ -24,6 +28,12 @@ export type SignInOutcome =
   | { kind: 'redirect'; location: string }
   | { kind: 'failed'; realm: Realm }
   | {
+      kind: 'second_factor';
+      realm: Realm;
+      challengeToken: string;
+      setup: OtpSetup | null;
+    }
+  | {
       kind: 'signed_in';
       location: string;
       realm: Realm;
@@ -35,8 +45,9 @@ export class SignInUseCase {
   constructor(
     private readonly validator: AuthorizationRequestValidator,
     private readonly passwordAuthenticator: PasswordAuthenticator,
-    private readonly loginAttempts: LoginAttempts,
-    private readonly sessions: SessionManager,
+    private readonly secondFactor: SecondFactor,
+    private readonly challenges: LoginChallenges,
+    private readonly finisher: LoginFinisher,
     private readonly completer: AuthorizationCompleter,
   ) {}
 
@@ -57,23 +68,39 @@ export class SignInUseCase {
     }
 
     const { request } = outcome;
+    const { realm } = request;
     const user = await this.passwordAuthenticator.authenticate(
-      request.realm,
+      realm,
       credentials,
     );
     if (!user) {
-      return { kind: 'failed', realm: request.realm };
+      return { kind: 'failed', realm };
     }
 
-    await this.loginAttempts.succeeded(user);
-    const { session, token } = await this.sessions.start(request.realm, user, [
-      'pwd',
-    ]);
+    if (this.secondFactor.isRequired(realm, user)) {
+      const pendingOtpSecret = user.hasOtp
+        ? null
+        : this.secondFactor.newEncryptedSecret();
+      const { token } = await this.challenges.start({
+        realm,
+        user,
+        clientId: request.client.id,
+        pendingOtpSecret,
+      });
+      return {
+        kind: 'second_factor',
+        realm,
+        challengeToken: token,
+        setup: pendingOtpSecret
+          ? this.secondFactor.setup(realm, user, pendingOtpSecret)
+          : null,
+      };
+    }
+
     return {
       kind: 'signed_in',
-      location: await this.completer.complete(request, session),
-      realm: request.realm,
-      sessionToken: token,
+      realm,
+      ...(await this.finisher.finish(request, user, ['pwd'])),
     };
   }
 }

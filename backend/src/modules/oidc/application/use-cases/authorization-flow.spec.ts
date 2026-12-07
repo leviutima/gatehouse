@@ -6,7 +6,15 @@ import type { Env } from '../../../../shared/infrastructure/config/env.schema.js
 import { FakePasswordHasher } from '../../../../shared/testing/fake-password-hasher.js';
 import { FakeSecretHasher } from '../../../../shared/testing/fake-secret-hasher.js';
 import { SequentialSecretGenerator } from '../../../../shared/testing/sequential-secret-generator.js';
-import { FixedClock } from '../../../../shared/testing/test-clock.js';
+import { FakeKeyEncryptor } from '../../../../shared/testing/fake-key-encryptor.js';
+import { FakeTransactionManager } from '../../../../shared/testing/fake-transaction-manager.js';
+import { ManualClock } from '../../../../shared/testing/test-clock.js';
+import { LoginChallenges } from '../../../mfa/application/services/login-challenges.js';
+import { SecondFactor } from '../../../mfa/application/services/second-factor.js';
+import { totpCode, totpStep } from '../../../mfa/domain/totp.js';
+import { base32Decode } from '../../../mfa/testing/base32-decode.js';
+import { InMemoryLoginChallengeRepository } from '../../../mfa/testing/in-memory-login-challenge.repository.js';
+import { InMemoryRecoveryCodeRepository } from '../../../mfa/testing/in-memory-recovery-code.repository.js';
 import { InMemoryRealmRepository } from '../../../realms/testing/in-memory-realm.repository.js';
 import { aRealm } from '../../../realms/testing/realm.fixture.js';
 import { SessionManager } from '../../../sessions/application/services/session-manager.js';
@@ -19,8 +27,10 @@ import { InMemoryAuthorizationCodeRepository } from '../../testing/in-memory-aut
 import { AuthorizationCodeIssuer } from '../services/authorization-code-issuer.js';
 import { AuthorizationCompleter } from '../services/authorization-completer.js';
 import { AuthorizationRequestValidator } from '../services/authorization-request-validator.js';
+import { LoginFinisher } from '../services/login-finisher.js';
 import { AuthorizeUseCase } from './authorize.use-case.js';
 import { SignInUseCase } from './sign-in.use-case.js';
+import { VerifySecondFactorUseCase } from './verify-second-factor.use-case.js';
 
 const redirectUri = 'https://app.example.com/callback';
 const issuer = 'https://auth.example.com/realms/shop';
@@ -28,8 +38,13 @@ const issuer = 'https://auth.example.com/realms/shop';
 describe('Authorization flow', () => {
   let codes: InMemoryAuthorizationCodeRepository;
   let sessions: InMemorySessionRepository;
+  let realms: InMemoryRealmRepository;
+  let users: InMemoryUserRepository;
+  let clock: ManualClock;
   let authorize: AuthorizeUseCase;
   let signIn: SignInUseCase;
+  let verify: VerifySecondFactorUseCase;
+  const encryptor = new FakeKeyEncryptor();
 
   const params = {
     response_type: 'code',
@@ -43,14 +58,14 @@ describe('Authorization flow', () => {
   const credentials = { identifier: 'ana', password: 'right-password' };
 
   beforeEach(async () => {
-    const realms = new InMemoryRealmRepository([aRealm({ name: 'shop' })]);
+    realms = new InMemoryRealmRepository([aRealm({ name: 'shop' })]);
     const clients = new InMemoryClientRepository();
-    const users = new InMemoryUserRepository();
+    users = new InMemoryUserRepository();
     codes = new InMemoryAuthorizationCodeRepository();
     sessions = new InMemorySessionRepository();
     const secrets = new SequentialSecretGenerator();
     const hasher = new FakeSecretHasher();
-    const clock = new FixedClock();
+    clock = new ManualClock();
 
     await clients.create({
       realmId: 'shop-id',
@@ -87,6 +102,26 @@ describe('Authorization flow', () => {
     );
     authorize = new AuthorizeUseCase(validator, sessionManager, completer);
     const loginAttempts = new LoginAttempts(users, clock);
+    const secondFactor = new SecondFactor(
+      users,
+      new InMemoryRecoveryCodeRepository(),
+      loginAttempts,
+      encryptor,
+      hasher,
+      new FakeTransactionManager(),
+      clock,
+    );
+    const challenges = new LoginChallenges(
+      new InMemoryLoginChallengeRepository(),
+      secrets,
+      hasher,
+      clock,
+    );
+    const finisher = new LoginFinisher(
+      loginAttempts,
+      sessionManager,
+      completer,
+    );
     signIn = new SignInUseCase(
       validator,
       new PasswordAuthenticator(
@@ -95,8 +130,17 @@ describe('Authorization flow', () => {
         secrets,
         loginAttempts,
       ),
-      loginAttempts,
-      sessionManager,
+      secondFactor,
+      challenges,
+      finisher,
+      completer,
+    );
+    verify = new VerifySecondFactorUseCase(
+      validator,
+      challenges,
+      secondFactor,
+      users,
+      finisher,
       completer,
     );
   });
@@ -187,5 +231,118 @@ describe('Authorization flow', () => {
     );
     expect(location.searchParams.get('error')).toBe('invalid_request');
     expect(location.searchParams.get('state')).toBe('state-1');
+  });
+
+  describe('second factor', () => {
+    const secret = Buffer.alloc(20, 7);
+    const encryptedSecret = encryptor.encrypt(secret.toString('base64url'));
+    const currentCode = () => totpCode(secret, totpStep(clock.now()));
+
+    const startSignIn = async () => {
+      const outcome = await signIn.execute({
+        realmName: 'shop',
+        params,
+        credentials,
+      });
+      expect(outcome.kind).toBe('second_factor');
+      return outcome as Extract<typeof outcome, { kind: 'second_factor' }>;
+    };
+    const submit = (challengeToken: string | undefined, code: string) =>
+      verify.execute({ realmName: 'shop', params, challengeToken, code });
+
+    it('asks users with an authenticator for a code before starting a session', async () => {
+      await users.enrollOtp('user-1', encryptedSecret);
+
+      const { challengeToken, setup } = await startSignIn();
+      expect(setup).toBeNull();
+      expect(sessions.sessions).toHaveLength(0);
+
+      await expect(
+        submit(challengeToken, currentCode()),
+      ).resolves.toMatchObject({
+        kind: 'signed_in',
+      });
+      expect(sessions.sessions[0].amr).toEqual(['pwd', 'otp']);
+    });
+
+    it('says when the code is wrong and lets the user try again', async () => {
+      await users.enrollOtp('user-1', encryptedSecret);
+      const { challengeToken } = await startSignIn();
+
+      await expect(submit(challengeToken, '000000')).resolves.toMatchObject({
+        kind: 'otp_failed',
+      });
+      await expect(
+        submit(challengeToken, currentCode()),
+      ).resolves.toMatchObject({
+        kind: 'signed_in',
+      });
+    });
+
+    it('sends the user back to the login page after five wrong codes', async () => {
+      await realms.update('shop-id', { bruteForceProtected: false });
+      await users.enrollOtp('user-1', encryptedSecret);
+      const { challengeToken } = await startSignIn();
+      for (let attempt = 1; attempt < 5; attempt++) {
+        await submit(challengeToken, '000000');
+      }
+
+      await expect(submit(challengeToken, '000000')).resolves.toMatchObject({
+        kind: 'expired',
+      });
+      await expect(
+        submit(challengeToken, currentCode()),
+      ).resolves.toMatchObject({
+        kind: 'expired',
+      });
+    });
+
+    it('treats a missing or expired challenge as expired', async () => {
+      await users.enrollOtp('user-1', encryptedSecret);
+      const { challengeToken } = await startSignIn();
+
+      await expect(submit(undefined, currentCode())).resolves.toMatchObject({
+        kind: 'expired',
+      });
+      clock.advance(300);
+      await expect(
+        submit(challengeToken, currentCode()),
+      ).resolves.toMatchObject({
+        kind: 'expired',
+      });
+    });
+
+    it('sets up the authenticator at sign-in when the realm requires MFA', async () => {
+      await realms.update('shop-id', { otpRequired: true });
+
+      const { challengeToken, setup } = await startSignIn();
+      expect(setup?.otpauthUri).toContain('otpauth://totp/');
+      expect(users.users[0].hasOtp).toBe(false);
+
+      await expect(submit(challengeToken, '000000')).resolves.toMatchObject({
+        kind: 'setup_failed',
+        setup: { secret: setup!.secret },
+      });
+    });
+
+    it('shows the recovery codes once the first code is right, then finishes the sign-in', async () => {
+      await realms.update('shop-id', { otpRequired: true });
+      const { challengeToken, setup } = await startSignIn();
+      const pendingSecret = base32Decode(setup!.secret);
+
+      const shown = await submit(
+        challengeToken,
+        totpCode(pendingSecret, totpStep(clock.now())),
+      );
+      expect(shown).toMatchObject({ kind: 'recovery_codes' });
+      expect((shown as { codes: string[] }).codes).toHaveLength(10);
+      expect(users.users[0].hasOtp).toBe(true);
+      expect(sessions.sessions).toHaveLength(0);
+
+      await expect(submit(challengeToken, '')).resolves.toMatchObject({
+        kind: 'signed_in',
+      });
+      expect(sessions.sessions[0].amr).toEqual(['pwd', 'otp']);
+    });
   });
 });
