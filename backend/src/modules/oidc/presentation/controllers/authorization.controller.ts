@@ -3,18 +3,30 @@ import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { SecretGenerator } from '../../../../shared/application/crypto/secret-generator.js';
 import { Public } from '../../../../shared/presentation/decorators/public.decorator.js';
+import { LOGIN_CHALLENGE_LIFETIME_SECONDS } from '../../../mfa/application/services/login-challenges.js';
+import type { OtpSetup } from '../../../mfa/application/services/second-factor.js';
 import type { Realm } from '../../../realms/domain/entities/realm.entity.js';
 import { AuthorizeUseCase } from '../../application/use-cases/authorize.use-case.js';
 import { SignInUseCase } from '../../application/use-cases/sign-in.use-case.js';
+import { VerifySecondFactorUseCase } from '../../application/use-cases/verify-second-factor.use-case.js';
 import type { RejectionReason } from '../../application/rejection-reason.js';
 import { LoginCookies } from '../http/login-cookies.js';
 import { pageLocale } from '../http/page-locale.js';
 import { sendPage } from '../http/pages.js';
 import { LoginTheme } from '../login/login-theme.js';
 
+const OTP_PATH_SUFFIX = '/otp';
+
 interface LoginFormState {
   identifier: string;
   failed: boolean;
+  expired: boolean;
+}
+
+interface SignedIn {
+  realm: Realm;
+  location: string;
+  sessionToken: string;
 }
 
 @ApiExcludeController()
@@ -24,6 +36,7 @@ export class AuthorizationController {
   constructor(
     private readonly authorizeUseCase: AuthorizeUseCase,
     private readonly signInUseCase: SignInUseCase,
+    private readonly verifySecondFactorUseCase: VerifySecondFactorUseCase,
     private readonly cookies: LoginCookies,
     private readonly theme: LoginTheme,
     private readonly secretGenerator: SecretGenerator,
@@ -50,6 +63,7 @@ export class AuthorizationController {
         return this.sendLogin(request, response, outcome.realm, {
           identifier: '',
           failed: false,
+          expired: false,
         });
     }
   }
@@ -85,27 +99,103 @@ export class AuthorizationController {
         return this.sendLogin(request, response, outcome.realm, {
           identifier,
           failed: true,
+          expired: false,
         });
-      case 'signed_in':
-        this.cookies.setSession(
+      case 'second_factor':
+        this.cookies.setChallenge(
           response,
           outcome.realm.name,
-          outcome.sessionToken,
-          outcome.realm.sessionMaxLifespan,
+          outcome.challengeToken,
+          LOGIN_CHALLENGE_LIFETIME_SECONDS,
         );
-        return response.redirect(303, outcome.location);
+        return outcome.setup
+          ? this.sendOtpSetup(
+              request,
+              response,
+              outcome.realm,
+              outcome.setup,
+              false,
+            )
+          : this.sendOtp(request, response, outcome.realm, false);
+      case 'signed_in':
+        return this.signedIn(response, outcome);
     }
+  }
+
+  @Post(`auth${OTP_PATH_SUFFIX}`)
+  async verifySecondFactor(
+    @Param('realm') realmName: string,
+    @Req() request: Request,
+    @Res() response: Response,
+  ): Promise<void> {
+    const body = (request.body ?? {}) as Record<string, unknown>;
+    if (!this.cookies.isCsrfValid(request, body.csrf_token)) {
+      return response.redirect(303, authAction(request.originalUrl));
+    }
+
+    const outcome = await this.verifySecondFactorUseCase.execute({
+      realmName,
+      params: request.query,
+      challengeToken: this.cookies.challengeToken(request),
+      code: typeof body.code === 'string' ? body.code : '',
+    });
+
+    switch (outcome.kind) {
+      case 'rejected':
+        return this.sendError(request, response, outcome.reason);
+      case 'redirect':
+        return response.redirect(303, outcome.location);
+      case 'expired':
+        this.cookies.clearChallenge(response, outcome.realm.name);
+        return this.sendLogin(request, response, outcome.realm, {
+          identifier: '',
+          failed: false,
+          expired: true,
+        });
+      case 'otp_failed':
+        return this.sendOtp(request, response, outcome.realm, true);
+      case 'setup_failed':
+        return this.sendOtpSetup(
+          request,
+          response,
+          outcome.realm,
+          outcome.setup,
+          true,
+        );
+      case 'recovery_codes':
+        return sendPage(
+          response,
+          200,
+          this.theme.recoveryCodesPage({
+            locale: pageLocale(request),
+            realmDisplayName: outcome.realm.displayName,
+            formAction: request.originalUrl,
+            csrfToken: this.csrfToken(request, response, outcome.realm),
+            codes: outcome.codes,
+          }),
+        );
+      case 'signed_in':
+        this.cookies.clearChallenge(response, outcome.realm.name);
+        return this.signedIn(response, outcome);
+    }
+  }
+
+  private signedIn(response: Response, outcome: SignedIn): void {
+    this.cookies.setSession(
+      response,
+      outcome.realm.name,
+      outcome.sessionToken,
+      outcome.realm.sessionMaxLifespan,
+    );
+    response.redirect(303, outcome.location);
   }
 
   private sendLogin(
     request: Request,
     response: Response,
     realm: Realm,
-    { identifier, failed }: LoginFormState,
+    { identifier, failed, expired }: LoginFormState,
   ): void {
-    const csrfToken =
-      this.cookies.csrfToken(request) ?? this.secretGenerator.generate();
-    this.cookies.setCsrf(response, realm.name, csrfToken);
     sendPage(
       response,
       200,
@@ -113,12 +203,65 @@ export class AuthorizationController {
         locale: pageLocale(request),
         realmDisplayName: realm.displayName,
         loginIdentifier: realm.loginIdentifier,
-        formAction: request.originalUrl,
-        csrfToken,
+        formAction: authAction(request.originalUrl),
+        csrfToken: this.csrfToken(request, response, realm),
         identifier,
+        failed,
+        expired,
+      }),
+    );
+  }
+
+  private sendOtp(
+    request: Request,
+    response: Response,
+    realm: Realm,
+    failed: boolean,
+  ): void {
+    sendPage(
+      response,
+      200,
+      this.theme.otpPage({
+        locale: pageLocale(request),
+        realmDisplayName: realm.displayName,
+        formAction: otpAction(request.originalUrl),
+        csrfToken: this.csrfToken(request, response, realm),
         failed,
       }),
     );
+  }
+
+  private sendOtpSetup(
+    request: Request,
+    response: Response,
+    realm: Realm,
+    setup: OtpSetup,
+    failed: boolean,
+  ): void {
+    sendPage(
+      response,
+      200,
+      this.theme.otpSetupPage({
+        locale: pageLocale(request),
+        realmDisplayName: realm.displayName,
+        formAction: otpAction(request.originalUrl),
+        csrfToken: this.csrfToken(request, response, realm),
+        failed,
+        secret: setup.secret,
+        otpauthUri: setup.otpauthUri,
+      }),
+    );
+  }
+
+  private csrfToken(
+    request: Request,
+    response: Response,
+    realm: Realm,
+  ): string {
+    const token =
+      this.cookies.csrfToken(request) ?? this.secretGenerator.generate();
+    this.cookies.setCsrf(response, realm.name, token);
+    return token;
   }
 
   private sendError(
@@ -132,4 +275,25 @@ export class AuthorizationController {
       this.theme.errorPage({ locale: pageLocale(request), reason }),
     );
   }
+}
+
+function splitUrl(originalUrl: string): [string, string] {
+  const separator = originalUrl.indexOf('?');
+  return separator < 0
+    ? [originalUrl, '']
+    : [originalUrl.slice(0, separator), originalUrl.slice(separator)];
+}
+
+function authAction(originalUrl: string): string {
+  const [path, query] = splitUrl(originalUrl);
+  return path.endsWith(OTP_PATH_SUFFIX)
+    ? `${path.slice(0, -OTP_PATH_SUFFIX.length)}${query}`
+    : originalUrl;
+}
+
+function otpAction(originalUrl: string): string {
+  const [path, query] = splitUrl(originalUrl);
+  return path.endsWith(OTP_PATH_SUFFIX)
+    ? originalUrl
+    : `${path}${OTP_PATH_SUFFIX}${query}`;
 }
