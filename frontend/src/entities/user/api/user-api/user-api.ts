@@ -69,3 +69,7 @@ export async function setUserPassword(
 export async function unlockUser(realm: string, userId: string): Promise<void> {
   await adminHttp.delete(`${userPath(realm, userId)}/lockout`)
 }
+
+export async function resetUserOtp(realm: string, userId: string): Promise<void> {
+  await adminHttp.delete(`${userPath(realm, userId)}/otp`)
+}

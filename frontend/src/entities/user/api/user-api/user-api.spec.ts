@@ -9,6 +9,7 @@ import {
   listUsers,
   setUserPassword,
   unlockUser,
+  resetUserOtp,
   updateUser,
 } from './user-api.ts'
 
@@ -20,6 +21,7 @@ const ana = {
   enabled: true,
   loginFailures: 0,
   lockedUntil: null,
+  otpConfigured: false,
 }
 
 let lastBody: unknown
@@ -113,5 +115,13 @@ describe('one user', () => {
     await unlockUser('shop', 'u1')
 
     expect(requests).toEqual(['DELETE /admin/realms/shop/users/u1/lockout'])
+  })
+
+  it("removes a user's authenticator", async () => {
+    const requests = answer({ status: 204 })
+
+    await resetUserOtp('shop', 'u1')
+
+    expect(requests).toEqual(['DELETE /admin/realms/shop/users/u1/otp'])
   })
 })
