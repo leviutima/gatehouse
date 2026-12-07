@@ -15,6 +15,7 @@ export const realmResponseSchema = z.object({
   bruteForceProtected: z.boolean(),
   maxLoginFailures: z.number().int(),
   lockoutDuration: z.number().int(),
+  otpRequired: z.boolean(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -35,6 +36,7 @@ export function toRealmResponse(realm: Realm): RealmResponse {
     bruteForceProtected: realm.bruteForceProtected,
     maxLoginFailures: realm.maxLoginFailures,
     lockoutDuration: realm.lockoutDuration,
+    otpRequired: realm.otpRequired,
     createdAt: realm.createdAt.toISOString(),
     updatedAt: realm.updatedAt.toISOString(),
   };
