@@ -23,7 +23,7 @@ export class AssignUserRoleUseCase {
     roleName,
   }: UserRoleInput): Promise<void> {
     const realm = await this.finder.realm(realmName);
-    const user = await this.finder.user(realm, userId);
+    const user = await this.finder.activeUser(realm, userId);
     const role = await this.finder.role(
       realm,
       roleName,
