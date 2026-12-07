@@ -1,8 +1,18 @@
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import {
   ApiBody,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -19,6 +29,7 @@ import { ZodValidationPipe } from '../../../../shared/presentation/pipes/zod-val
 import { GetRealmUseCase } from '../../../realms/application/use-cases/get-realm.use-case.js';
 import { ListRealmsUseCase } from '../../../realms/application/use-cases/list-realms.use-case.js';
 import { CreateRealmUseCase } from '../../application/use-cases/create-realm.use-case.js';
+import { DeleteRealmUseCase } from '../../application/use-cases/delete-realm.use-case.js';
 import { UpdateRealmUseCase } from '../../application/use-cases/update-realm.use-case.js';
 import {
   MasterAdmin,
@@ -42,6 +53,7 @@ export class AdminRealmsController {
     private readonly listRealms: ListRealmsUseCase,
     private readonly getRealm: GetRealmUseCase,
     private readonly updateRealm: UpdateRealmUseCase,
+    private readonly deleteRealm: DeleteRealmUseCase,
   ) {}
 
   @Post()
@@ -109,5 +121,21 @@ export class AdminRealmsController {
         changes: body,
       }),
     );
+  }
+
+  @Delete(':realm')
+  @MasterAdmin()
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Delete a realm',
+    description:
+      'Removes the realm and everything in it: users, clients, roles, keys and sessions. Only an admin of the master realm can do it, and master can never be deleted.',
+  })
+  @ApiParam({ name: 'realm', example: 'shop' })
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse({ schema: openApiSchema(errorResponseSchema) })
+  @ApiConflictResponse({ schema: openApiSchema(errorResponseSchema) })
+  async remove(@Param('realm') realm: string): Promise<void> {
+    await this.deleteRealm.execute(realm);
   }
 }
