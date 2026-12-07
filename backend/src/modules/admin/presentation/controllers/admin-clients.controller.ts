@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
   HttpCode,
@@ -12,6 +13,7 @@ import {
   ApiBody,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -28,6 +30,7 @@ import { GetClientUseCase } from '../../../clients/application/use-cases/get-cli
 import { ListClientsUseCase } from '../../../clients/application/use-cases/list-clients.use-case.js';
 import { RevokeClientTokensUseCase } from '../../../clients/application/use-cases/revoke-client-tokens.use-case.js';
 import { RotateClientSecretUseCase } from '../../../clients/application/use-cases/rotate-client-secret.use-case.js';
+import { DeleteClientUseCase } from '../../application/use-cases/delete-client.use-case.js';
 import { UpdateClientUseCase } from '../../../clients/application/use-cases/update-client.use-case.js';
 import { RealmAdmin } from '../decorators/admin-access.decorator.js';
 import type {
@@ -61,6 +64,7 @@ export class AdminClientsController {
     private readonly updateClient: UpdateClientUseCase,
     private readonly rotateClientSecret: RotateClientSecretUseCase,
     private readonly revokeClientTokens: RevokeClientTokensUseCase,
+    private readonly deleteClient: DeleteClientUseCase,
   ) {}
 
   @Get()
@@ -167,5 +171,22 @@ export class AdminClientsController {
     return toClientResponse(
       await this.revokeClientTokens.execute({ realmName: realm, clientId }),
     );
+  }
+
+  @Delete(':clientId')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Delete a client',
+    description:
+      'Removes the client with its roles, codes and tokens, so the apps using it stop working at once. The admin-console client of the master realm cannot be deleted.',
+  })
+  @ApiParam({ name: 'clientId', example: 'web' })
+  @ApiNoContentResponse()
+  @ApiConflictResponse(errorResponse)
+  async remove(
+    @Param('realm') realm: string,
+    @Param('clientId') clientId: string,
+  ): Promise<void> {
+    await this.deleteClient.execute({ realmName: realm, clientId });
   }
 }
