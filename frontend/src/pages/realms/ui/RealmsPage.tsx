@@ -1,21 +1,16 @@
-import { buttonVariants } from '@leviutima/ds'
-import { Link } from '@tanstack/react-router'
+import { useRouteContext } from '@tanstack/react-router'
 import { PageHeader } from '@/shared/ui'
-import { RealmsTable } from '@/widgets/realms-table'
+import { RealmPicker } from '@/widgets/realm-picker'
 
 export function RealmsPage() {
+  const { user } = useRouteContext({ from: '__root__' })
   return (
     <>
       <PageHeader
-        title="Realms"
-        description="Each realm has its own users, clients, roles and signing keys. Tokens from one realm are never accepted by another."
-        actions={
-          <Link to="/realms/new" className={buttonVariants({ size: 'sm' })}>
-            New realm
-          </Link>
-        }
+        title={`Welcome back, ${user.username}`}
+        description="Choose a realm to manage its users, clients and roles. Each realm has its own signing keys, and tokens from one realm are never accepted by another."
       />
-      <RealmsTable />
+      <RealmPicker />
     </>
   )
 }
