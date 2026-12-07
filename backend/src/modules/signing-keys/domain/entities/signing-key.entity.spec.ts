@@ -9,6 +9,7 @@ function signingKey(overrides: Partial<SigningKeyProps> = {}): SigningKey {
     status: SigningKeyStatus.ACTIVE,
     publicJwk: { kty: 'EC', crv: 'P-256', x: 'x-coord', y: 'y-coord' },
     encryptedPrivateKey: 'v1.iv.tag.ciphertext',
+    retireAt: null,
     createdAt: new Date(),
     updatedAt: new Date(),
     ...overrides,
@@ -21,6 +22,38 @@ describe('SigningKey', () => {
     expect(signingKey({ status: SigningKeyStatus.PASSIVE }).isActive).toBe(
       false,
     );
+  });
+
+  it('stays published until it retires', () => {
+    const now = new Date('2026-12-09T12:00:00Z');
+    const passive = (retireAt: Date | null) =>
+      signingKey({ status: SigningKeyStatus.PASSIVE, retireAt });
+
+    expect(signingKey().isPublishedAt(now)).toBe(true);
+    expect(passive(new Date('2026-12-09T12:05:00Z')).isPublishedAt(now)).toBe(
+      true,
+    );
+    expect(passive(now).isPublishedAt(now)).toBe(false);
+  });
+
+  it('is due for rotation once the realm interval has passed', () => {
+    const key = signingKey({ createdAt: new Date('2026-12-01T00:00:00Z') });
+
+    expect(key.isDueForRotation(8, new Date('2026-12-08T23:59:59Z'))).toBe(
+      false,
+    );
+    expect(key.isDueForRotation(8, new Date('2026-12-09T00:00:00Z'))).toBe(
+      true,
+    );
+    expect(key.isDueForRotation(null, new Date('2027-12-01T00:00:00Z'))).toBe(
+      false,
+    );
+    expect(
+      signingKey({ ...key, status: SigningKeyStatus.PASSIVE }).isDueForRotation(
+        8,
+        new Date('2027-01-01T00:00:00Z'),
+      ),
+    ).toBe(false);
   });
 
   it('uses its id as kid', () => {

@@ -12,6 +12,14 @@ export interface CreateSigningKeyData {
 
 export abstract class SigningKeyRepository {
   abstract findActive(realmId: string): Promise<SigningKey | null>;
-  abstract findPublished(realmId: string): Promise<SigningKey[]>;
+  abstract findPublished(realmId: string, now: Date): Promise<SigningKey[]>;
+  abstract findById(realmId: string, id: string): Promise<SigningKey | null>;
   abstract create(data: CreateSigningKeyData): Promise<SigningKey>;
+  abstract demoteActive(
+    realmId: string,
+    id: string,
+    retireAt: Date,
+  ): Promise<boolean>;
+  abstract deletePassive(realmId: string, id: string): Promise<boolean>;
+  abstract deleteRetired(realmId: string, now: Date): Promise<void>;
 }
