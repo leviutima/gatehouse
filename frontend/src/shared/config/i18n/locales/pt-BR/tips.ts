@@ -92,6 +92,8 @@ export const tips = {
       'Realm roles valem em todos os clients do realm e aparecem na claim realm_access. Mudanças chegam só em tokens novos; tokens já emitidos mantêm as roles até expirarem. A role admin dá controle total deste realm.',
     clientRoles:
       'Roles definidas por um client, visíveis apenas nos tokens desse client (resource_access). Escolha o client e depois atribua as roles dele.',
+    endAllSessions:
+      'Desconecta o usuário de todos os dispositivos: os access e refresh tokens param na hora, e ele precisa entrar de novo. Use se suspeitar que a conta foi comprometida, junto com a troca de senha.',
     resetOtp:
       'Apaga o app autenticador e os códigos de recuperação do usuário. Use quando ele perder o celular. Se o realm exige MFA, ele configura um novo app no próximo login; senão, volta a entrar só com a senha. Confirme a identidade do usuário antes.',
     unlock:

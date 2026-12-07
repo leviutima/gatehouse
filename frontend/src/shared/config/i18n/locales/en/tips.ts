@@ -94,6 +94,8 @@ export const tips: Messages['tips'] = {
       'Realm roles apply to every client of the realm and appear in the realm_access claim. Changes reach new tokens only; tokens already issued keep their roles until they expire. The admin role gives full control of this realm.',
     clientRoles:
       'Roles defined by one client, visible only in that client’s tokens (resource_access). Choose the client, then assign its roles.',
+    endAllSessions:
+      'Signs the user out of every device: their access and refresh tokens stop at once, and they must sign in again. Use it if you suspect the account was compromised, together with a password change.',
     resetOtp:
       'Deletes the user’s authenticator app and recovery codes. Use it when they lose their phone. If the realm requires MFA, they set up a new app at the next sign-in; otherwise they sign in with the password only. Confirm the user’s identity first.',
     unlock:
