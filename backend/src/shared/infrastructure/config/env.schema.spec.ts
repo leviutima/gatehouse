@@ -15,6 +15,22 @@ describe('validateEnv', () => {
     });
   });
 
+  it('reads the proxies to trust as a hop count or as addresses', () => {
+    expect(
+      validateEnv({ ...required, GATEHOUSE_TRUST_PROXY: '1' })
+        .GATEHOUSE_TRUST_PROXY,
+    ).toBe(1);
+    expect(
+      validateEnv({
+        ...required,
+        GATEHOUSE_TRUST_PROXY: 'loopback, 10.0.0.0/8',
+      }).GATEHOUSE_TRUST_PROXY,
+    ).toBe('loopback, 10.0.0.0/8');
+    expect(
+      validateEnv({ ...required, GATEHOUSE_TRUST_PROXY: '' }),
+    ).not.toHaveProperty('GATEHOUSE_TRUST_PROXY', expect.anything());
+  });
+
   it('coerces PORT from string', () => {
     expect(validateEnv({ ...required, PORT: '8080' }).PORT).toBe(8080);
   });
