@@ -20,6 +20,15 @@ describe('formatDateTime', () => {
     ).toBe('Dec 5, 2026, 11:03 AM')
   })
 
+  it('writes the date the Brazilian way in Portuguese', () => {
+    expect(
+      formatDateTime('2026-12-05T14:03:27.000Z', {
+        locale: 'pt-BR',
+        timeZone: 'UTC',
+      }),
+    ).toBe('5 de dez. de 2026, 14:03')
+  })
+
   it.each(['', 'yesterday'])('writes nothing for %j', (iso) => {
     expect(formatDateTime(iso)).toBe('')
   })
@@ -45,7 +54,7 @@ describe('formatShortInstant', () => {
         timeZone: 'UTC',
         now,
       }),
-    ).toBe('8 Dec, 9:05')
+    ).toBe('8 Dec, 09:05')
   })
 
   it('decides what today is in the time zone it is given', () => {
@@ -56,6 +65,26 @@ describe('formatShortInstant', () => {
         now,
       }),
     ).toBe('22:00')
+  })
+
+  it('writes the day the Brazilian way in Portuguese', () => {
+    expect(
+      formatShortInstant('2026-12-08T09:05:00.000Z', {
+        locale: 'pt-BR',
+        timeZone: 'UTC',
+        now,
+      }),
+    ).toBe('8 de dez., 09:05')
+  })
+
+  it('keeps a twelve-hour clock where the locale uses one', () => {
+    expect(
+      formatShortInstant('2026-12-08T09:05:00.000Z', {
+        locale: 'en-US',
+        timeZone: 'UTC',
+        now,
+      }),
+    ).toBe('Dec 8, 9:05 AM')
   })
 
   it('writes nothing for an unreadable instant', () => {

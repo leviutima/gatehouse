@@ -6,7 +6,3 @@ export function matchesQuery(
   if (!needle) return true
   return values.some((value) => value?.toLowerCase().includes(needle))
 }
-
-export function countLabel(count: number, singular: string, plural = `${singular}s`) {
-  return `${count} ${count === 1 ? singular : plural}`
-}

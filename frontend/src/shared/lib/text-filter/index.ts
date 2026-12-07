@@ -1,1 +1,1 @@
-export { countLabel, matchesQuery } from './text-filter.ts'
+export { matchesQuery } from './text-filter.ts'

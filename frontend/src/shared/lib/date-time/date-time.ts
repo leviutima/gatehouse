@@ -32,9 +32,14 @@ export function formatShortInstant(
   }
   const day = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeZone })
   const sameDay = day.format(date) === day.format(now)
+  const { hourCycle } = new Intl.DateTimeFormat(locale, {
+    hour: 'numeric',
+    timeZone,
+  }).resolvedOptions()
+  const twentyFourHours = hourCycle === 'h23' || hourCycle === 'h24'
   return new Intl.DateTimeFormat(locale, {
     ...(sameDay ? {} : { month: 'short', day: 'numeric' }),
-    hour: 'numeric',
+    hour: twentyFourHours ? '2-digit' : 'numeric',
     minute: '2-digit',
     timeZone,
   }).format(date)
