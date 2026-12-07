@@ -27,8 +27,9 @@ describe('validateEnv', () => {
       }).GATEHOUSE_TRUST_PROXY,
     ).toBe('loopback, 10.0.0.0/8');
     expect(
-      validateEnv({ ...required, GATEHOUSE_TRUST_PROXY: '' }),
-    ).not.toHaveProperty('GATEHOUSE_TRUST_PROXY', expect.anything());
+      validateEnv({ ...required, GATEHOUSE_TRUST_PROXY: '' })
+        .GATEHOUSE_TRUST_PROXY,
+    ).toBe(false);
   });
 
   it('coerces PORT from string', () => {

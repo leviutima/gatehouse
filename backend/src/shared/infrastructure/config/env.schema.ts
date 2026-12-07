@@ -28,11 +28,7 @@ export const envSchema = z
       .string()
       .trim()
       .transform((value) =>
-        value === ''
-          ? undefined
-          : /^[0-9]+$/.test(value)
-            ? Number(value)
-            : value,
+        value === '' ? false : /^[0-9]+$/.test(value) ? Number(value) : value,
       )
       .optional(),
   })

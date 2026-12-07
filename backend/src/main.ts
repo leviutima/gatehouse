@@ -10,10 +10,10 @@ async function bootstrap() {
   app.enableShutdownHooks();
 
   const config = app.get<ConfigService<Env, true>>(ConfigService);
-  const trustProxy = config.get('GATEHOUSE_TRUST_PROXY', { infer: true });
-  if (trustProxy !== undefined) {
-    app.set('trust proxy', trustProxy);
-  }
+  app.set(
+    'trust proxy',
+    config.get('GATEHOUSE_TRUST_PROXY', { infer: true }) ?? false,
+  );
   if (config.get('NODE_ENV', { infer: true }) !== 'production') {
     setupSwagger(app);
   }
