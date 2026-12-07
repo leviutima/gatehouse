@@ -2,10 +2,11 @@ import { Alert, Button, buttonVariants } from '@leviutima/ds'
 import { Link } from '@tanstack/react-router'
 import { Building2, SearchX } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useRealmsQuery } from '@/entities/realm'
 import { SessionExpiredError } from '@/entities/session'
 import { hasHttpStatus } from '@/shared/api'
-import { countLabel, matchesQuery } from '@/shared/lib/text-filter'
+import { matchesQuery } from '@/shared/lib/text-filter'
 import { EmptyState, ListToolbar, LoadFailed, SearchField } from '@/shared/ui'
 import { CreateRealmCard } from './CreateRealmCard.tsx'
 import { RealmCard } from './RealmCard.tsx'
@@ -13,9 +14,10 @@ import { RealmCard } from './RealmCard.tsx'
 const gridClass = 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3'
 
 function LoadingGrid() {
+  const { t } = useTranslation()
   return (
     <div role="status" className={gridClass}>
-      <span className="sr-only">Loading realms…</span>
+      <span className="sr-only">{t('realms.picker.loading')}</span>
       {[0, 1, 2].map((key) => (
         <div
           key={key}
@@ -33,6 +35,7 @@ function LoadingGrid() {
 }
 
 export function RealmPicker() {
+  const { t } = useTranslation()
   const { data, error, isFetching, refetch } = useRealmsQuery()
   const [query, setQuery] = useState('')
 
@@ -42,29 +45,29 @@ export function RealmPicker() {
   if (hasHttpStatus(error, 403)) {
     return (
       <Alert tone="error">
-        This account is not an administrator of the master realm, so it cannot
-        list realms.
+        {t('realms.picker.forbidden')}
       </Alert>
     )
   }
   if (!data) {
-    return <LoadFailed what="realms" onRetry={() => void refetch()} />
+    return <LoadFailed message={t('realms.picker.loadFailed')} onRetry={() => void refetch()} />
   }
   if (data.length === 0) {
     return (
       <EmptyState
         icon={Building2}
-        title="No realms yet"
-        description="Create a realm to start adding users, clients and roles."
+        title={t('realms.picker.emptyTitle')}
+        description={t('realms.picker.emptyBody')}
         action={
           <Link to="/realms/new" className={buttonVariants({ size: 'sm' })}>
-            Create realm
+            {t('realms.picker.create')}
           </Link>
         }
       />
     )
   }
 
+  const total = t('realms.picker.count', { count: data.length })
   const realms = data.filter((realm) =>
     matchesQuery(query, [realm.name, realm.displayName]),
   )
@@ -74,31 +77,31 @@ export function RealmPicker() {
       <ListToolbar
         search={
           <SearchField
-            label="Filter realms"
-            placeholder="Filter by name or display name"
+            label={t('realms.picker.filterLabel')}
+            placeholder={t('realms.picker.filterPlaceholder')}
             value={query}
             onChange={setQuery}
           />
         }
         summary={
           query.trim()
-            ? `${realms.length} of ${countLabel(data.length, 'realm')}`
-            : countLabel(data.length, 'realm')
+            ? t('common.filtered', { shown: realms.length, total })
+            : total
         }
       />
       {realms.length === 0 ? (
         <EmptyState
           icon={SearchX}
-          title="No realms match this filter"
-          description="Check the spelling or clear the filter to see every realm."
+          title={t('realms.picker.noMatchTitle')}
+          description={t('realms.picker.noMatchBody')}
           action={
             <Button size="sm" variant="secondary" onClick={() => setQuery('')}>
-              Clear filter
+              {t('common.clearFilter')}
             </Button>
           }
         />
       ) : (
-        <ul className={gridClass} aria-label="Realms">
+        <ul className={gridClass} aria-label={t('realms.picker.listLabel')}>
           {realms.map((realm) => (
             <li key={realm.id} className="grid">
               <RealmCard realm={realm} />

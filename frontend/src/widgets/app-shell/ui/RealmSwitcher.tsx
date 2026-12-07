@@ -1,5 +1,6 @@
 import { Select } from '@leviutima/ds'
 import { useNavigate } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { useRealmsQuery } from '@/entities/realm'
 
 interface RealmSwitcherProps {
@@ -7,6 +8,7 @@ interface RealmSwitcherProps {
 }
 
 export function RealmSwitcher({ realm }: RealmSwitcherProps) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const { data } = useRealmsQuery()
   const names = data?.map(({ name }) => name) ?? []
@@ -15,7 +17,7 @@ export function RealmSwitcher({ realm }: RealmSwitcherProps) {
   return (
     <label className="block">
       <span className="mb-1.5 block px-1 text-xs font-medium text-muted-foreground">
-        Realm
+        {t('shell.realm')}
       </span>
       <Select
         value={realm ?? ''}
@@ -27,7 +29,7 @@ export function RealmSwitcher({ realm }: RealmSwitcherProps) {
         }
         className="font-medium"
       >
-        {!realm && <option value="">Choose a realm…</option>}
+        {!realm && <option value="">{t('shell.chooseRealm')}</option>}
         {options.map((name) => (
           <option key={name} value={name}>
             {name}

@@ -1,5 +1,6 @@
 import {
   Badge,
+  Button,
   buttonVariants,
   Table,
   TableBody,
@@ -11,10 +12,11 @@ import {
 import { Link } from '@tanstack/react-router'
 import { SearchX, Users } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SessionExpiredError } from '@/entities/session'
 import { useRealmQuery } from '@/entities/realm'
 import { isLocked, useUsersQuery } from '@/entities/user'
-import { countLabel, matchesQuery } from '@/shared/lib/text-filter'
+import { matchesQuery } from '@/shared/lib/text-filter'
 import { useNow } from '@/shared/lib/use-now'
 import { EmptyState, ListToolbar, LoadFailed, SearchField } from '@/shared/ui'
 
@@ -26,6 +28,7 @@ interface UsersTableProps {
 }
 
 export function UsersTable({ realm, page }: UsersTableProps) {
+  const { t } = useTranslation()
   const { data, error, isFetching, refetch } = useUsersQuery(realm, {
     offset: (page - 1) * PAGE_SIZE,
     limit: PAGE_SIZE + 1,
@@ -36,24 +39,24 @@ export function UsersTable({ realm, page }: UsersTableProps) {
   const lockEnforced = realmData?.bruteForceProtected !== false
 
   if ((isFetching && !data) || error instanceof SessionExpiredError) {
-    return <p className="text-sm text-muted-foreground">Loading users…</p>
+    return <p className="text-sm text-muted-foreground">{t('users.list.loading')}</p>
   }
   if (!data) {
-    return <LoadFailed what="users" onRetry={() => void refetch()} />
+    return <LoadFailed message={t('users.list.loadFailed')} onRetry={() => void refetch()} />
   }
   if (data.length === 0 && page === 1) {
     return (
       <EmptyState
         icon={Users}
-        title="No users yet"
-        description="Users created here can sign in to every client of this realm."
+        title={t('users.list.emptyTitle')}
+        description={t('users.list.emptyBody')}
         action={
           <Link
             to="/realms/$realm/users/new"
             params={{ realm }}
             className={buttonVariants({ size: 'sm' })}
           >
-            New user
+            {t('users.list.create')}
           </Link>
         }
       />
@@ -64,15 +67,15 @@ export function UsersTable({ realm, page }: UsersTableProps) {
     return (
       <EmptyState
         icon={Users}
-        title={`Page ${page} has no users`}
-        description="The list is shorter than this page number."
+        title={t('users.list.emptyPageTitle', { page })}
+        description={t('users.list.emptyPageBody')}
         action={
           <Link
             to="/realms/$realm/users"
             params={{ realm }}
             className={buttonVariants({ variant: 'secondary', size: 'sm' })}
           >
-            Go to the first page
+            {t('users.list.firstPage')}
           </Link>
         }
       />
@@ -85,8 +88,9 @@ export function UsersTable({ realm, page }: UsersTableProps) {
   const users = pageUsers.filter((user) =>
     matchesQuery(query, [user.username, user.email]),
   )
-  const loaded = countLabel(pageUsers.length, 'user')
-  const total = paginated ? `${loaded} on page ${page}` : loaded
+  const total = paginated
+    ? t('users.list.countOnPage', { count: pageUsers.length, page })
+    : t('users.list.count', { count: pageUsers.length })
 
   return (
     <div className="flex flex-col gap-4">
@@ -94,35 +98,38 @@ export function UsersTable({ realm, page }: UsersTableProps) {
         <ListToolbar
           search={
             <SearchField
-              label={paginated ? 'Filter users on this page' : 'Filter users'}
+              label={paginated ? t('users.list.filterLabelPage') : t('users.list.filterLabel')}
               placeholder={
                 paginated
-                  ? 'Filter this page by username or email'
-                  : 'Filter by username or email'
+                  ? t('users.list.filterPlaceholderPage')
+                  : t('users.list.filterPlaceholder')
               }
               value={query}
               onChange={setQuery}
             />
           }
-          summary={query.trim() ? `${users.length} of ${total}` : total}
+          summary={query.trim() ? t('common.filtered', { shown: users.length, total }) : total}
         />
         {users.length === 0 ? (
           <EmptyState
             icon={SearchX}
-            title="No users match this filter"
+            title={t('users.list.noMatchTitle')}
             description={
-              paginated
-                ? 'The filter only searches the users loaded on this page. Try another page or clear the filter.'
-                : 'Check the spelling or clear the filter to see every user.'
+              paginated ? t('users.list.noMatchBodyPage') : t('users.list.noMatchBody')
+            }
+            action={
+              <Button size="sm" variant="secondary" onClick={() => setQuery('')}>
+                {t('common.clearFilter')}
+              </Button>
             }
           />
         ) : (
           <Table>
             <TableHeader className="bg-subtle">
               <TableRow>
-                <TableHead className="w-1/3">Username</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead className="w-44">Status</TableHead>
+                <TableHead className="w-1/3">{t('users.list.username')}</TableHead>
+                <TableHead>{t('users.list.email')}</TableHead>
+                <TableHead className="w-44">{t('users.list.status')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -140,16 +147,16 @@ export function UsersTable({ realm, page }: UsersTableProps) {
                   <TableCell>
                     <span className="flex min-w-0 items-center gap-2">
                       <span className="truncate">{user.email}</span>
-                      {!user.emailVerified && <Badge variant="outline">Unverified</Badge>}
+                      {!user.emailVerified && <Badge variant="outline">{t('users.list.unverified')}</Badge>}
                     </span>
                   </TableCell>
                   <TableCell>
                     <span className="flex items-center gap-2">
                       <Badge variant={user.enabled ? 'solid' : 'outline'}>
-                        {user.enabled ? 'Enabled' : 'Disabled'}
+                        {user.enabled ? t('common.enabled') : t('common.disabled')}
                       </Badge>
                       {lockEnforced && isLocked(user, now) && (
-                        <Badge variant="outline">Locked</Badge>
+                        <Badge variant="outline">{t('common.locked')}</Badge>
                       )}
                     </span>
                   </TableCell>
@@ -160,7 +167,7 @@ export function UsersTable({ realm, page }: UsersTableProps) {
         )}
       </div>
       {paginated && (
-        <nav className="flex items-center justify-center gap-3 text-sm" aria-label="Pages">
+        <nav className="flex items-center justify-center gap-3 text-sm" aria-label={t('users.list.pages')}>
           {page > 1 && (
             <Link
               to="/realms/$realm/users"
@@ -168,10 +175,10 @@ export function UsersTable({ realm, page }: UsersTableProps) {
               search={{ page: page - 1 }}
               className={buttonVariants({ variant: 'secondary', size: 'sm' })}
             >
-              Previous
+              {t('users.list.previous')}
             </Link>
           )}
-          <span className="text-muted-foreground tabular-nums">Page {page}</span>
+          <span className="text-muted-foreground tabular-nums">{t('users.list.page', { page })}</span>
           {hasNext && (
             <Link
               to="/realms/$realm/users"
@@ -179,7 +186,7 @@ export function UsersTable({ realm, page }: UsersTableProps) {
               search={{ page: page + 1 }}
               className={buttonVariants({ variant: 'secondary', size: 'sm' })}
             >
-              Next
+              {t('users.list.next')}
             </Link>
           )}
         </nav>
