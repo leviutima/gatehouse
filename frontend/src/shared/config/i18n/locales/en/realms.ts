@@ -89,6 +89,12 @@ export const realms: Messages['realms'] = {
     maxLoginFailuresHint: 'Wrong passwords in a row before the lock. From {{min}} to {{max}}.',
     lockoutDuration: 'Lockout duration',
     lockoutDurationHint: 'In minutes, from {{min}} to {{max}} (24 h).',
+    mfaTitle: 'Two-step verification',
+    mfaDescription:
+      'Besides the password, sign-in asks for a 6-digit code from an authenticator app. Users who already set up an app always need the code, whether this is on or not.',
+    otpRequired: 'Require for everyone',
+    otpRequiredHelp:
+      'Users without an authenticator app set one up at their next sign-in, right after the password. Open sessions last until they expire.',
     tokensTitle: 'Tokens and sessions',
     tokensDescription:
       'Durations in seconds. Shorter is safer; longer asks users to sign in less often.',

@@ -175,6 +175,19 @@ export function RealmSettingsForm({ realm }: RealmSettingsFormProps) {
         </div>
       </SettingsSection>
       <SettingsSection
+        title={t('realms.settings.mfaTitle')}
+        description={t('realms.settings.mfaDescription')}
+      >
+        <div className="max-w-xl">
+          <WithTip label={t('realms.settings.otpRequired')} tip={t('tips.realm.otpRequired')}>
+            <Switch {...register('otpRequired')} label={t('realms.settings.otpRequired')} />
+          </WithTip>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {t('realms.settings.otpRequiredHelp')}
+          </p>
+        </div>
+      </SettingsSection>
+      <SettingsSection
         title={t('realms.settings.tokensTitle')}
         description={t('realms.settings.tokensDescription')}
       >

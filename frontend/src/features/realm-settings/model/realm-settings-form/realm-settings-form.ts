@@ -29,6 +29,7 @@ export const realmSettingsFormSchema = z
     bruteForceProtected: z.boolean(),
     maxLoginFailures: numberInput,
     lockoutMinutes: numberInput,
+    otpRequired: z.boolean(),
   })
   .superRefine((values, context) => {
     if (!values.bruteForceProtected) {
@@ -66,6 +67,7 @@ export function realmSettingsFormValues(realm: Realm): RealmSettingsFormValues {
     bruteForceProtected: realm.bruteForceProtected,
     maxLoginFailures: realm.maxLoginFailures,
     lockoutMinutes: secondsToMinutes(realm.lockoutDuration),
+    otpRequired: realm.otpRequired,
   }
 }
 
