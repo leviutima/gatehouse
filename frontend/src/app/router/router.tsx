@@ -19,6 +19,7 @@ import {
   RealmLayoutRoute,
   RealmRolesRoute,
   RealmSettingsRoute,
+  SigningKeysRoute,
   UserRoute,
   UsersRoute,
 } from './route-components.tsx'
@@ -149,6 +150,13 @@ const realmSettingsRoute = createRoute({
   component: RealmSettingsRoute,
 })
 
+const signingKeysRoute = createRoute({
+  getParentRoute: () => realmRoute,
+  path: 'keys',
+  staticData: { crumb: (_params, t) => t('shell.nav.keys') },
+  component: SigningKeysRoute,
+})
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   realmsRoute.addChildren([
@@ -159,6 +167,7 @@ const routeTree = rootRoute.addChildren([
       realmRolesRoute,
       clientsRoute.addChildren([clientsIndexRoute, newClientRoute, clientRoute]),
       usersRoute.addChildren([usersIndexRoute, newUserRoute, userRoute]),
+      signingKeysRoute,
       realmSettingsRoute,
     ]),
   ]),

@@ -13,6 +13,7 @@ import { NewClientPage } from '@/pages/new-client'
 import { NewUserPage } from '@/pages/new-user'
 import { RealmRolesPage } from '@/pages/realm-roles'
 import { RealmSettingsPage } from '@/pages/realm-settings'
+import { SigningKeysPage } from '@/pages/signing-keys'
 import { UserPage } from '@/pages/user'
 import { UsersPage } from '@/pages/users'
 import { PageHeader } from '@/shared/ui'
@@ -93,4 +94,9 @@ export function UserRoute() {
 export function RealmSettingsRoute() {
   const { realm } = useParams({ from: '/realms/$realm/settings' })
   return <RealmSettingsPage realm={realm} />
+}
+
+export function SigningKeysRoute() {
+  const { realm } = useParams({ from: '/realms/$realm/keys' })
+  return <SigningKeysPage realm={realm} />
 }
