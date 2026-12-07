@@ -98,7 +98,7 @@ describe('serverFieldError', () => {
   it('puts a rejected failure count on its field', () => {
     expect(
       serverFieldError('invalid_realm_configuration', 'Max login failures must be between 1 and 100'),
-    ).toEqual({ field: 'maxLoginFailures', message: 'Enter a whole number from 1 to 100.' })
+    ).toEqual({ field: 'maxLoginFailures', message: 'validation.loginFailuresRange' })
   })
 
   it('speaks in minutes about a rejected lockout duration', () => {
@@ -107,7 +107,7 @@ describe('serverFieldError', () => {
         'invalid_realm_configuration',
         'Lockout duration must be between 60 and 86400 seconds',
       ),
-    ).toEqual({ field: 'lockoutMinutes', message: 'Enter from 1 to 1440 minutes.' })
+    ).toEqual({ field: 'lockoutMinutes', message: 'validation.lockoutMinutesRange' })
   })
 
   it.each([

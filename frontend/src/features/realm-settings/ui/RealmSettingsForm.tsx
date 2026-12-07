@@ -1,12 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Alert, Button, Field, Input, Switch } from '@leviutima/ds'
+import { Alert, Button, Input, Switch } from '@leviutima/ds'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm, useWatch } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { realmQueryKey, realmsQueryKey, updateRealm } from '@/entities/realm'
 import type { Realm, RealmSettings } from '@/entities/realm'
-import { apiErrorCode, apiErrorMessage } from '@/shared/api'
+import { apiErrorCode, apiErrorMessage, apiErrorText } from '@/shared/api'
+import { translateMessage } from '@/shared/config'
 import { formatDuration, minutesToSeconds } from '@/shared/lib/duration'
-import { FormFooter, SettingsSection } from '@/shared/ui'
+import { FormFooter, SettingField, SettingsSection, WithTip } from '@/shared/ui'
 import {
   lockoutMinutesRange,
   loginFailuresRange,
@@ -18,21 +20,9 @@ import {
 import type { RealmSettingsFormValues } from '../model/realm-settings-form/realm-settings-form.ts'
 
 const durations = [
-  {
-    name: 'accessTokenLifespan',
-    label: 'Access token lifespan',
-    hint: 'How long an access token stays valid. Short keeps removed roles from lingering.',
-  },
-  {
-    name: 'sessionIdleTimeout',
-    label: 'Session idle timeout',
-    hint: 'A sign-in session ends after this long without use.',
-  },
-  {
-    name: 'sessionMaxLifespan',
-    label: 'Session max lifespan',
-    hint: 'A sign-in session ends after this long, used or not.',
-  },
+  'accessTokenLifespan',
+  'sessionIdleTimeout',
+  'sessionMaxLifespan',
 ] as const
 
 interface RealmSettingsFormProps {
@@ -40,6 +30,7 @@ interface RealmSettingsFormProps {
 }
 
 export function RealmSettingsForm({ realm }: RealmSettingsFormProps) {
+  const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
   const save = useMutation({
     mutationFn: (settings: Partial<RealmSettings>) => updateRealm(realm.name, settings),
@@ -69,65 +60,84 @@ export function RealmSettingsForm({ realm }: RealmSettingsFormProps) {
     name: ['bruteForceProtected', 'lockoutMinutes'],
   })
   const lockoutOff = !bruteForceProtected
+  const locale = i18n.language
 
   const onSubmit = handleSubmit(async (values) => {
     try {
       reset(realmSettingsFormValues(await save.mutateAsync(toRealmSettings(values))))
     } catch (error) {
-      const code = apiErrorCode(error)
-      const fieldError = serverFieldError(code, apiErrorMessage(error))
+      const fieldError = serverFieldError(apiErrorCode(error), apiErrorMessage(error))
       if (fieldError) {
         setError(fieldError.field, { message: fieldError.message }, { shouldFocus: true })
         return
       }
-      setError('root', {
-        message:
-          code === 'realm_status_requires_global_admin'
-            ? 'Only an admin of the master realm can enable or disable a realm.'
-            : (apiErrorMessage(error) ?? 'The settings could not be saved.'),
-      })
+      setError('root', { message: apiErrorText(error, t, t('realms.settings.failed')) })
     }
   })
 
   return (
     <form onSubmit={onSubmit} noValidate>
-      <SettingsSection title="General" description="The name people see for this realm, and whether it accepts sign-ins.">
+      <SettingsSection
+        title={t('realms.settings.generalTitle')}
+        description={t('realms.settings.generalDescription')}
+      >
         <div className="flex max-w-xl flex-col gap-4">
-          <Field label="Display name" error={errors.displayName?.message} required>
+          <SettingField
+            label={t('realms.settings.displayName')}
+            tip={t('tips.realm.displayName')}
+            error={translateMessage(t, errors.displayName?.message)}
+            required
+          >
             <Input {...register('displayName')} autoComplete="off" />
-          </Field>
+          </SettingField>
           <div>
-            <Switch {...register('enabled')} label="Enabled" />
+            <WithTip label={t('realms.settings.enabled')} tip={t('tips.realm.enabled')}>
+              <Switch {...register('enabled')} label={t('realms.settings.enabled')} />
+            </WithTip>
             <p className="mt-1 text-xs text-muted-foreground">
-              A disabled realm rejects sign-ins and its tokens stop working.
+              {t('realms.settings.enabledHelp')}
             </p>
           </div>
         </div>
       </SettingsSection>
-      <SettingsSection title="Passwords" description="The rule for passwords set from now on. Existing passwords keep working.">
-        <Field
-          label="Minimum length"
-          hint="Never below 8."
-          error={errors.passwordMinLength?.message}
+      <SettingsSection
+        title={t('realms.settings.passwordsTitle')}
+        description={t('realms.settings.passwordsDescription')}
+      >
+        <SettingField
+          label={t('realms.settings.passwordMinLength')}
+          tip={t('tips.realm.passwordMinLength')}
+          hint={t('realms.settings.passwordMinLengthHint')}
+          error={translateMessage(t, errors.passwordMinLength?.message)}
         >
-          <Input {...register('passwordMinLength', { valueAsNumber: true })} type="number" className="max-w-32" />
-        </Field>
+          <Input
+            {...register('passwordMinLength', { valueAsNumber: true })}
+            type="number"
+            className="max-w-32"
+          />
+        </SettingField>
       </SettingsSection>
       <SettingsSection
-        title="Brute force protection"
-        description="Locks a user for a while after too many wrong passwords in a row. A locked user sees the usual wrong-password message, so the lock never reveals which accounts exist. Unlock them from their user page."
+        title={t('realms.settings.bruteForceTitle')}
+        description={t('realms.settings.bruteForceDescription')}
       >
         <div className="flex max-w-xl flex-col gap-4">
           <div>
-            <Switch {...register('bruteForceProtected')} label="Enabled" />
+            <WithTip label={t('realms.settings.bruteForceTitle')} tip={t('tips.realm.bruteForce')}>
+              <Switch
+                {...register('bruteForceProtected')}
+                label={t('realms.settings.bruteForceEnabled')}
+              />
+            </WithTip>
             <p className="mt-1 text-xs text-muted-foreground">
-              Turning it off lets anyone keep guessing passwords, and users locked right now can sign in again at once.
+              {t('realms.settings.bruteForceHelp')}
             </p>
           </div>
-          <Field
-            label="Max login failures"
-            hint={`Wrong passwords in a row before the lock. From ${loginFailuresRange.min} to ${loginFailuresRange.max}.`}
-            error={errors.maxLoginFailures?.message}
+          <SettingField
+            label={t('realms.settings.maxLoginFailures')}
+            tip={t('tips.realm.maxLoginFailures')}
+            hint={t('realms.settings.maxLoginFailuresHint', loginFailuresRange)}
+            error={translateMessage(t, errors.maxLoginFailures?.message, loginFailuresRange)}
             disabled={lockoutOff}
           >
             <Input
@@ -138,18 +148,19 @@ export function RealmSettingsForm({ realm }: RealmSettingsFormProps) {
               disabled={lockoutOff}
               className="max-w-32"
             />
-          </Field>
-          <Field
-            label="Lockout duration"
+          </SettingField>
+          <SettingField
+            label={t('realms.settings.lockoutDuration')}
+            tip={t('tips.realm.lockoutDuration')}
             hint={[
-              `In minutes, from ${lockoutMinutesRange.min} to ${lockoutMinutesRange.max} (24 h).`,
+              t('realms.settings.lockoutDurationHint', lockoutMinutesRange),
               lockoutMinutes >= lockoutMinutesRange.min
-                ? formatDuration(minutesToSeconds(lockoutMinutes))
+                ? formatDuration(minutesToSeconds(lockoutMinutes), locale)
                 : '',
             ]
               .filter(Boolean)
               .join(' · ')}
-            error={errors.lockoutMinutes?.message}
+            error={translateMessage(t, errors.lockoutMinutes?.message, lockoutMinutesRange)}
             disabled={lockoutOff}
           >
             <Input
@@ -160,20 +171,30 @@ export function RealmSettingsForm({ realm }: RealmSettingsFormProps) {
               disabled={lockoutOff}
               className="max-w-32"
             />
-          </Field>
+          </SettingField>
         </div>
       </SettingsSection>
-      <SettingsSection title="Tokens and sessions" description="Durations in seconds. Shorter is safer; longer asks users to sign in less often.">
+      <SettingsSection
+        title={t('realms.settings.tokensTitle')}
+        description={t('realms.settings.tokensDescription')}
+      >
         <div className="flex max-w-xl flex-col gap-4">
-          {durations.map((duration, index) => (
-            <Field
-              key={duration.name}
-              label={duration.label}
-              hint={[formatDuration(lifespans[index]), duration.hint].filter(Boolean).join(' · ')}
-              error={errors[duration.name]?.message}
+          {durations.map((name, index) => (
+            <SettingField
+              key={name}
+              label={t(`realms.settings.${name}`)}
+              tip={t(`tips.realm.${name}`)}
+              hint={[formatDuration(lifespans[index], locale), t(`realms.settings.${name}Hint`)]
+                .filter(Boolean)
+                .join(' · ')}
+              error={translateMessage(t, errors[name]?.message)}
             >
-              <Input {...register(duration.name, { valueAsNumber: true })} type="number" className="max-w-32" />
-            </Field>
+              <Input
+                {...register(name, { valueAsNumber: true })}
+                type="number"
+                className="max-w-32"
+              />
+            </SettingField>
           ))}
         </div>
       </SettingsSection>
@@ -181,11 +202,11 @@ export function RealmSettingsForm({ realm }: RealmSettingsFormProps) {
         {errors.root && <Alert tone="error">{errors.root.message}</Alert>}
         <div className="flex items-center gap-3">
           <Button type="submit" loading={isSubmitting} disabled={!isDirty}>
-            Save changes
+            {t('common.saveChanges')}
           </Button>
           {isSubmitSuccessful && !isDirty && (
             <span className="text-sm text-muted-foreground" role="status">
-              Saved.
+              {t('common.saved')}
             </span>
           )}
         </div>

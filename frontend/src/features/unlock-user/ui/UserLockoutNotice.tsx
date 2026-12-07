@@ -1,8 +1,10 @@
 import { Alert, Button } from '@leviutima/ds'
 import { LockKeyhole } from 'lucide-react'
-import { apiErrorMessage } from '@/shared/api'
+import { Trans, useTranslation } from 'react-i18next'
+import { apiErrorText } from '@/shared/api'
 import { formatDateTime, formatShortInstant } from '@/shared/lib/date-time'
 import { formatDuration } from '@/shared/lib/duration'
+import { WithTip } from '@/shared/ui'
 import { useUnlockUser } from '../api/use-unlock-user/use-unlock-user.ts'
 
 interface UserLockoutNoticeProps {
@@ -20,7 +22,9 @@ export function UserLockoutNotice({
   remainingMinutes,
   failures,
 }: UserLockoutNoticeProps) {
+  const { t, i18n } = useTranslation()
   const unlock = useUnlockUser(realm, userId)
+  const locale = i18n.language
 
   return (
     <div className="flex flex-col gap-2">
@@ -29,29 +33,36 @@ export function UserLockoutNotice({
           <LockKeyhole aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
           <div className="min-w-0 text-sm">
             <p className="font-medium text-foreground">
-              Locked until{' '}
-              <time dateTime={until} title={formatDateTime(until)}>
-                {formatShortInstant(until)}
-              </time>
+              <Trans
+                i18nKey="users.lockout.lockedUntil"
+                values={{ time: formatShortInstant(until, { locale }) }}
+                components={{
+                  time: <time dateTime={until} title={formatDateTime(until, { locale })} />,
+                }}
+              />
             </p>
             <p className="text-muted-foreground">
-              Ends in {formatDuration(remainingMinutes * 60)}, after {failures} wrong{' '}
-              {failures === 1 ? 'password' : 'passwords'} in a row. Until then their sign-in page only says the credentials did not work.
+              {t('users.lockout.body', {
+                count: failures,
+                duration: formatDuration(remainingMinutes * 60, locale),
+              })}
             </p>
           </div>
         </div>
-        <Button
-          variant="secondary"
-          size="sm"
-          loading={unlock.isPending}
-          onClick={() => unlock.mutate()}
-        >
-          Unlock
-        </Button>
+        <WithTip label={t('users.lockout.unlock')} tip={t('tips.user.unlock')}>
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={unlock.isPending}
+            onClick={() => unlock.mutate()}
+          >
+            {t('users.lockout.unlock')}
+          </Button>
+        </WithTip>
       </div>
       {unlock.isError && (
         <Alert tone="error">
-          {apiErrorMessage(unlock.error) ?? 'The user could not be unlocked. Try again.'}
+          {apiErrorText(unlock.error, t, t('users.lockout.failed'))}
         </Alert>
       )}
     </div>

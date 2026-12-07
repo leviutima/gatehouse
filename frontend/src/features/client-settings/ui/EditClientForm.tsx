@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Alert, Button } from '@leviutima/ds'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import type { Client } from '@/entities/client'
-import { apiErrorMessage } from '@/shared/api'
+import { apiErrorText } from '@/shared/api'
 import { FormFooter } from '@/shared/ui'
 import { useUpdateClient } from '../api/use-save-client/use-save-client.ts'
 import {
@@ -18,6 +19,7 @@ interface EditClientFormProps {
 }
 
 export function EditClientForm({ realm, client }: EditClientFormProps) {
+  const { t } = useTranslation()
   const updateClient = useUpdateClient(realm, client.clientId)
   const {
     register,
@@ -35,7 +37,7 @@ export function EditClientForm({ realm, client }: EditClientFormProps) {
       reset(clientFormValues(await updateClient.mutateAsync(values)))
     } catch (error) {
       setError('root', {
-        message: apiErrorMessage(error) ?? 'The client could not be saved.',
+        message: apiErrorText(error, t, t('clients.form.failed')),
       })
     }
   })
@@ -47,11 +49,11 @@ export function EditClientForm({ realm, client }: EditClientFormProps) {
         {errors.root && <Alert tone="error">{errors.root.message}</Alert>}
         <div className="flex items-center gap-3">
           <Button type="submit" loading={isSubmitting} disabled={!isDirty}>
-            Save changes
+            {t('common.saveChanges')}
           </Button>
           {isSubmitSuccessful && !isDirty && (
             <span className="text-sm text-muted-foreground" role="status">
-              Saved.
+              {t('common.saved')}
             </span>
           )}
         </div>

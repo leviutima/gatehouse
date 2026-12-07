@@ -1,14 +1,17 @@
 import { z } from 'zod'
 import type { Realm, RealmSettings } from '@/entities/realm'
+import { validationKey } from '@/shared/config'
 import { minutesToSeconds, secondsToMinutes } from '@/shared/lib/duration'
 
 export const loginFailuresRange = { min: 1, max: 100 } as const
 export const lockoutMinutesRange = { min: 1, max: 1_440 } as const
 
-const loginFailuresMessage = `Enter a whole number from ${loginFailuresRange.min} to ${loginFailuresRange.max}.`
-const lockoutMinutesMessage = `Enter from ${lockoutMinutesRange.min} to ${lockoutMinutesRange.max} minutes.`
+const loginFailuresMessage = validationKey('loginFailuresRange')
+const lockoutMinutesMessage = validationKey('lockoutMinutesRange')
 
-const wholeNumber = z.number({ error: 'Enter a whole number.' }).int('Enter a whole number.')
+const wholeNumber = z
+  .number({ error: validationKey('wholeNumber') })
+  .int(validationKey('wholeNumber'))
 const numberInput = z.union([z.number(), z.nan()])
 
 function within(value: number, range: { min: number; max: number }): boolean {
@@ -17,7 +20,7 @@ function within(value: number, range: { min: number; max: number }): boolean {
 
 export const realmSettingsFormSchema = z
   .object({
-    displayName: z.string().trim().min(1, 'Enter a display name.'),
+    displayName: z.string().trim().min(1, validationKey('enterDisplayName')),
     enabled: z.boolean(),
     passwordMinLength: wholeNumber,
     accessTokenLifespan: wholeNumber,

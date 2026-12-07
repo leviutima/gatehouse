@@ -1,6 +1,7 @@
 import { Alert, Button, Select } from '@leviutima/ds'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   assignUserRole,
   unassignUserRole,
@@ -9,7 +10,7 @@ import {
   useUserRolesQuery,
 } from '@/entities/role'
 import type { RoleScope } from '@/entities/role'
-import { apiErrorCode, apiErrorMessage } from '@/shared/api'
+import { apiErrorCode, apiErrorText } from '@/shared/api'
 
 interface UserRolesEditorProps {
   scope: RoleScope
@@ -17,6 +18,7 @@ interface UserRolesEditorProps {
 }
 
 export function UserRolesEditor({ scope, userId }: UserRolesEditorProps) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const available = useRolesQuery(scope)
   const assigned = useUserRolesQuery(scope, userId)
@@ -39,7 +41,9 @@ export function UserRolesEditor({ scope, userId }: UserRolesEditorProps) {
   if (!available.data || !assigned.data) {
     return (
       <p className="text-sm text-muted-foreground">
-        {available.isError || assigned.isError ? 'The roles could not be loaded.' : 'Loading roles…'}
+        {available.isError || assigned.isError
+          ? t('users.roles.loadFailed')
+          : t('users.roles.loading')}
       </p>
     )
   }
@@ -49,13 +53,13 @@ export function UserRolesEditor({ scope, userId }: UserRolesEditorProps) {
   const error = assign.error ?? unassign.error
   const failure =
     apiErrorCode(error) === 'last_realm_admin'
-      ? 'This is the last enabled admin of the realm, so the admin role cannot be taken away.'
-      : (apiErrorMessage(error) ?? 'The change could not be saved.')
+      ? t('users.roles.lastAdmin')
+      : apiErrorText(error, t, t('users.roles.failed'))
 
   return (
     <div className="flex flex-col gap-3">
       {assigned.data.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No roles.</p>
+        <p className="text-sm text-muted-foreground">{t('users.roles.none')}</p>
       ) : (
         <ul className="flex flex-wrap gap-2">
           {assigned.data.map((role) => (
@@ -67,7 +71,7 @@ export function UserRolesEditor({ scope, userId }: UserRolesEditorProps) {
               <Button
                 variant="ghost"
                 size="sm"
-                aria-label={`Take ${role.name} away`}
+                aria-label={t('users.roles.remove', { role: role.name })}
                 disabled={unassign.isPending}
                 onClick={() => {
                   assign.reset()
@@ -84,11 +88,11 @@ export function UserRolesEditor({ scope, userId }: UserRolesEditorProps) {
         <div className="flex items-center gap-2">
           <div className="w-60">
             <Select
-              aria-label="Role to give"
+              aria-label={t('users.roles.pick')}
               value={picked}
               onChange={(event) => setPicked(event.target.value)}
             >
-              <option value="">Choose a role…</option>
+              <option value="">{t('users.roles.choose')}</option>
               {assignable.map((role) => (
                 <option key={role.id} value={role.name}>
                   {role.name}
@@ -106,7 +110,7 @@ export function UserRolesEditor({ scope, userId }: UserRolesEditorProps) {
               assign.mutate(picked)
             }}
           >
-            Give role
+            {t('users.roles.assign')}
           </Button>
         </div>
       )}
