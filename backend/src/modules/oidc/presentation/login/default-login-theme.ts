@@ -44,7 +44,7 @@ const STYLES = `
   .qr { display: block; width: 184px; height: 184px; margin: 0 auto 16px; border-radius: 8px; border: 1px solid var(--border); }
   .secret, .codes { font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
   .secret { display: block; margin: 4px 0 20px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--subtle); letter-spacing: 0.04em; overflow-wrap: anywhere; user-select: all; }
-  ol.codes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin: 0 0 12px; padding: 12px 16px; list-style: none; border: 1px solid var(--border); border-radius: 8px; background: var(--subtle); user-select: all; }
+  ol.codes { display: grid; grid-template-columns: repeat(2, max-content); justify-content: space-around; gap: 6px 12px; margin: 0 0 12px; padding: 12px; font-size: 12px; list-style: none; border: 1px solid var(--border); border-radius: 8px; background: var(--subtle); user-select: all; }
   input.code { letter-spacing: 0.12em; font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 `;
