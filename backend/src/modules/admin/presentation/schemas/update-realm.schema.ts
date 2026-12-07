@@ -8,6 +8,9 @@ export const updateRealmSchema = z
     sessionIdleTimeout: z.number().int().meta({ description: 'Seconds' }),
     sessionMaxLifespan: z.number().int().meta({ description: 'Seconds' }),
     accessTokenLifespan: z.number().int().meta({ description: 'Seconds' }),
+    bruteForceProtected: z.boolean(),
+    maxLoginFailures: z.number().int(),
+    lockoutDuration: z.number().int().meta({ description: 'Seconds' }),
   })
   .partial()
   .meta({

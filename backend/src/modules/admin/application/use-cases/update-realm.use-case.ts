@@ -51,6 +51,8 @@ export class UpdateRealmUseCase {
         changes.sessionIdleTimeout ?? realm.sessionIdleTimeout,
       sessionMaxLifespan:
         changes.sessionMaxLifespan ?? realm.sessionMaxLifespan,
+      maxLoginFailures: changes.maxLoginFailures,
+      lockoutDuration: changes.lockoutDuration,
     });
 
     return this.realms.update(realm.id, { ...changes, displayName });

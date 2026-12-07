@@ -21,6 +21,9 @@ export const createRealmSchema = z.object({
     .int()
     .optional()
     .meta({ description: 'Seconds' }),
+  bruteForceProtected: z.boolean().optional(),
+  maxLoginFailures: z.number().int().optional(),
+  lockoutDuration: z.number().int().optional().meta({ description: 'Seconds' }),
   admin: z
     .object({
       username: z.string().optional(),

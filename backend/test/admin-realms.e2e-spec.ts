@@ -112,6 +112,9 @@ describe('Admin realms API (e2e)', () => {
         accessTokenLifespan: 600,
         sessionIdleTimeout: 1800,
         sessionMaxLifespan: 36000,
+        bruteForceProtected: true,
+        maxLoginFailures: 5,
+        lockoutDuration: 900,
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
       });
@@ -329,6 +332,30 @@ describe('Admin realms API (e2e)', () => {
             sessionIdleTimeout: 900,
             sessionMaxLifespan: 7200,
           }),
+        );
+    });
+
+    it('changes the brute force protection of a realm', () => {
+      return patch(shop, tokens.shopAdmin, {
+        bruteForceProtected: false,
+        maxLoginFailures: 3,
+        lockoutDuration: 600,
+      })
+        .expect(200)
+        .expect(({ body }) =>
+          expect(body).toMatchObject({
+            bruteForceProtected: false,
+            maxLoginFailures: 3,
+            lockoutDuration: 600,
+          }),
+        );
+    });
+
+    it('rejects a lockout shorter than one minute', () => {
+      return patch(shop, tokens.shopAdmin, { lockoutDuration: 30 })
+        .expect(422)
+        .expect(({ body }) =>
+          expect(body.error).toBe('invalid_realm_configuration'),
         );
     });
 
