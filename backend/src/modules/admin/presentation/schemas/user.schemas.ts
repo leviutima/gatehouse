@@ -48,6 +48,10 @@ export const userResponseSchema = z.object({
     description:
       'When the lockout ends. The user is locked only while this is in the future.',
   }),
+  otpConfigured: z.boolean().meta({
+    description:
+      'Whether the user signs in with a code from an authenticator app',
+  }),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -63,6 +67,7 @@ export function toUserResponse(user: User): UserResponse {
     enabled: user.enabled,
     loginFailures: user.loginFailures,
     lockedUntil: user.lockedUntil?.toISOString() ?? null,
+    otpConfigured: user.hasOtp,
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),
   };

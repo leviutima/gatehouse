@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ClientsModule } from '../clients/clients.module.js';
+import { MfaModule } from '../mfa/mfa.module.js';
 import { RealmsModule } from '../realms/realms.module.js';
 import { RolesModule } from '../roles/roles.module.js';
 import { SigningKeysModule } from '../signing-keys/signing-keys.module.js';
@@ -27,6 +28,7 @@ import { AdminGuard } from './presentation/guards/admin.guard.js';
   imports: [
     RealmsModule,
     UsersModule,
+    MfaModule,
     RolesModule,
     SigningKeysModule,
     ClientsModule,

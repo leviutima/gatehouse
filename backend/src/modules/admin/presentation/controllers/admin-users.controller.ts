@@ -33,6 +33,7 @@ import { GetUserUseCase } from '../../../users/application/use-cases/get-user.us
 import { ListUsersUseCase } from '../../../users/application/use-cases/list-users.use-case.js';
 import { ResetUserPasswordUseCase } from '../../../users/application/use-cases/reset-user-password.use-case.js';
 import { UnlockUserUseCase } from '../../../users/application/use-cases/unlock-user.use-case.js';
+import { ResetUserOtpUseCase } from '../../../mfa/application/use-cases/reset-user-otp.use-case.js';
 import { UpdateUserUseCase } from '../../application/use-cases/update-user.use-case.js';
 import { RealmAdmin } from '../decorators/admin-access.decorator.js';
 import type {
@@ -67,6 +68,7 @@ export class AdminUsersController {
     private readonly updateUser: UpdateUserUseCase,
     private readonly resetUserPassword: ResetUserPasswordUseCase,
     private readonly unlockUser: UnlockUserUseCase,
+    private readonly resetUserOtp: ResetUserOtpUseCase,
   ) {}
 
   @Get()
@@ -164,5 +166,20 @@ export class AdminUsersController {
     @Param('userId', new ZodValidationPipe(userIdSchema)) userId: string,
   ): Promise<void> {
     await this.unlockUser.execute({ realmName: realm, userId });
+  }
+
+  @Delete(':userId/otp')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: "Remove a user's authenticator app",
+    description:
+      'Also deletes the recovery codes. If the realm requires MFA, the user sets up a new authenticator at the next sign-in.',
+  })
+  @ApiNoContentResponse()
+  async resetOtp(
+    @Param('realm') realm: string,
+    @Param('userId', new ZodValidationPipe(userIdSchema)) userId: string,
+  ): Promise<void> {
+    await this.resetUserOtp.execute({ realmName: realm, userId });
   }
 }
