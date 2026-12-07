@@ -4,6 +4,7 @@ import {
   createRouter,
   redirect,
 } from '@tanstack/react-router'
+import type { TFunction } from 'i18next'
 import { z } from 'zod'
 import type { SessionUser } from '@/entities/session'
 import { NewRealmPage } from '@/pages/new-realm'
@@ -42,7 +43,7 @@ const indexRoute = createRoute({
 const realmsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/realms',
-  staticData: { crumb: () => 'Realms' },
+  staticData: { crumb: (_params, t) => t('shell.nav.realms') },
 })
 
 const realmsIndexRoute = createRoute({
@@ -54,7 +55,7 @@ const realmsIndexRoute = createRoute({
 const newRealmRoute = createRoute({
   getParentRoute: () => realmsRoute,
   path: 'new',
-  staticData: { crumb: () => 'New realm' },
+  staticData: { crumb: (_params, t) => t('shell.nav.newRealm') },
   component: NewRealmPage,
 })
 
@@ -80,14 +81,14 @@ const realmIndexRoute = createRoute({
 const realmRolesRoute = createRoute({
   getParentRoute: () => realmRoute,
   path: 'roles',
-  staticData: { crumb: () => 'Roles' },
+  staticData: { crumb: (_params, t) => t('shell.nav.roles') },
   component: RealmRolesRoute,
 })
 
 const clientsRoute = createRoute({
   getParentRoute: () => realmRoute,
   path: 'clients',
-  staticData: { crumb: () => 'Clients' },
+  staticData: { crumb: (_params, t) => t('shell.nav.clients') },
 })
 
 const clientsIndexRoute = createRoute({
@@ -99,7 +100,7 @@ const clientsIndexRoute = createRoute({
 const newClientRoute = createRoute({
   getParentRoute: () => clientsRoute,
   path: 'new',
-  staticData: { crumb: () => 'New client' },
+  staticData: { crumb: (_params, t) => t('shell.nav.newClient') },
   component: NewClientRoute,
 })
 
@@ -117,7 +118,7 @@ const usersSearchSchema = z.object({
 const usersRoute = createRoute({
   getParentRoute: () => realmRoute,
   path: 'users',
-  staticData: { crumb: () => 'Users' },
+  staticData: { crumb: (_params, t) => t('shell.nav.users') },
 })
 
 const usersIndexRoute = createRoute({
@@ -130,21 +131,21 @@ const usersIndexRoute = createRoute({
 const newUserRoute = createRoute({
   getParentRoute: () => usersRoute,
   path: 'new',
-  staticData: { crumb: () => 'New user' },
+  staticData: { crumb: (_params, t) => t('shell.nav.newUser') },
   component: NewUserRoute,
 })
 
 const userRoute = createRoute({
   getParentRoute: () => usersRoute,
   path: '$userId',
-  staticData: { crumb: () => 'User' },
+  staticData: { crumb: (_params, t) => t('shell.nav.user') },
   component: UserRoute,
 })
 
 const realmSettingsRoute = createRoute({
   getParentRoute: () => realmRoute,
   path: 'settings',
-  staticData: { crumb: () => 'Settings' },
+  staticData: { crumb: (_params, t) => t('shell.nav.settings') },
   component: RealmSettingsRoute,
 })
 
@@ -175,6 +176,6 @@ declare module '@tanstack/react-router' {
   }
 
   interface StaticDataRouteOption {
-    crumb?: (params: Record<string, string>) => string
+    crumb?: (params: Record<string, string>, t: TFunction) => string
   }
 }
