@@ -7,6 +7,7 @@ import type { User } from '../../../users/domain/entities/user.entity.js';
 import { UserRepository } from '../../../users/domain/repositories/user.repository.js';
 import type { Session } from '../../domain/entities/session.entity.js';
 import { SessionRepository } from '../../domain/repositories/session.repository.js';
+import type { SessionDevice } from '../../domain/session-device.js';
 
 export interface StartedSession {
   session: Session;
@@ -32,6 +33,7 @@ export class SessionManager {
     realm: Realm,
     user: User,
     amr: readonly string[],
+    device: SessionDevice,
   ): Promise<StartedSession> {
     const token = this.secretGenerator.generate();
     const now = this.clock.now();
@@ -43,6 +45,7 @@ export class SessionManager {
       lastSeenAt: now,
       expiresAt: new Date(now.getTime() + realm.sessionMaxLifespan * 1000),
       amr,
+      ...device,
     });
     return { session, token };
   }

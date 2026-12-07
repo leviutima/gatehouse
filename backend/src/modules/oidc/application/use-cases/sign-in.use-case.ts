@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { LoginChallenges } from '../../../mfa/application/services/login-challenges.js';
+import type { SessionDevice } from '../../../sessions/domain/session-device.js';
 import {
   OtpSetup,
   SecondFactor,
@@ -21,6 +22,7 @@ export interface SignInInput {
   realmName: string;
   params: AuthorizationParams;
   credentials: PasswordCredentials;
+  device: SessionDevice;
 }
 
 export type SignInOutcome =
@@ -55,6 +57,7 @@ export class SignInUseCase {
     realmName,
     params,
     credentials,
+    device,
   }: SignInInput): Promise<SignInOutcome> {
     const outcome = await this.validator.validate(realmName, params);
     if (outcome.kind === 'rejected') {
@@ -100,7 +103,7 @@ export class SignInUseCase {
     return {
       kind: 'signed_in',
       realm,
-      ...(await this.finisher.finish(request, user, ['pwd'])),
+      ...(await this.finisher.finish(request, user, ['pwd'], device)),
     };
   }
 }
