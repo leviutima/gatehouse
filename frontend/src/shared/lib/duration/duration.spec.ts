@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDuration } from './duration.ts'
+import { formatDuration, minutesToSeconds, secondsToMinutes } from './duration.ts'
 
 describe('formatDuration', () => {
   it.each([
@@ -14,5 +14,21 @@ describe('formatDuration', () => {
 
   it.each([0, -5, Number.NaN])('writes nothing for %d', (seconds) => {
     expect(formatDuration(seconds)).toBe('')
+  })
+})
+
+describe('minutes and seconds', () => {
+  it.each([
+    [1, 60],
+    [15, 900],
+    [1_440, 86_400],
+    [1.5, 90],
+  ])('turns %d minutes into %i seconds', (minutes, seconds) => {
+    expect(minutesToSeconds(minutes)).toBe(seconds)
+    expect(secondsToMinutes(seconds)).toBe(minutes)
+  })
+
+  it('rounds minutes that do not land on a whole second', () => {
+    expect(minutesToSeconds(1.0001)).toBe(60)
   })
 })

@@ -1,1 +1,1 @@
-export { formatDuration } from './duration.ts'
+export { formatDuration, minutesToSeconds, secondsToMinutes } from './duration.ts'

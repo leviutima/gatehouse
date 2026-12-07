@@ -20,3 +20,11 @@ export function formatDuration(totalSeconds: number): string {
   }
   return parts.join(' ')
 }
+
+export function secondsToMinutes(seconds: number): number {
+  return seconds / 60
+}
+
+export function minutesToSeconds(minutes: number): number {
+  return Math.round(minutes * 60)
+}
