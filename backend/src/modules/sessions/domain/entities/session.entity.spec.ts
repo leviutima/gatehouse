@@ -13,6 +13,8 @@ const session = (lastSeenAt: Date) =>
     lastSeenAt,
     expiresAt: minutes(60),
     amr: ['pwd'],
+    ipAddress: null,
+    userAgent: null,
     createdAt: start,
   });
 

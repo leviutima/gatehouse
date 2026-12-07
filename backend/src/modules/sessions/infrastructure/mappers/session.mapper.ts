@@ -12,6 +12,8 @@ export const SessionMapper = {
       lastSeenAt: row.lastSeenAt,
       expiresAt: row.expiresAt,
       amr: row.amr,
+      ipAddress: row.ipAddress,
+      userAgent: row.userAgent,
       createdAt: row.createdAt,
     });
   },

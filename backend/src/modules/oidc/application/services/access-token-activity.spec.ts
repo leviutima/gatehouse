@@ -74,6 +74,8 @@ describe('AccessTokenActivity', () => {
       lastSeenAt: TEST_NOW,
       expiresAt: new Date(TEST_NOW.getTime() + 7_200_000),
       amr: ['pwd'],
+      ipAddress: null,
+      userAgent: null,
     });
   });
 

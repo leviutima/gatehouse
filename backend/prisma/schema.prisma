@@ -176,6 +176,8 @@ model Session {
   lastSeenAt DateTime @map("last_seen_at") @db.Timestamptz
   expiresAt  DateTime @map("expires_at") @db.Timestamptz
   amr        String[] @default(["pwd"])
+  ipAddress  String?  @map("ip_address")
+  userAgent  String?  @map("user_agent")
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   realm              Realm               @relation(fields: [realmId], references: [id], onDelete: Cascade)
