@@ -15,6 +15,7 @@ export interface RealmSettings {
   bruteForceProtected: boolean
   maxLoginFailures: number
   lockoutDuration: number
+  otpRequired: boolean
 }
 
 export interface NewRealm {

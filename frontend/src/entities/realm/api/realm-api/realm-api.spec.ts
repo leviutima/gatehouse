@@ -18,6 +18,7 @@ const master = {
   bruteForceProtected: true,
   maxLoginFailures: 5,
   lockoutDuration: 900,
+  otpRequired: false,
 }
 
 let lastBody: unknown
