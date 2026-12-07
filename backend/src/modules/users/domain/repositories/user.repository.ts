@@ -15,6 +15,13 @@ export interface UpdateUserData {
   passwordHash?: string;
 }
 
+export interface AnonymizeUserData {
+  username: string;
+  email: string;
+  passwordHash: string;
+  anonymizedAt: Date;
+}
+
 export interface Page {
   offset: number;
   limit: number;
@@ -39,4 +46,6 @@ export abstract class UserRepository {
   abstract enrollOtp(id: string, encryptedSecret: string): Promise<void>;
   abstract consumeOtpStep(id: string, step: number): Promise<boolean>;
   abstract removeOtp(id: string): Promise<void>;
+  abstract anonymize(id: string, data: AnonymizeUserData): Promise<User>;
+  abstract delete(id: string): Promise<void>;
 }

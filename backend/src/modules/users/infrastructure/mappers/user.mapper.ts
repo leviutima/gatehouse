@@ -15,6 +15,7 @@ export const UserMapper = {
       lockedUntil: row.lockedUntil,
       otpSecret: row.otpSecret,
       otpLastUsedStep: row.otpLastUsedStep,
+      anonymizedAt: row.anonymizedAt,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     });

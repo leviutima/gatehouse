@@ -5,6 +5,7 @@ import type { LoginLockoutPolicy } from '../../../realms/domain/login-lockout-po
 import type { User } from '../../domain/entities/user.entity.js';
 import { UserAlreadyExistsError } from '../../domain/errors/user-already-exists.error.js';
 import {
+  AnonymizeUserData,
   CreateUserData,
   Page,
   UpdateUserData,
@@ -130,5 +131,32 @@ export class PrismaUserRepository extends UserRepository {
       where: { id },
       data: { otpSecret: null, otpLastUsedStep: null },
     });
+  }
+
+  async anonymize(id: string, data: AnonymizeUserData): Promise<User> {
+    const row = await this.prisma.db.user.update({
+      where: { id },
+      data: {
+        ...data,
+        emailVerified: false,
+        enabled: false,
+        loginFailures: 0,
+        lastLoginFailureAt: null,
+        lockedUntil: null,
+        otpSecret: null,
+        otpLastUsedStep: null,
+        sessions: { deleteMany: {} },
+        authorizationCodes: { deleteMany: {} },
+        refreshTokens: { deleteMany: {} },
+        recoveryCodes: { deleteMany: {} },
+        loginChallenges: { deleteMany: {} },
+        roles: { deleteMany: {} },
+      },
+    });
+    return UserMapper.toDomain(row);
+  }
+
+  async delete(id: string): Promise<void> {
+    await this.prisma.db.user.deleteMany({ where: { id } });
   }
 }

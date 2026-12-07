@@ -4,6 +4,7 @@ import type { LoginLockoutPolicy } from '../../realms/domain/login-lockout-polic
 import { User, type UserProps } from '../domain/entities/user.entity.js';
 import { UserAlreadyExistsError } from '../domain/errors/user-already-exists.error.js';
 import {
+  AnonymizeUserData,
   CreateUserData,
   Page,
   UpdateUserData,
@@ -13,7 +14,7 @@ import {
 const sameText = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 export class InMemoryUserRepository extends UserRepository {
-  readonly users: User[];
+  users: User[];
   private readonly lastLoginFailures = new Map<string, Date>();
 
   constructor(users: User[] = []) {
@@ -70,6 +71,7 @@ export class InMemoryUserRepository extends UserRepository {
       lockedUntil: null,
       otpSecret: null,
       otpLastUsedStep: null,
+      anonymizedAt: null,
       createdAt: TEST_NOW,
       updatedAt: TEST_NOW,
       ...data,
@@ -136,6 +138,25 @@ export class InMemoryUserRepository extends UserRepository {
     return Promise.resolve();
   }
 
+  anonymize(id: string, data: AnonymizeUserData): Promise<User> {
+    return Promise.resolve(
+      this.replace(id, {
+        ...data,
+        emailVerified: false,
+        enabled: false,
+        loginFailures: 0,
+        lockedUntil: null,
+        otpSecret: null,
+        otpLastUsedStep: null,
+      }),
+    );
+  }
+
+  delete(id: string): Promise<void> {
+    this.users = this.users.filter((user) => user.id !== id);
+    return Promise.resolve();
+  }
+
   private replace(id: string, changes: Partial<UserProps>): User {
     const index = this.users.findIndex((user) => user.id === id);
     const current = this.users[index];
@@ -151,6 +172,7 @@ export class InMemoryUserRepository extends UserRepository {
       lockedUntil: current.lockedUntil,
       otpSecret: current.otpSecret,
       otpLastUsedStep: current.otpLastUsedStep,
+      anonymizedAt: current.anonymizedAt,
       createdAt: current.createdAt,
       updatedAt: current.updatedAt,
       ...changes,
