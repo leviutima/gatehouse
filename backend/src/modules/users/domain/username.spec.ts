@@ -22,6 +22,7 @@ function realm(loginIdentifier: LoginIdentifierType): Realm {
     maxLoginFailures: 5,
     lockoutDuration: 900,
     otpRequired: false,
+    keyRotationDays: 90,
     createdAt: new Date(),
     updatedAt: new Date(),
   });

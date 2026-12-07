@@ -43,6 +43,8 @@ export class InMemoryRealmRepository extends RealmRepository {
       maxLoginFailures: data.maxLoginFailures ?? 5,
       lockoutDuration: data.lockoutDuration ?? 900,
       otpRequired: data.otpRequired ?? false,
+      keyRotationDays:
+        data.keyRotationDays === undefined ? 90 : data.keyRotationDays,
       createdAt: TEST_NOW,
       updatedAt: TEST_NOW,
       name: data.name,
@@ -70,6 +72,7 @@ export class InMemoryRealmRepository extends RealmRepository {
       maxLoginFailures: current.maxLoginFailures,
       lockoutDuration: current.lockoutDuration,
       otpRequired: current.otpRequired,
+      keyRotationDays: current.keyRotationDays,
       createdAt: current.createdAt,
       updatedAt: current.updatedAt,
       ...definedFields(data),

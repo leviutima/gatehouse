@@ -17,6 +17,7 @@ function realm(overrides: Partial<RealmProps> = {}): Realm {
     maxLoginFailures: 5,
     lockoutDuration: 900,
     otpRequired: false,
+    keyRotationDays: 90,
     createdAt: new Date(),
     updatedAt: new Date(),
     ...overrides,
