@@ -66,6 +66,7 @@ describe('IdTokenIssuer', () => {
     authTime,
     lastSeenAt: TEST_NOW,
     expiresAt: new Date(TEST_NOW.getTime() + 3_600_000),
+    amr: ['pwd', 'otp'],
     createdAt: authTime,
   });
 
@@ -122,6 +123,7 @@ describe('IdTokenIssuer', () => {
       exp: nowSeconds + 600,
       auth_time: authTime.getTime() / 1000,
       sid: 'session-1',
+      amr: ['pwd', 'otp'],
       nonce: 'nonce-1',
     });
   });
