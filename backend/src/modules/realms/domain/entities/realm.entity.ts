@@ -1,4 +1,5 @@
 import { LoginIdentifier } from '../login-identifier.js';
+import { LoginLockoutPolicy } from '../login-lockout-policy.js';
 import { PasswordPolicy } from '../password-policy.js';
 
 export const MASTER_REALM_NAME = 'master';
@@ -63,5 +64,11 @@ export class Realm {
 
   get passwordPolicy(): PasswordPolicy {
     return new PasswordPolicy(this.passwordMinLength);
+  }
+
+  get loginLockout(): LoginLockoutPolicy | null {
+    return this.bruteForceProtected
+      ? new LoginLockoutPolicy(this.maxLoginFailures, this.lockoutDuration)
+      : null;
   }
 }
