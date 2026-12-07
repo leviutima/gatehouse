@@ -18,6 +18,9 @@ function realm(loginIdentifier: LoginIdentifierType): Realm {
     accessTokenLifespan: 300,
     sessionIdleTimeout: 1800,
     sessionMaxLifespan: 36000,
+    bruteForceProtected: true,
+    maxLoginFailures: 5,
+    lockoutDuration: 900,
     createdAt: new Date(),
     updatedAt: new Date(),
   });

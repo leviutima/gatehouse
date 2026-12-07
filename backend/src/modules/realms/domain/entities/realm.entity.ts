@@ -13,6 +13,9 @@ export interface RealmProps {
   accessTokenLifespan: number;
   sessionIdleTimeout: number;
   sessionMaxLifespan: number;
+  bruteForceProtected: boolean;
+  maxLoginFailures: number;
+  lockoutDuration: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -27,6 +30,9 @@ export class Realm {
   readonly accessTokenLifespan: number;
   readonly sessionIdleTimeout: number;
   readonly sessionMaxLifespan: number;
+  readonly bruteForceProtected: boolean;
+  readonly maxLoginFailures: number;
+  readonly lockoutDuration: number;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 
@@ -40,6 +46,9 @@ export class Realm {
     this.accessTokenLifespan = props.accessTokenLifespan;
     this.sessionIdleTimeout = props.sessionIdleTimeout;
     this.sessionMaxLifespan = props.sessionMaxLifespan;
+    this.bruteForceProtected = props.bruteForceProtected;
+    this.maxLoginFailures = props.maxLoginFailures;
+    this.lockoutDuration = props.lockoutDuration;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
   }

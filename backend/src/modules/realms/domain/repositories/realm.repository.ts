@@ -9,6 +9,9 @@ export interface CreateRealmData {
   accessTokenLifespan?: number;
   sessionIdleTimeout?: number;
   sessionMaxLifespan?: number;
+  bruteForceProtected?: boolean;
+  maxLoginFailures?: number;
+  lockoutDuration?: number;
 }
 
 export interface UpdateRealmData {
@@ -18,6 +21,9 @@ export interface UpdateRealmData {
   accessTokenLifespan?: number;
   sessionIdleTimeout?: number;
   sessionMaxLifespan?: number;
+  bruteForceProtected?: boolean;
+  maxLoginFailures?: number;
+  lockoutDuration?: number;
 }
 
 export abstract class RealmRepository {
