@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Realm } from '../../../realms/domain/entities/realm.entity.js';
 import { SessionManager } from '../../../sessions/application/services/session-manager.js';
+import { LoginAttempts } from '../../../users/application/services/login-attempts.js';
 import {
   PasswordAuthenticator,
   PasswordCredentials,
@@ -33,6 +34,7 @@ export class SignInUseCase {
   constructor(
     private readonly validator: AuthorizationRequestValidator,
     private readonly passwordAuthenticator: PasswordAuthenticator,
+    private readonly loginAttempts: LoginAttempts,
     private readonly sessions: SessionManager,
     private readonly completer: AuthorizationCompleter,
   ) {}
@@ -62,6 +64,7 @@ export class SignInUseCase {
       return { kind: 'failed', realm: request.realm };
     }
 
+    await this.loginAttempts.succeeded(user);
     const { session, token } = await this.sessions.start(request.realm, user, [
       'pwd',
     ]);

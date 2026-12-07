@@ -11,6 +11,7 @@ import { InMemoryRealmRepository } from '../../../realms/testing/in-memory-realm
 import { aRealm } from '../../../realms/testing/realm.fixture.js';
 import { SessionManager } from '../../../sessions/application/services/session-manager.js';
 import { InMemorySessionRepository } from '../../../sessions/testing/in-memory-session.repository.js';
+import { LoginAttempts } from '../../../users/application/services/login-attempts.js';
 import { PasswordAuthenticator } from '../../../users/application/services/password-authenticator.js';
 import { InMemoryUserRepository } from '../../../users/testing/in-memory-user.repository.js';
 import { ConfigRealmIssuer } from '../../infrastructure/config-realm-issuer.js';
@@ -85,14 +86,16 @@ describe('Authorization flow', () => {
       ),
     );
     authorize = new AuthorizeUseCase(validator, sessionManager, completer);
+    const loginAttempts = new LoginAttempts(users, clock);
     signIn = new SignInUseCase(
       validator,
       new PasswordAuthenticator(
         users,
         new FakePasswordHasher(),
         secrets,
-        clock,
+        loginAttempts,
       ),
+      loginAttempts,
       sessionManager,
       completer,
     );
