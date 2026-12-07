@@ -10,6 +10,6 @@ import { PrismaSessionRepository } from './infrastructure/repositories/prisma-se
     { provide: SessionRepository, useClass: PrismaSessionRepository },
     SessionManager,
   ],
-  exports: [SessionManager],
+  exports: [SessionManager, SessionRepository],
 })
 export class SessionsModule {}
