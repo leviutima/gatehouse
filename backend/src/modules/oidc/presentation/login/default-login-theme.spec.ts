@@ -37,6 +37,12 @@ describe('DefaultLoginTheme', () => {
     );
   });
 
+  it('shows the realm initial next to the title', () => {
+    expect(theme.loginPage({ ...model, realmDisplayName: ' shop' })).toContain(
+      '<div class="avatar" aria-hidden="true">S</div>',
+    );
+  });
+
   it('escapes everything that comes from outside', () => {
     const html = theme.loginPage({
       ...model,
