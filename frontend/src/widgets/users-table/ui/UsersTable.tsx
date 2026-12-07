@@ -12,8 +12,10 @@ import { Link } from '@tanstack/react-router'
 import { SearchX, Users } from 'lucide-react'
 import { useState } from 'react'
 import { SessionExpiredError } from '@/entities/session'
-import { useUsersQuery } from '@/entities/user'
+import { useRealmQuery } from '@/entities/realm'
+import { isLocked, useUsersQuery } from '@/entities/user'
 import { countLabel, matchesQuery } from '@/shared/lib/text-filter'
+import { useNow } from '@/shared/lib/use-now'
 import { EmptyState, ListToolbar, LoadFailed, SearchField } from '@/shared/ui'
 
 const PAGE_SIZE = 50
@@ -29,6 +31,9 @@ export function UsersTable({ realm, page }: UsersTableProps) {
     limit: PAGE_SIZE + 1,
   })
   const [query, setQuery] = useState('')
+  const { data: realmData } = useRealmQuery(realm)
+  const now = useNow(30_000)
+  const lockEnforced = realmData?.bruteForceProtected !== false
 
   if ((isFetching && !data) || error instanceof SessionExpiredError) {
     return <p className="text-sm text-muted-foreground">Loading users…</p>
@@ -117,7 +122,7 @@ export function UsersTable({ realm, page }: UsersTableProps) {
               <TableRow>
                 <TableHead className="w-1/3">Username</TableHead>
                 <TableHead>Email</TableHead>
-                <TableHead className="w-32">Status</TableHead>
+                <TableHead className="w-44">Status</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -139,9 +144,14 @@ export function UsersTable({ realm, page }: UsersTableProps) {
                     </span>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={user.enabled ? 'solid' : 'outline'}>
-                      {user.enabled ? 'Enabled' : 'Disabled'}
-                    </Badge>
+                    <span className="flex items-center gap-2">
+                      <Badge variant={user.enabled ? 'solid' : 'outline'}>
+                        {user.enabled ? 'Enabled' : 'Disabled'}
+                      </Badge>
+                      {lockEnforced && isLocked(user, now) && (
+                        <Badge variant="outline">Locked</Badge>
+                      )}
+                    </span>
                   </TableCell>
                 </TableRow>
               ))}
