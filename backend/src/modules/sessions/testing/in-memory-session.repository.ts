@@ -3,10 +3,12 @@ import { Session } from '../domain/entities/session.entity.js';
 import {
   CreateSessionData,
   SessionRepository,
+  UserSession,
 } from '../domain/repositories/session.repository.js';
 
 export class InMemorySessionRepository extends SessionRepository {
-  readonly sessions: Session[] = [];
+  sessions: Session[] = [];
+  readonly clientIdsBySession = new Map<string, string[]>();
 
   findById(id: string): Promise<Session | null> {
     return Promise.resolve(
@@ -17,6 +19,20 @@ export class InMemorySessionRepository extends SessionRepository {
   findByTokenHash(tokenHash: string): Promise<Session | null> {
     return Promise.resolve(
       this.sessions.find((session) => session.tokenHash === tokenHash) ?? null,
+    );
+  }
+
+  listForUser(realmId: string, userId: string): Promise<UserSession[]> {
+    return Promise.resolve(
+      this.sessions
+        .filter(
+          (session) => session.realmId === realmId && session.userId === userId,
+        )
+        .sort((a, b) => b.lastSeenAt.getTime() - a.lastSeenAt.getTime())
+        .map((session) => ({
+          session,
+          clientIds: this.clientIdsBySession.get(session.id) ?? [],
+        })),
     );
   }
 
@@ -42,16 +58,35 @@ export class InMemorySessionRepository extends SessionRepository {
       lastSeenAt,
       expiresAt: current.expiresAt,
       amr: current.amr,
+      ipAddress: current.ipAddress,
+      userAgent: current.userAgent,
       createdAt: current.createdAt,
     });
     return Promise.resolve();
   }
 
   delete(id: string): Promise<void> {
-    const index = this.sessions.findIndex((session) => session.id === id);
-    if (index >= 0) {
-      this.sessions.splice(index, 1);
-    }
+    this.sessions = this.sessions.filter((session) => session.id !== id);
+    return Promise.resolve();
+  }
+
+  deleteForUser(realmId: string, userId: string, id: string): Promise<boolean> {
+    const before = this.sessions.length;
+    this.sessions = this.sessions.filter(
+      (session) =>
+        !(
+          session.id === id &&
+          session.realmId === realmId &&
+          session.userId === userId
+        ),
+    );
+    return Promise.resolve(this.sessions.length < before);
+  }
+
+  deleteAllForUser(realmId: string, userId: string): Promise<void> {
+    this.sessions = this.sessions.filter(
+      (session) => !(session.realmId === realmId && session.userId === userId),
+    );
     return Promise.resolve();
   }
 }
