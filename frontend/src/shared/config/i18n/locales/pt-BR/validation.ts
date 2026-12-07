@@ -12,4 +12,5 @@ export const validation = {
   wholeNumber: 'Informe um número inteiro.',
   loginFailuresRange: 'Informe um número inteiro de {{min}} a {{max}}.',
   lockoutMinutesRange: 'Informe de {{min}} a {{max}} minutos.',
+  keyRotationDaysRange: 'Informe um número inteiro de {{min}} a {{max}} dias.',
 }

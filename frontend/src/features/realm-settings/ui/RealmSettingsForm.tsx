@@ -10,6 +10,7 @@ import { translateMessage } from '@/shared/config'
 import { formatDuration, minutesToSeconds } from '@/shared/lib/duration'
 import { FormFooter, SettingField, SettingsSection, WithTip } from '@/shared/ui'
 import {
+  keyRotationDaysRange,
   lockoutMinutesRange,
   loginFailuresRange,
   realmSettingsFormSchema,
@@ -60,6 +61,7 @@ export function RealmSettingsForm({ realm }: RealmSettingsFormProps) {
     name: ['bruteForceProtected', 'lockoutMinutes'],
   })
   const lockoutOff = !bruteForceProtected
+  const rotationOff = !useWatch({ control, name: 'keyRotationEnabled' })
   const locale = i18n.language
 
   const onSubmit = handleSubmit(async (values) => {
@@ -209,6 +211,43 @@ export function RealmSettingsForm({ realm }: RealmSettingsFormProps) {
               />
             </SettingField>
           ))}
+        </div>
+      </SettingsSection>
+      <SettingsSection
+        title={t('realms.settings.keysTitle')}
+        description={t('realms.settings.keysDescription')}
+      >
+        <div className="flex max-w-xl flex-col gap-4">
+          <div>
+            <WithTip
+              label={t('realms.settings.keyRotationEnabled')}
+              tip={t('tips.keys.keyRotationEnabled')}
+            >
+              <Switch
+                {...register('keyRotationEnabled')}
+                label={t('realms.settings.keyRotationEnabled')}
+              />
+            </WithTip>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t('realms.settings.keyRotationHelp')}
+            </p>
+          </div>
+          <SettingField
+            label={t('realms.settings.keyRotationDays')}
+            tip={t('tips.keys.keyRotationDays')}
+            hint={t('realms.settings.keyRotationDaysHint', keyRotationDaysRange)}
+            error={translateMessage(t, errors.keyRotationDays?.message, keyRotationDaysRange)}
+            disabled={rotationOff}
+          >
+            <Input
+              {...register('keyRotationDays', { valueAsNumber: true })}
+              type="number"
+              min={keyRotationDaysRange.min}
+              max={keyRotationDaysRange.max}
+              disabled={rotationOff}
+              className="max-w-32"
+            />
+          </SettingField>
         </div>
       </SettingsSection>
       <FormFooter>

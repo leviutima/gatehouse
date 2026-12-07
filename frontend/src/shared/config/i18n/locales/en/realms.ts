@@ -89,6 +89,13 @@ export const realms: Messages['realms'] = {
     maxLoginFailuresHint: 'Wrong passwords in a row before the lock. From {{min}} to {{max}}.',
     lockoutDuration: 'Lockout duration',
     lockoutDurationHint: 'In minutes, from {{min}} to {{max}} (24 h).',
+    keysTitle: 'Key rotation',
+    keysDescription:
+      'The realm switches the key that signs its tokens from time to time. The switch happens on its own, the next time a token is signed, and signs no one out: the old key keeps verifying the tokens it issued.',
+    keyRotationEnabled: 'Rotate automatically',
+    keyRotationHelp: 'Off, the key only changes when you rotate it on the Keys page.',
+    keyRotationDays: 'Rotate every',
+    keyRotationDaysHint: 'In days, from {{min}} to {{max}}.',
     mfaTitle: 'Two-step verification',
     mfaDescription:
       'Besides the password, sign-in asks for a 6-digit code from an authenticator app. Users who already set up an app always need the code, whether this is on or not.',
