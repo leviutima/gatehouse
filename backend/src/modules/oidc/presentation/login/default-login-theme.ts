@@ -22,7 +22,7 @@ const STYLES = `
   body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 32px 16px; color: var(--foreground); font: 14px/1.5 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Inter, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; background: radial-gradient(ellipse 60% 45% at 50% 0%, var(--glow), transparent 70%), linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 32px 32px, linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 32px 32px, var(--background); background-attachment: fixed; }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; letter-spacing: -0.01em; }
   .mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--foreground); color: var(--background); }
-  .mark svg { width: 18px; height: 18px; }
+  .mark svg { width: 20px; height: 20px; }
   main { width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 32px 28px 28px; box-shadow: var(--shadow); }
   .realm { display: flex; align-items: center; gap: 12px; margin: 0 0 24px; }
   .avatar { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--subtle); font-size: 17px; font-weight: 600; }
@@ -42,9 +42,7 @@ const STYLES = `
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 `;
 
-const SHIELD_PATH = `<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>`;
-
-const MARK_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SHIELD_PATH}<path d="m9 12 2 2 4-4"/></svg>`;
+const MARK_ICON = `<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4 29V15.5C4 8.87 9.37 3.5 16 3.5S28 8.87 28 15.5V29h-6.25V15.75a5.75 5.75 0 0 0-11.5 0V29H4Z"/><path opacity=".42" fill-rule="evenodd" d="M11.5 29V15.75a4.5 4.5 0 0 1 9 0V29h-1.1V15.75a3.4 3.4 0 0 0-6.8 0V29h-1.1Z"/><path d="M16 15a2.4 2.4 0 0 1 1.3 4.42l.7 4.83h-4l.7-4.83A2.4 2.4 0 0 1 16 15Z"/></svg>`;
 
 const ERROR_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75v3.75M8 11.25v.01"/></svg>`;
 
