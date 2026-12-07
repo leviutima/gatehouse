@@ -9,6 +9,8 @@ import { UsersModule } from '../users/users.module.js';
 import { RealmResourceFinder } from './application/services/realm-resource-finder.js';
 import { UserRemovalGuard } from './application/services/user-removal-guard.js';
 import { AnonymizeUserUseCase } from './application/use-cases/anonymize-user.use-case.js';
+import { DeleteClientUseCase } from './application/use-cases/delete-client.use-case.js';
+import { DeleteRealmUseCase } from './application/use-cases/delete-realm.use-case.js';
 import { DeleteUserUseCase } from './application/use-cases/delete-user.use-case.js';
 import { AssignUserRoleUseCase } from './application/use-cases/assign-user-role.use-case.js';
 import { CreateRealmUseCase } from './application/use-cases/create-realm.use-case.js';
@@ -59,6 +61,8 @@ import { AdminGuard } from './presentation/guards/admin.guard.js';
     UserRemovalGuard,
     AnonymizeUserUseCase,
     DeleteUserUseCase,
+    DeleteClientUseCase,
+    DeleteRealmUseCase,
     CreateRealmUseCase,
     UpdateRealmUseCase,
     UpdateUserUseCase,
