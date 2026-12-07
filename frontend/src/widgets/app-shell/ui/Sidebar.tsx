@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router'
-import { Boxes, Building2, KeyRound, Settings, ShieldCheck, Users } from 'lucide-react'
+import { Boxes, Building2, KeyRound, Settings, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { SignOutButton } from '@/features/sign-out'
+import { BrandMark } from '@/shared/ui'
 import { RealmSwitcher } from './RealmSwitcher.tsx'
 
 interface SidebarProps {
@@ -40,9 +41,7 @@ export function Sidebar({ realm, username, onNavigate }: SidebarProps) {
         onClick={onNavigate}
         className="flex items-center gap-2 px-1.5 text-sm font-semibold"
       >
-        <span className="grid size-7 place-items-center rounded-md bg-foreground text-background">
-          <ShieldCheck className="size-4" strokeWidth={2} />
-        </span>
+        <BrandMark />
         Gatehouse
       </Link>
 
