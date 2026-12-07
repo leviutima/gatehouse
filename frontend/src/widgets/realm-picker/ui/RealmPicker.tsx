@@ -20,11 +20,12 @@ function LoadingGrid() {
         <div
           key={key}
           aria-hidden
-          className="flex min-h-36 animate-pulse flex-col rounded-md border border-border p-4 motion-reduce:animate-none"
+          className="surface-raised flex min-h-40 animate-pulse flex-col rounded-xl border border-border p-4 motion-reduce:animate-none"
         >
-          <span className="size-11 rounded-md bg-subtle" />
+          <span className="size-10 rounded-lg bg-subtle" />
           <span className="mt-4 h-3.5 w-24 rounded-sm bg-subtle" />
           <span className="mt-2 h-3.5 w-36 rounded-sm bg-subtle" />
+          <span className="mt-auto h-3 w-full rounded-sm bg-subtle" />
         </div>
       ))}
     </div>
