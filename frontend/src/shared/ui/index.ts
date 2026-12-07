@@ -1,5 +1,6 @@
 export { ConfirmAction } from './confirm-action/ConfirmAction.tsx'
 export type { ActionStatus } from './confirm-action/ConfirmAction.tsx'
+export { BrandMark } from './brand-mark/BrandMark.tsx'
 export { CopyButton } from './copy-button/CopyButton.tsx'
 export { EmptyState } from './empty-state/EmptyState.tsx'
 export { FormFooter } from './form-footer/FormFooter.tsx'
