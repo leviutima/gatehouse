@@ -5,6 +5,7 @@ import { JwtVerifier } from './application/jwt-verifier.js';
 import { KeyPairGenerator } from './application/key-pair-generator.js';
 import { RealmTokenSigner } from './application/services/realm-token-signer.js';
 import { SigningKeyProvisioner } from './application/services/signing-key-provisioner.js';
+import { SigningKeyRotator } from './application/services/signing-key-rotator.js';
 import { GetRealmJwksUseCase } from './application/use-cases/get-realm-jwks.use-case.js';
 import { SigningKeyRepository } from './domain/repositories/signing-key.repository.js';
 import { JoseEs256KeyPairGenerator } from './infrastructure/crypto/jose-es256-key-pair-generator.js';
@@ -20,6 +21,7 @@ import { PrismaSigningKeyRepository } from './infrastructure/repositories/prisma
     { provide: JwtSigner, useClass: JoseJwtSigner },
     { provide: JwtVerifier, useClass: JoseJwtVerifier },
     SigningKeyProvisioner,
+    SigningKeyRotator,
     RealmTokenSigner,
     GetRealmJwksUseCase,
   ],
