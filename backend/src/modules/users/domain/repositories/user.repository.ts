@@ -1,3 +1,4 @@
+import type { LoginLockoutPolicy } from '../../../realms/domain/login-lockout-policy.js';
 import type { User } from '../entities/user.entity.js';
 
 export interface CreateUserData {
@@ -29,4 +30,10 @@ export abstract class UserRepository {
   abstract list(realmId: string, page: Page): Promise<User[]>;
   abstract create(data: CreateUserData): Promise<User>;
   abstract update(id: string, data: UpdateUserData): Promise<User>;
+  abstract recordLoginFailure(
+    id: string,
+    policy: LoginLockoutPolicy,
+    now: Date,
+  ): Promise<void>;
+  abstract clearLoginFailures(id: string): Promise<void>;
 }
