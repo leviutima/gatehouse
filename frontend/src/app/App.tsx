@@ -1,9 +1,9 @@
-import { Button } from '@leviutima/ds'
 import { RouterProvider } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { useSession } from '@/entities/session'
 import { createAppRouter } from './router/router.tsx'
 import type { AppRouter } from './router/router.tsx'
+import { SessionSplash } from './splash/SessionSplash.tsx'
 
 type AppState =
   | { kind: 'starting' }
@@ -32,14 +32,14 @@ export function App() {
 
   switch (state.kind) {
     case 'starting':
-      return <p className="mx-auto mt-[20vh] max-w-120 px-4 text-center text-sm text-muted-foreground">Signing in…</p>
+      return <SessionSplash state="starting" />
     case 'failed':
       return (
-        <main className="mx-auto mt-[20vh] max-w-120 px-4 text-center" role="alert">
-          <h1 className="mb-2 text-xl font-semibold">Could not sign in</h1>
-          <p className="mb-4 text-sm text-muted-foreground">{state.message}</p>
-          <Button onClick={() => void session.redirectToLogin()}>Try again</Button>
-        </main>
+        <SessionSplash
+          state="failed"
+          message={state.message}
+          onRetry={() => void session.redirectToLogin()}
+        />
       )
     case 'signed_in':
       return <RouterProvider router={state.router} />
