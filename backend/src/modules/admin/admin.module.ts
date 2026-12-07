@@ -4,11 +4,15 @@ import { MfaModule } from '../mfa/mfa.module.js';
 import { RealmsModule } from '../realms/realms.module.js';
 import { RolesModule } from '../roles/roles.module.js';
 import { SigningKeysModule } from '../signing-keys/signing-keys.module.js';
+import { SessionsModule } from '../sessions/sessions.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { RealmResourceFinder } from './application/services/realm-resource-finder.js';
 import { AssignUserRoleUseCase } from './application/use-cases/assign-user-role.use-case.js';
 import { CreateRealmUseCase } from './application/use-cases/create-realm.use-case.js';
 import { CreateRoleUseCase } from './application/use-cases/create-role.use-case.js';
+import { EndAllUserSessionsUseCase } from './application/use-cases/end-all-user-sessions.use-case.js';
+import { EndUserSessionUseCase } from './application/use-cases/end-user-session.use-case.js';
+import { ListUserSessionsUseCase } from './application/use-cases/list-user-sessions.use-case.js';
 import { DeleteRoleUseCase } from './application/use-cases/delete-role.use-case.js';
 import { ListRolesUseCase } from './application/use-cases/list-roles.use-case.js';
 import { ListUserRolesUseCase } from './application/use-cases/list-user-roles.use-case.js';
@@ -22,6 +26,7 @@ import { AdminRolesController } from './presentation/controllers/admin-roles.con
 import { AdminSigningKeysController } from './presentation/controllers/admin-signing-keys.controller.js';
 import { AdminUserClientRolesController } from './presentation/controllers/admin-user-client-roles.controller.js';
 import { AdminUserRolesController } from './presentation/controllers/admin-user-roles.controller.js';
+import { AdminUserSessionsController } from './presentation/controllers/admin-user-sessions.controller.js';
 import { AdminUsersController } from './presentation/controllers/admin-users.controller.js';
 import { AdminGuard } from './presentation/guards/admin.guard.js';
 
@@ -32,11 +37,13 @@ import { AdminGuard } from './presentation/guards/admin.guard.js';
     MfaModule,
     RolesModule,
     SigningKeysModule,
+    SessionsModule,
     ClientsModule,
   ],
   controllers: [
     AdminRealmsController,
     AdminUsersController,
+    AdminUserSessionsController,
     AdminRolesController,
     AdminSigningKeysController,
     AdminUserRolesController,
@@ -55,6 +62,9 @@ import { AdminGuard } from './presentation/guards/admin.guard.js';
     ListUserRolesUseCase,
     AssignUserRoleUseCase,
     UnassignUserRoleUseCase,
+    ListUserSessionsUseCase,
+    EndUserSessionUseCase,
+    EndAllUserSessionsUseCase,
     AdminGuard,
   ],
 })
