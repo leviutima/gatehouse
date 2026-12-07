@@ -2,34 +2,20 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Alert, Button, Field, Input, Switch } from '@leviutima/ds'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm, useWatch } from 'react-hook-form'
-import { z } from 'zod'
 import { realmQueryKey, realmsQueryKey, updateRealm } from '@/entities/realm'
 import type { Realm, RealmSettings } from '@/entities/realm'
 import { apiErrorCode, apiErrorMessage } from '@/shared/api'
-import { formatDuration } from '@/shared/lib/duration'
+import { formatDuration, minutesToSeconds } from '@/shared/lib/duration'
 import { FormFooter, SettingsSection } from '@/shared/ui'
-
-const wholeNumber = z.number({ error: 'Enter a whole number.' }).int('Enter a whole number.')
-
-const realmSettingsSchema = z.object({
-  displayName: z.string().trim().min(1, 'Enter a display name.'),
-  enabled: z.boolean(),
-  passwordMinLength: wholeNumber,
-  accessTokenLifespan: wholeNumber,
-  sessionIdleTimeout: wholeNumber,
-  sessionMaxLifespan: wholeNumber,
-})
-
-function settingsOf(realm: Realm): RealmSettings {
-  return {
-    displayName: realm.displayName,
-    enabled: realm.enabled,
-    passwordMinLength: realm.passwordMinLength,
-    accessTokenLifespan: realm.accessTokenLifespan,
-    sessionIdleTimeout: realm.sessionIdleTimeout,
-    sessionMaxLifespan: realm.sessionMaxLifespan,
-  }
-}
+import {
+  lockoutMinutesRange,
+  loginFailuresRange,
+  realmSettingsFormSchema,
+  realmSettingsFormValues,
+  serverFieldError,
+  toRealmSettings,
+} from '../model/realm-settings-form/realm-settings-form.ts'
+import type { RealmSettingsFormValues } from '../model/realm-settings-form/realm-settings-form.ts'
 
 const durations = [
   {
@@ -56,7 +42,7 @@ interface RealmSettingsFormProps {
 export function RealmSettingsForm({ realm }: RealmSettingsFormProps) {
   const queryClient = useQueryClient()
   const save = useMutation({
-    mutationFn: (settings: RealmSettings) => updateRealm(realm.name, settings),
+    mutationFn: (settings: Partial<RealmSettings>) => updateRealm(realm.name, settings),
     onSuccess: (saved) => {
       queryClient.setQueryData(realmQueryKey(realm.name), saved)
       return queryClient.invalidateQueries({ queryKey: realmsQueryKey, exact: true })
@@ -69,23 +55,34 @@ export function RealmSettingsForm({ realm }: RealmSettingsFormProps) {
     setError,
     control,
     formState: { errors, isSubmitting, isDirty, isSubmitSuccessful },
-  } = useForm<RealmSettings>({
-    resolver: zodResolver(realmSettingsSchema),
-    defaultValues: settingsOf(realm),
+  } = useForm<RealmSettingsFormValues>({
+    resolver: zodResolver(realmSettingsFormSchema),
+    defaultValues: realmSettingsFormValues(realm),
   })
 
   const lifespans = useWatch({
     control,
     name: ['accessTokenLifespan', 'sessionIdleTimeout', 'sessionMaxLifespan'],
   })
+  const [bruteForceProtected, lockoutMinutes] = useWatch({
+    control,
+    name: ['bruteForceProtected', 'lockoutMinutes'],
+  })
+  const lockoutOff = !bruteForceProtected
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      reset(settingsOf(await save.mutateAsync(values)))
+      reset(realmSettingsFormValues(await save.mutateAsync(toRealmSettings(values))))
     } catch (error) {
+      const code = apiErrorCode(error)
+      const fieldError = serverFieldError(code, apiErrorMessage(error))
+      if (fieldError) {
+        setError(fieldError.field, { message: fieldError.message }, { shouldFocus: true })
+        return
+      }
       setError('root', {
         message:
-          apiErrorCode(error) === 'realm_status_requires_global_admin'
+          code === 'realm_status_requires_global_admin'
             ? 'Only an admin of the master realm can enable or disable a realm.'
             : (apiErrorMessage(error) ?? 'The settings could not be saved.'),
       })
@@ -115,6 +112,56 @@ export function RealmSettingsForm({ realm }: RealmSettingsFormProps) {
         >
           <Input {...register('passwordMinLength', { valueAsNumber: true })} type="number" className="max-w-32" />
         </Field>
+      </SettingsSection>
+      <SettingsSection
+        title="Brute force protection"
+        description="Locks a user for a while after too many wrong passwords in a row. A locked user sees the usual wrong-password message, so the lock never reveals which accounts exist. Unlock them from their user page."
+      >
+        <div className="flex max-w-xl flex-col gap-4">
+          <div>
+            <Switch {...register('bruteForceProtected')} label="Enabled" />
+            <p className="mt-1 text-xs text-muted-foreground">
+              Turning it off lets anyone keep guessing passwords, and users locked right now can sign in again at once.
+            </p>
+          </div>
+          <Field
+            label="Max login failures"
+            hint={`Wrong passwords in a row before the lock. From ${loginFailuresRange.min} to ${loginFailuresRange.max}.`}
+            error={errors.maxLoginFailures?.message}
+            disabled={lockoutOff}
+          >
+            <Input
+              {...register('maxLoginFailures', { valueAsNumber: true })}
+              type="number"
+              min={loginFailuresRange.min}
+              max={loginFailuresRange.max}
+              disabled={lockoutOff}
+              className="max-w-32"
+            />
+          </Field>
+          <Field
+            label="Lockout duration"
+            hint={[
+              `In minutes, from ${lockoutMinutesRange.min} to ${lockoutMinutesRange.max} (24 h).`,
+              lockoutMinutes >= lockoutMinutesRange.min
+                ? formatDuration(minutesToSeconds(lockoutMinutes))
+                : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            error={errors.lockoutMinutes?.message}
+            disabled={lockoutOff}
+          >
+            <Input
+              {...register('lockoutMinutes', { valueAsNumber: true })}
+              type="number"
+              min={lockoutMinutesRange.min}
+              max={lockoutMinutesRange.max}
+              disabled={lockoutOff}
+              className="max-w-32"
+            />
+          </Field>
+        </div>
       </SettingsSection>
       <SettingsSection title="Tokens and sessions" description="Durations in seconds. Shorter is safer; longer asks users to sign in less often.">
         <div className="flex max-w-xl flex-col gap-4">
