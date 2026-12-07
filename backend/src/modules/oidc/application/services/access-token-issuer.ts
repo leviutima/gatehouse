@@ -55,7 +55,7 @@ export class AccessTokenIssuer {
     const expiresIn = realm.accessTokenLifespan;
     const tokenId = this.secretGenerator.generate();
 
-    const token = await this.tokenSigner.sign(realm.id, ACCESS_TOKEN_TYPE, {
+    const token = await this.tokenSigner.sign(realm, ACCESS_TOKEN_TYPE, {
       iss: issuer,
       sub: subject,
       aud: issuer,

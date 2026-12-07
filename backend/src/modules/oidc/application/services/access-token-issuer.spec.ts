@@ -3,10 +3,7 @@ import { FakeKeyEncryptor } from '../../../../shared/testing/fake-key-encryptor.
 import { SequentialSecretGenerator } from '../../../../shared/testing/sequential-secret-generator.js';
 import { FixedClock, TEST_NOW } from '../../../../shared/testing/test-clock.js';
 import { aRealm } from '../../../realms/testing/realm.fixture.js';
-import { RealmTokenSigner } from '../../../signing-keys/application/services/realm-token-signer.js';
-import { SigningKeyProvisioner } from '../../../signing-keys/application/services/signing-key-provisioner.js';
-import { JoseEs256KeyPairGenerator } from '../../../signing-keys/infrastructure/crypto/jose-es256-key-pair-generator.js';
-import { JoseJwtSigner } from '../../../signing-keys/infrastructure/crypto/jose-jwt-signer.js';
+import { realTokenSigner } from '../../../signing-keys/testing/real-token-signer.js';
 import { InMemorySigningKeyRepository } from '../../../signing-keys/testing/in-memory-signing-key.repository.js';
 import { RealmIssuer } from '../realm-issuer.js';
 import { AccessTokenIssuer } from './access-token-issuer.js';
@@ -35,15 +32,7 @@ describe('AccessTokenIssuer', () => {
     const encryptor = new FakeKeyEncryptor();
     issuer = new AccessTokenIssuer(
       new FakeRealmIssuer(),
-      new RealmTokenSigner(
-        new SigningKeyProvisioner(
-          keys,
-          new JoseEs256KeyPairGenerator(),
-          encryptor,
-        ),
-        encryptor,
-        new JoseJwtSigner(),
-      ),
+      realTokenSigner(keys, encryptor),
       new SequentialSecretGenerator('token-id'),
       new FixedClock(),
     );

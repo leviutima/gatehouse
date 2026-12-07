@@ -54,6 +54,6 @@ export class IdTokenIssuer {
         ? { email: user.email, email_verified: user.emailVerified }
         : {}),
     };
-    return this.tokenSigner.sign(realm.id, ID_TOKEN_TYPE, claims);
+    return this.tokenSigner.sign(realm, ID_TOKEN_TYPE, claims);
   }
 }

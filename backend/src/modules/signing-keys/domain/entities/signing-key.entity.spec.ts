@@ -49,10 +49,10 @@ describe('SigningKey', () => {
       false,
     );
     expect(
-      signingKey({ ...key, status: SigningKeyStatus.PASSIVE }).isDueForRotation(
-        8,
-        new Date('2027-01-01T00:00:00Z'),
-      ),
+      signingKey({
+        createdAt: key.createdAt,
+        status: SigningKeyStatus.PASSIVE,
+      }).isDueForRotation(8, new Date('2027-01-01T00:00:00Z')),
     ).toBe(false);
   });
 
