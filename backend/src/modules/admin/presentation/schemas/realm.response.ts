@@ -16,6 +16,7 @@ export const realmResponseSchema = z.object({
   maxLoginFailures: z.number().int(),
   lockoutDuration: z.number().int(),
   otpRequired: z.boolean(),
+  keyRotationDays: z.number().int().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -37,6 +38,7 @@ export function toRealmResponse(realm: Realm): RealmResponse {
     maxLoginFailures: realm.maxLoginFailures,
     lockoutDuration: realm.lockoutDuration,
     otpRequired: realm.otpRequired,
+    keyRotationDays: realm.keyRotationDays,
     createdAt: realm.createdAt.toISOString(),
     updatedAt: realm.updatedAt.toISOString(),
   };

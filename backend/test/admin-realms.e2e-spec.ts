@@ -116,6 +116,7 @@ describe('Admin realms API (e2e)', () => {
         maxLoginFailures: 5,
         lockoutDuration: 900,
         otpRequired: false,
+        keyRotationDays: 90,
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
       });
@@ -350,6 +351,16 @@ describe('Admin realms API (e2e)', () => {
             lockoutDuration: 600,
           }),
         );
+    });
+
+    it('changes or turns off the automatic key rotation', async () => {
+      await patch(shop, tokens.shopAdmin, { keyRotationDays: 30 })
+        .expect(200)
+        .expect(({ body }) => expect(body.keyRotationDays).toBe(30));
+      await patch(shop, tokens.shopAdmin, { keyRotationDays: null })
+        .expect(200)
+        .expect(({ body }) => expect(body.keyRotationDays).toBeNull());
+      await patch(shop, tokens.shopAdmin, { keyRotationDays: 0 }).expect(422);
     });
 
     it('requires MFA in a realm', () => {

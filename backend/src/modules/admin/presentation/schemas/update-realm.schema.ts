@@ -11,6 +11,14 @@ export const updateRealmSchema = z
     bruteForceProtected: z.boolean(),
     maxLoginFailures: z.number().int(),
     lockoutDuration: z.number().int().meta({ description: 'Seconds' }),
+    keyRotationDays: z
+      .number()
+      .int()
+      .nullable()
+      .meta({
+        description:
+          'Days between automatic signing key rotations. null turns automatic rotation off.',
+      }),
     otpRequired: z.boolean().meta({
       description:
         'Users must sign in with a code from an authenticator app. Users without one set it up at their next sign-in.',
