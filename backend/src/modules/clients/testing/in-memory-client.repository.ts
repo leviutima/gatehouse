@@ -9,7 +9,7 @@ import {
 } from '../domain/repositories/client.repository.js';
 
 export class InMemoryClientRepository extends ClientRepository {
-  readonly clients: Client[];
+  clients: Client[];
 
   constructor(clients: Client[] = []) {
     super();
@@ -30,6 +30,11 @@ export class InMemoryClientRepository extends ClientRepository {
         .filter((client) => client.realmId === realmId)
         .sort((a, b) => a.clientId.localeCompare(b.clientId)),
     );
+  }
+
+  delete(id: string): Promise<void> {
+    this.clients = this.clients.filter((client) => client.id !== id);
+    return Promise.resolve();
   }
 
   update(id: string, data: UpdateClientData): Promise<Client> {
