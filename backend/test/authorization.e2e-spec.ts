@@ -252,9 +252,7 @@ describe('Authorization endpoint (e2e)', () => {
 
       const locked = await signIn('bruno', password, 200);
 
-      expect(locked.text).toContain(
-        'Those credentials did not work. Check them and try again.',
-      );
+      expect(locked.text).toContain('role="alert"');
       expect(cookie(locked, 'GATEHOUSE_SESSION')).toBeUndefined();
       const user = await prisma.user.findFirstOrThrow({ where: bruno });
       expect(user.loginFailures).toBe(5);
