@@ -40,6 +40,14 @@ export const userResponseSchema = z.object({
   email: z.string(),
   emailVerified: z.boolean(),
   enabled: z.boolean(),
+  loginFailures: z.number().int().meta({
+    description:
+      'Consecutive wrong passwords counted by the brute force protection',
+  }),
+  lockedUntil: z.iso.datetime().nullable().meta({
+    description:
+      'When the lockout ends. The user is locked only while this is in the future.',
+  }),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -53,6 +61,8 @@ export function toUserResponse(user: User): UserResponse {
     email: user.email,
     emailVerified: user.emailVerified,
     enabled: user.enabled,
+    loginFailures: user.loginFailures,
+    lockedUntil: user.lockedUntil?.toISOString() ?? null,
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),
   };

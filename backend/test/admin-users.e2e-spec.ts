@@ -93,6 +93,8 @@ describe('Admin users API (e2e)', () => {
       email: 'bob@shop.example',
       emailVerified: false,
       enabled: true,
+      loginFailures: 0,
+      lockedUntil: null,
       createdAt: expect.any(String),
       updatedAt: expect.any(String),
     });
@@ -234,5 +236,48 @@ describe('Admin users API (e2e)', () => {
     await expect(
       app.get(PasswordHasher).verify(bob.passwordHash, 'a-brand-new-password'),
     ).resolves.toBe(true);
+  });
+
+  it('shows the lockout of a user and unlocks them', async () => {
+    const lockedUntil = new Date(Date.now() + 15 * 60 * 1000);
+    await prisma.user.update({
+      where: { id: bobId },
+      data: {
+        loginFailures: 5,
+        lastLoginFailureAt: new Date(),
+        lockedUntil,
+      },
+    });
+
+    await http()
+      .get(`${usersPath}/${bobId}`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(200)
+      .expect(({ body }) =>
+        expect(body).toMatchObject({
+          loginFailures: 5,
+          lockedUntil: lockedUntil.toISOString(),
+        }),
+      );
+
+    await http()
+      .delete(`${usersPath}/${bobId}/lockout`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(204);
+
+    await expect(
+      prisma.user.findUniqueOrThrow({ where: { id: bobId } }),
+    ).resolves.toMatchObject({
+      loginFailures: 0,
+      lastLoginFailureAt: null,
+      lockedUntil: null,
+    });
+  });
+
+  it('does not unlock a user of another realm through this realm', () => {
+    return http()
+      .delete(`${usersPath}/${otherAdminId}/lockout`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(404);
   });
 });

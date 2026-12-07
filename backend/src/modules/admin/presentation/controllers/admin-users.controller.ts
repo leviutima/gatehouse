@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -31,6 +32,7 @@ import { CreateUserUseCase } from '../../../users/application/use-cases/create-u
 import { GetUserUseCase } from '../../../users/application/use-cases/get-user.use-case.js';
 import { ListUsersUseCase } from '../../../users/application/use-cases/list-users.use-case.js';
 import { ResetUserPasswordUseCase } from '../../../users/application/use-cases/reset-user-password.use-case.js';
+import { UnlockUserUseCase } from '../../../users/application/use-cases/unlock-user.use-case.js';
 import { UpdateUserUseCase } from '../../application/use-cases/update-user.use-case.js';
 import { RealmAdmin } from '../decorators/admin-access.decorator.js';
 import type {
@@ -64,6 +66,7 @@ export class AdminUsersController {
     private readonly getUser: GetUserUseCase,
     private readonly updateUser: UpdateUserUseCase,
     private readonly resetUserPassword: ResetUserPasswordUseCase,
+    private readonly unlockUser: UnlockUserUseCase,
   ) {}
 
   @Get()
@@ -147,5 +150,19 @@ export class AdminUsersController {
       userId,
       password: body.password,
     });
+  }
+
+  @Delete(':userId/lockout')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Unlock a user locked out by the brute force protection',
+    description: 'Also forgets the wrong passwords counted so far.',
+  })
+  @ApiNoContentResponse()
+  async unlock(
+    @Param('realm') realm: string,
+    @Param('userId', new ZodValidationPipe(userIdSchema)) userId: string,
+  ): Promise<void> {
+    await this.unlockUser.execute({ realmName: realm, userId });
   }
 }
