@@ -6,12 +6,12 @@ export function CreateRealmCard() {
   return (
     <Link
       to="/realms/new"
-      className={`${cardClass} items-center justify-center gap-2 border-dashed text-center text-muted-foreground hover:border-muted-foreground/60 hover:text-foreground`}
+      className={`${cardClass} items-center justify-center gap-2 border-dashed border-border text-center text-muted-foreground hover:surface-raised hover:border-muted-foreground/60 hover:text-foreground`}
     >
-      <span className="grid size-11 place-items-center rounded-md border border-dashed border-current">
+      <span className="grid size-10 place-items-center rounded-lg border border-dashed border-current transition-colors duration-200 group-hover:monogram-tile group-hover:border-solid group-hover:border-border motion-reduce:transition-none">
         <Plus className="size-5" strokeWidth={1.75} />
       </span>
-      <span className="text-sm font-medium">Create realm</span>
+      <span className="mt-1 text-sm font-medium">Create realm</span>
       <span className="text-xs">Its own users, clients and keys</span>
     </Link>
   )
