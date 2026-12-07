@@ -58,15 +58,18 @@ model Realm {
 }
 
 model User {
-  id            String   @id @default(uuid(7)) @db.Uuid
-  realmId       String   @map("realm_id") @db.Uuid
-  username      String   @db.Citext
-  email         String   @db.Citext
-  emailVerified Boolean  @default(false) @map("email_verified")
-  passwordHash  String   @map("password_hash")
-  enabled       Boolean  @default(true)
-  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  realmId            String    @map("realm_id") @db.Uuid
+  username           String    @db.Citext
+  email              String    @db.Citext
+  emailVerified      Boolean   @default(false) @map("email_verified")
+  passwordHash       String    @map("password_hash")
+  enabled            Boolean   @default(true)
+  loginFailures      Int       @default(0) @map("login_failures")
+  lastLoginFailureAt DateTime? @map("last_login_failure_at") @db.Timestamptz
+  lockedUntil        DateTime? @map("locked_until") @db.Timestamptz
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
   realm              Realm               @relation(fields: [realmId], references: [id], onDelete: Cascade)
   roles              UserRole[]
