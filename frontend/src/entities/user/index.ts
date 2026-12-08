@@ -7,7 +7,7 @@ export {
   resetUserOtp,
   updateUser,
 } from './api/user-api/user-api.ts'
-export type { NewUser, UserPage, UserStatus } from './api/user-api/user-api.ts'
+export type { NewUser, UserList, UserPage, UserStatus } from './api/user-api/user-api.ts'
 export {
   userQueryKey,
   usersQueryKey,
