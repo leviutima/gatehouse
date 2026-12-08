@@ -5,6 +5,7 @@ import { fakeAdapter } from '@/shared/api/testing/fake-adapter.ts'
 import type { FakeResponse } from '@/shared/api/testing/fake-adapter.ts'
 import {
   createClient,
+  deleteClient,
   getClient,
   listClients,
   revokeClientTokens,
@@ -108,5 +109,15 @@ describe('one client', () => {
     expect(requests).toEqual([
       'POST /admin/realms/shop/clients/a%3Ab/revoke-tokens',
     ])
+  })
+})
+
+describe('deleteClient', () => {
+  it('deletes the client by its client ID', async () => {
+    const requests = answer({ status: 204 })
+
+    await deleteClient('shop', 'web')
+
+    expect(requests).toEqual(['DELETE /admin/realms/shop/clients/web'])
   })
 })
