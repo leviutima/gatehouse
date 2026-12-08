@@ -1,11 +1,12 @@
 import { z } from 'zod'
 import { loginIdentifiers } from '@/entities/realm'
 import type { NewRealm } from '@/entities/realm'
+import { validationKey } from '@/shared/config'
 
 export const createRealmSchema = z
   .object({
-    name: z.string().trim().min(1, 'Enter a name.'),
-    displayName: z.string().trim().min(1, 'Enter a display name.'),
+    name: z.string().trim().min(1, validationKey('enterName')),
+    displayName: z.string().trim().min(1, validationKey('enterDisplayName')),
     loginIdentifier: z.enum(loginIdentifiers),
     withAdmin: z.boolean(),
     adminUsername: z.string().trim(),
@@ -20,21 +21,21 @@ export const createRealmSchema = z
       context.addIssue({
         code: 'custom',
         path: ['adminUsername'],
-        message: 'Enter a username.',
+        message: validationKey('enterUsername'),
       })
     }
     if (!z.email().safeParse(values.adminEmail).success) {
       context.addIssue({
         code: 'custom',
         path: ['adminEmail'],
-        message: 'Enter a valid email.',
+        message: validationKey('enterValidEmail'),
       })
     }
     if (!values.adminPassword) {
       context.addIssue({
         code: 'custom',
         path: ['adminPassword'],
-        message: 'Enter a password.',
+        message: validationKey('enterPassword'),
       })
     }
   })

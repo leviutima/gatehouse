@@ -8,6 +8,7 @@ import {
   getUser,
   listUsers,
   setUserPassword,
+  unlockUser,
   updateUser,
 } from './user-api.ts'
 
@@ -17,6 +18,8 @@ const ana = {
   email: 'ana@shop.example',
   emailVerified: false,
   enabled: true,
+  loginFailures: 0,
+  lockedUntil: null,
 }
 
 let lastBody: unknown
@@ -45,6 +48,23 @@ describe('listUsers', () => {
       [ana],
     )
     expect(requests).toEqual(['GET /admin/realms/shop/users?offset=50&limit=50'])
+  })
+
+  it('reads when a locked user is locked until', async () => {
+    const locked = { ...ana, loginFailures: 5, lockedUntil: '2026-12-07T14:32:00.000Z' }
+    answer({ status: 200, data: [locked] })
+
+    await expect(listUsers('shop', { offset: 0, limit: 50 })).resolves.toEqual([
+      locked,
+    ])
+  })
+
+  it('rejects a user without a failure count', async () => {
+    answer({ status: 200, data: [{ ...ana, loginFailures: undefined }] })
+
+    await expect(listUsers('shop', { offset: 0, limit: 50 })).rejects.toBeInstanceOf(
+      ZodError,
+    )
   })
 
   it('rejects a user without an email', async () => {
@@ -85,5 +105,13 @@ describe('one user', () => {
     expect(JSON.parse(lastBody as string)).toEqual({
       password: 'another-long-password',
     })
+  })
+
+  it('unlocks a locked out user', async () => {
+    const requests = answer({ status: 204 })
+
+    await unlockUser('shop', 'u1')
+
+    expect(requests).toEqual(['DELETE /admin/realms/shop/users/u1/lockout'])
   })
 })

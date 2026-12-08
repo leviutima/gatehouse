@@ -1,16 +1,14 @@
 import { z } from 'zod'
+import { validationKey } from '@/shared/config'
 
 const ROLE_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/
 
 export const createRoleSchema = z.object({
   name: z
     .string()
-    .min(1, 'Enter a name.')
-    .regex(
-      ROLE_NAME_PATTERN,
-      'Use up to 64 letters, digits, dots, underscores, colons or hyphens, starting with a letter or digit.',
-    ),
-  description: z.string().max(255, 'Keep it under 256 characters.'),
+    .min(1, validationKey('enterName'))
+    .regex(ROLE_NAME_PATTERN, validationKey('roleNamePattern')),
+  description: z.string().max(255, validationKey('descriptionTooLong')),
 })
 
 export type CreateRoleValues = z.infer<typeof createRoleSchema>

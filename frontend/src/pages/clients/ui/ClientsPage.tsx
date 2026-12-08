@@ -1,5 +1,6 @@
 import { buttonVariants } from '@leviutima/ds'
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { PageHeader } from '@/shared/ui'
 import { ClientsTable } from '@/widgets/clients-table'
 
@@ -8,18 +9,19 @@ interface ClientsPageProps {
 }
 
 export function ClientsPage({ realm }: ClientsPageProps) {
+  const { t } = useTranslation()
   return (
     <>
       <PageHeader
-        title="Clients"
-        description="Applications that sign users in or call APIs through this realm."
+        title={t('clients.list.title')}
+        description={t('clients.list.description')}
         actions={
           <Link
             to="/realms/$realm/clients/new"
             params={{ realm }}
             className={buttonVariants({ size: 'sm' })}
           >
-            New client
+            {t('clients.list.create')}
           </Link>
         }
       />

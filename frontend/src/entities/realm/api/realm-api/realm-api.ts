@@ -12,6 +12,9 @@ export interface RealmSettings {
   accessTokenLifespan: number
   sessionIdleTimeout: number
   sessionMaxLifespan: number
+  bruteForceProtected: boolean
+  maxLoginFailures: number
+  lockoutDuration: number
 }
 
 export interface NewRealm {

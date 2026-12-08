@@ -1,5 +1,6 @@
 import { Button } from '@leviutima/ds'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 export interface ActionStatus {
   isPending: boolean
@@ -22,6 +23,7 @@ export function ConfirmAction({
   status,
   onConfirm,
 }: ConfirmActionProps) {
+  const { t } = useTranslation()
   const [confirming, setConfirming] = useState(false)
 
   if (!confirming) {
@@ -42,7 +44,7 @@ export function ConfirmAction({
         loading={status.isPending}
         onClick={onConfirm}
       >
-        Confirm
+        {t('common.confirm')}
       </Button>
       <Button
         variant="ghost"
@@ -53,7 +55,7 @@ export function ConfirmAction({
           setConfirming(false)
         }}
       >
-        Cancel
+        {t('common.cancel')}
       </Button>
     </div>
   )

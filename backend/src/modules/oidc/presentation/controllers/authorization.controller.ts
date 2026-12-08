@@ -6,7 +6,9 @@ import { Public } from '../../../../shared/presentation/decorators/public.decora
 import type { Realm } from '../../../realms/domain/entities/realm.entity.js';
 import { AuthorizeUseCase } from '../../application/use-cases/authorize.use-case.js';
 import { SignInUseCase } from '../../application/use-cases/sign-in.use-case.js';
+import type { RejectionReason } from '../../application/rejection-reason.js';
 import { LoginCookies } from '../http/login-cookies.js';
+import { pageLocale } from '../http/page-locale.js';
 import { sendPage } from '../http/pages.js';
 import { LoginTheme } from '../login/login-theme.js';
 
@@ -41,7 +43,7 @@ export class AuthorizationController {
 
     switch (outcome.kind) {
       case 'rejected':
-        return this.sendError(response, outcome.reason);
+        return this.sendError(request, response, outcome.reason);
       case 'redirect':
         return response.redirect(302, outcome.location);
       case 'login_required':
@@ -76,7 +78,7 @@ export class AuthorizationController {
 
     switch (outcome.kind) {
       case 'rejected':
-        return this.sendError(response, outcome.reason);
+        return this.sendError(request, response, outcome.reason);
       case 'redirect':
         return response.redirect(303, outcome.location);
       case 'failed':
@@ -108,6 +110,7 @@ export class AuthorizationController {
       response,
       200,
       this.theme.loginPage({
+        locale: pageLocale(request),
         realmDisplayName: realm.displayName,
         loginIdentifier: realm.loginIdentifier,
         formAction: request.originalUrl,
@@ -118,7 +121,15 @@ export class AuthorizationController {
     );
   }
 
-  private sendError(response: Response, message: string): void {
-    sendPage(response, 400, this.theme.errorPage({ message }));
+  private sendError(
+    request: Request,
+    response: Response,
+    reason: RejectionReason,
+  ): void {
+    sendPage(
+      response,
+      400,
+      this.theme.errorPage({ locale: pageLocale(request), reason }),
+    );
   }
 }

@@ -5,6 +5,8 @@ import {
   useRouteContext,
   useSearch,
 } from '@tanstack/react-router'
+import { buttonVariants } from '@leviutima/ds'
+import { useTranslation } from 'react-i18next'
 import { ClientPage } from '@/pages/client'
 import { ClientsPage } from '@/pages/clients'
 import { NewClientPage } from '@/pages/new-client'
@@ -13,6 +15,7 @@ import { RealmRolesPage } from '@/pages/realm-roles'
 import { RealmSettingsPage } from '@/pages/realm-settings'
 import { UserPage } from '@/pages/user'
 import { UsersPage } from '@/pages/users'
+import { PageHeader } from '@/shared/ui'
 import { AppShell } from '@/widgets/app-shell'
 import { RealmGuard } from '@/widgets/realm-guard'
 
@@ -26,16 +29,17 @@ export function AppLayoutRoute() {
 }
 
 export function NotFound() {
+  const { t } = useTranslation()
   return (
-    <div>
-      <h1 className="mb-2 text-xl font-semibold">Page not found</h1>
-      <Link
-        to="/realms"
-        className="text-sm text-muted-foreground hover:text-foreground"
-      >
-        ← Realms
-      </Link>
-    </div>
+    <PageHeader
+      title={t('shell.notFound.title')}
+      description={t('shell.notFound.body')}
+      actions={
+        <Link to="/realms" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+          {t('shell.notFound.back')}
+        </Link>
+      }
+    />
   )
 }
 

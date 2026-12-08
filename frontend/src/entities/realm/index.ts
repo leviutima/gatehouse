@@ -11,3 +11,8 @@ export type {
   LoginIdentifier,
   Realm,
 } from './model/realm-schema/realm.schema.ts'
+export {
+  ADMIN_REALM,
+  isAdminRealm,
+  realmMonogram,
+} from './model/realm-identity/realm-identity.ts'

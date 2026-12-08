@@ -117,7 +117,7 @@ describe('Authorization endpoint (e2e)', () => {
       .expect('Content-Type', /text\/html/);
 
     expect(response.headers.location).toBeUndefined();
-    expect(response.text).toContain('is not registered');
+    expect(response.text).toContain('não está registrado');
   });
 
   it('returns protocol errors to the client with the state and the issuer', async () => {
@@ -155,6 +155,23 @@ describe('Authorization endpoint (e2e)', () => {
     expect(csrfToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
   });
 
+  it('speaks the language the client asked for, then the browser one', async () => {
+    await http()
+      .get(`${authPath}?${query({ ui_locales: 'en' })}`)
+      .set('Accept-Language', 'pt-BR')
+      .expect(200)
+      .expect(({ text }) => expect(text).toContain('<html lang="en">'));
+    await http()
+      .get(`${authPath}?${query()}`)
+      .set('Accept-Language', 'en-US,en;q=0.9')
+      .expect(200)
+      .expect(({ text }) => expect(text).toContain('Sign in to Auth Shop'));
+    await http()
+      .get(`${authPath}?${query()}`)
+      .expect(200)
+      .expect(({ text }) => expect(text).toContain('Entrar em Auth Shop'));
+  });
+
   it('sends a form without a valid CSRF token back to a fresh login page', async () => {
     const response = await http()
       .post(`${authPath}?${query()}`)
@@ -169,7 +186,7 @@ describe('Authorization endpoint (e2e)', () => {
   it('shows the login page again after a wrong password, keeping the identifier', async () => {
     const response = await signIn('ana', 'wrong-password', 200);
 
-    expect(response.text).toContain('Those credentials did not work');
+    expect(response.text).toContain('Não foi possível entrar com esses dados');
     expect(response.text).toContain('value="ana"');
     expect(cookie(response, 'GATEHOUSE_SESSION')).toBeUndefined();
   });
