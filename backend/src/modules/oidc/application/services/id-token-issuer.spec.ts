@@ -51,6 +51,8 @@ describe('IdTokenIssuer', () => {
     emailVerified: true,
     passwordHash: 'hash',
     enabled: true,
+    loginFailures: 0,
+    lockedUntil: null,
     createdAt: TEST_NOW,
     updatedAt: TEST_NOW,
   });

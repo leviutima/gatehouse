@@ -87,7 +87,12 @@ describe('Authorization flow', () => {
     authorize = new AuthorizeUseCase(validator, sessionManager, completer);
     signIn = new SignInUseCase(
       validator,
-      new PasswordAuthenticator(users, new FakePasswordHasher(), secrets),
+      new PasswordAuthenticator(
+        users,
+        new FakePasswordHasher(),
+        secrets,
+        clock,
+      ),
       sessionManager,
       completer,
     );

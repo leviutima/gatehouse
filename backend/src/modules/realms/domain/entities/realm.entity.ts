@@ -1,4 +1,5 @@
 import { LoginIdentifier } from '../login-identifier.js';
+import { LoginLockoutPolicy } from '../login-lockout-policy.js';
 import { PasswordPolicy } from '../password-policy.js';
 
 export const MASTER_REALM_NAME = 'master';
@@ -13,6 +14,9 @@ export interface RealmProps {
   accessTokenLifespan: number;
   sessionIdleTimeout: number;
   sessionMaxLifespan: number;
+  bruteForceProtected: boolean;
+  maxLoginFailures: number;
+  lockoutDuration: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -27,6 +31,9 @@ export class Realm {
   readonly accessTokenLifespan: number;
   readonly sessionIdleTimeout: number;
   readonly sessionMaxLifespan: number;
+  readonly bruteForceProtected: boolean;
+  readonly maxLoginFailures: number;
+  readonly lockoutDuration: number;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 
@@ -40,6 +47,9 @@ export class Realm {
     this.accessTokenLifespan = props.accessTokenLifespan;
     this.sessionIdleTimeout = props.sessionIdleTimeout;
     this.sessionMaxLifespan = props.sessionMaxLifespan;
+    this.bruteForceProtected = props.bruteForceProtected;
+    this.maxLoginFailures = props.maxLoginFailures;
+    this.lockoutDuration = props.lockoutDuration;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
   }
@@ -54,5 +64,11 @@ export class Realm {
 
   get passwordPolicy(): PasswordPolicy {
     return new PasswordPolicy(this.passwordMinLength);
+  }
+
+  get loginLockout(): LoginLockoutPolicy | null {
+    return this.bruteForceProtected
+      ? new LoginLockoutPolicy(this.maxLoginFailures, this.lockoutDuration)
+      : null;
   }
 }

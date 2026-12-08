@@ -13,6 +13,9 @@ export const RealmMapper = {
       accessTokenLifespan: row.accessTokenLifespan,
       sessionIdleTimeout: row.sessionIdleTimeout,
       sessionMaxLifespan: row.sessionMaxLifespan,
+      bruteForceProtected: row.bruteForceProtected,
+      maxLoginFailures: row.maxLoginFailures,
+      lockoutDuration: row.lockoutDuration,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     });

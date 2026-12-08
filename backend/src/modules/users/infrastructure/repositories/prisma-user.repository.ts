@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { isUniqueViolation } from '../../../../shared/infrastructure/prisma/prisma-errors.js';
 import { PrismaService } from '../../../../shared/infrastructure/prisma/prisma.service.js';
+import type { LoginLockoutPolicy } from '../../../realms/domain/login-lockout-policy.js';
 import type { User } from '../../domain/entities/user.entity.js';
 import { UserAlreadyExistsError } from '../../domain/errors/user-already-exists.error.js';
 import {
@@ -66,5 +67,42 @@ export class PrismaUserRepository extends UserRepository {
   async update(id: string, data: UpdateUserData): Promise<User> {
     const row = await this.prisma.db.user.update({ where: { id }, data });
     return UserMapper.toDomain(row);
+  }
+
+  async recordLoginFailure(
+    id: string,
+    { maxFailures, lockoutDuration }: LoginLockoutPolicy,
+    now: Date,
+  ): Promise<void> {
+    const windowStart = new Date(now.getTime() - lockoutDuration * 1000);
+    const lockedUntil = new Date(now.getTime() + lockoutDuration * 1000);
+    await this.prisma.db.$executeRaw`
+      WITH next AS (
+        SELECT CASE
+          WHEN last_login_failure_at IS NULL
+            OR last_login_failure_at <= ${windowStart}
+            OR locked_until <= ${now}
+          THEN 1
+          ELSE login_failures + 1
+        END AS failures
+        FROM users WHERE id = ${id}::uuid
+      )
+      UPDATE users SET
+        login_failures = next.failures,
+        last_login_failure_at = ${now},
+        locked_until = CASE
+          WHEN next.failures >= ${maxFailures} THEN ${lockedUntil}::timestamptz
+          ELSE NULL
+        END
+      FROM next
+      WHERE users.id = ${id}::uuid
+    `;
+  }
+
+  async clearLoginFailures(id: string): Promise<void> {
+    await this.prisma.db.user.update({
+      where: { id },
+      data: { loginFailures: 0, lastLoginFailureAt: null, lockedUntil: null },
+    });
   }
 }

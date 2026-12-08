@@ -95,6 +95,12 @@ describe('Authorization endpoint (e2e)', () => {
       email: 'ana@shop.example',
       password,
     });
+    await app.get(CreateUserUseCase).execute({
+      realmName,
+      username: 'bruno',
+      email: 'bruno@shop.example',
+      password,
+    });
   });
 
   afterAll(async () => {
@@ -234,6 +240,41 @@ describe('Authorization endpoint (e2e)', () => {
         data: { enabled: true },
       });
     }
+  });
+
+  describe('brute force protection', () => {
+    const bruno = { username: 'bruno', realm: { name: realmName } };
+
+    it('locks the user after five wrong passwords and answers like a wrong password', async () => {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        await signIn('bruno', 'wrong-password', 200);
+      }
+
+      const locked = await signIn('bruno', password, 200);
+
+      expect(locked.text).toContain('role="alert"');
+      expect(cookie(locked, 'GATEHOUSE_SESSION')).toBeUndefined();
+      const user = await prisma.user.findFirstOrThrow({ where: bruno });
+      expect(user.loginFailures).toBe(5);
+      expect(user.lockedUntil!.getTime()).toBeGreaterThan(Date.now());
+    });
+
+    it('lets the user in once the lockout is over and resets the count', async () => {
+      await prisma.user.updateMany({
+        where: bruno,
+        data: { lockedUntil: new Date(Date.now() - 1000) },
+      });
+
+      await signIn('bruno', password, 303);
+
+      await expect(
+        prisma.user.findFirstOrThrow({ where: bruno }),
+      ).resolves.toMatchObject({
+        loginFailures: 0,
+        lastLoginFailureAt: null,
+        lockedUntil: null,
+      });
+    });
   });
 
   it('ignores a malformed cookie header', () => {

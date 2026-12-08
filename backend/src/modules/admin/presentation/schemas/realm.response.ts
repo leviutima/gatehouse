@@ -12,6 +12,9 @@ export const realmResponseSchema = z.object({
   accessTokenLifespan: z.number().int(),
   sessionIdleTimeout: z.number().int(),
   sessionMaxLifespan: z.number().int(),
+  bruteForceProtected: z.boolean(),
+  maxLoginFailures: z.number().int(),
+  lockoutDuration: z.number().int(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -29,6 +32,9 @@ export function toRealmResponse(realm: Realm): RealmResponse {
     accessTokenLifespan: realm.accessTokenLifespan,
     sessionIdleTimeout: realm.sessionIdleTimeout,
     sessionMaxLifespan: realm.sessionMaxLifespan,
+    bruteForceProtected: realm.bruteForceProtected,
+    maxLoginFailures: realm.maxLoginFailures,
+    lockoutDuration: realm.lockoutDuration,
     createdAt: realm.createdAt.toISOString(),
     updatedAt: realm.updatedAt.toISOString(),
   };
