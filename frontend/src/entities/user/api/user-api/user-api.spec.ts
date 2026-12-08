@@ -4,7 +4,9 @@ import { adminHttp } from '@/shared/api'
 import { fakeAdapter } from '@/shared/api/testing/fake-adapter.ts'
 import type { FakeResponse } from '@/shared/api/testing/fake-adapter.ts'
 import {
+  anonymizeUser,
   createUser,
+  deleteUser,
   getUser,
   listUsers,
   setUserPassword,
@@ -22,6 +24,7 @@ const ana = {
   loginFailures: 0,
   lockedUntil: null,
   otpConfigured: false,
+  anonymizedAt: null,
 }
 
 let lastBody: unknown
@@ -123,5 +126,29 @@ describe('one user', () => {
     await resetUserOtp('shop', 'u1')
 
     expect(requests).toEqual(['DELETE /admin/realms/shop/users/u1/otp'])
+  })
+})
+
+describe('removing a user', () => {
+  it('anonymizes the user and reads back what is left', async () => {
+    const anonymized = {
+      ...ana,
+      username: 'anonymized-u1',
+      email: 'u1@anonymized.invalid',
+      enabled: false,
+      anonymizedAt: '2026-12-11T10:00:00.000Z',
+    }
+    const requests = answer({ status: 200, data: anonymized })
+
+    await expect(anonymizeUser('shop', 'u1')).resolves.toEqual(anonymized)
+    expect(requests).toEqual(['POST /admin/realms/shop/users/u1/anonymize'])
+  })
+
+  it('deletes the user', async () => {
+    const requests = answer({ status: 204 })
+
+    await deleteUser('shop', 'u1')
+
+    expect(requests).toEqual(['DELETE /admin/realms/shop/users/u1'])
   })
 })

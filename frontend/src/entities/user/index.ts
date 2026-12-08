@@ -1,5 +1,7 @@
 export {
+  anonymizeUser,
   createUser,
+  deleteUser,
   setUserPassword,
   unlockUser,
   resetUserOtp,
