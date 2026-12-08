@@ -90,6 +90,26 @@ export const users: Messages['users'] = {
     unlock: 'Unlock',
     failed: 'The user could not be unlocked. Try again.',
   },
+  anonymized: 'Anonymized',
+  remove: {
+    title: 'Danger zone',
+    description: 'Actions that cannot be undone.',
+    self: 'This is your account. To delete or anonymize it, ask another admin.',
+    anonymizeTitle: 'Anonymize',
+    anonymizeBody:
+      'Wipes the name, email, password, MFA, sessions and roles, keeping only the id for apps that still reference it. The account can never sign in or change again.',
+    anonymize: 'Anonymize',
+    anonymizeQuestion: 'Wipe the personal data of this user? This cannot be undone.',
+    anonymizeFailed: 'The user could not be anonymized.',
+    deleteTitle: 'Delete',
+    deleteBody: 'Removes the user and everything tied to them. Their tokens stop working at once.',
+    delete: 'Delete',
+    deleteQuestion: 'Delete this user for good?',
+    deleteFailed: 'The user could not be deleted.',
+    anonymizedTitle: 'Anonymized user',
+    anonymizedBody:
+      'The personal data was wiped on {{time}}. Only the id is left, and the account cannot sign in or change.',
+  },
   sessions: {
     loading: 'Loading the sessions…',
     loadFailed: 'The sessions could not be loaded.',

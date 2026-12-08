@@ -92,6 +92,16 @@ export const clients = {
     question: 'Substituir o secret atual?',
     failure: 'Não foi possível gerar um secret.',
   },
+  delete: {
+    title: 'Zona de perigo',
+    description: 'Ações que não têm volta.',
+    body: 'Exclui o client com as roles, códigos e tokens dele. As aplicações que usam este client param na hora.',
+    action: 'Excluir client',
+    question: 'Excluir {{clientId}} para sempre?',
+    failed: 'Não foi possível excluir o client.',
+    protected:
+      'Este é o client do console de administração. Excluí-lo trancaria todo mundo fora do console, então ele não pode ser excluído.',
+  },
   revoke: {
     body: 'Todos que entraram por este client precisam entrar de novo, e serviços que usam client credentials precisam pedir um novo token. Tokens emitidos depois funcionam normalmente.',
     lastRevoked: 'Última revogação:',

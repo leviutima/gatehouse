@@ -57,6 +57,15 @@ export const realms = {
     USERNAME: 'Nome de usuário',
     EMAIL: 'E-mail',
   },
+  delete: {
+    title: 'Zona de perigo',
+    description: 'Ações que não têm volta.',
+    body: 'Exclui o realm e tudo o que há nele: usuários, clients, roles, chaves e sessões. As aplicações que confiam neste realm param na hora.',
+    typeName: 'Digite {{realm}} para confirmar',
+    action: 'Excluir realm',
+    failed: 'Não foi possível excluir o realm.',
+    master: 'O realm master guarda os admins do Gatehouse e não pode ser excluído.',
+  },
   settings: {
     title: 'Configurações',
     description: {

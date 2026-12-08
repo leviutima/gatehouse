@@ -1,4 +1,8 @@
 export const apiErrors = {
+  user_anonymized: 'Este usuário foi anonimizado e não pode mais ser alterado.',
+  cannot_remove_yourself: 'Você não pode excluir nem anonimizar a sua própria conta. Peça a outro admin.',
+  protected_client: 'O client do console de administração não pode ser excluído.',
+  master_realm_cannot_be_deleted: 'O realm master não pode ser excluído.',
   session_not_found: 'Esta sessão já foi encerrada.',
   active_signing_key_cannot_be_revoked:
     'A chave ativa não pode ser revogada. Rotacione primeiro e depois revogue a antiga.',

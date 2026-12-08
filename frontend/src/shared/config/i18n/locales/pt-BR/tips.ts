@@ -92,6 +92,10 @@ export const tips = {
       'Realm roles valem em todos os clients do realm e aparecem na claim realm_access. Mudanças chegam só em tokens novos; tokens já emitidos mantêm as roles até expirarem. A role admin dá controle total deste realm.',
     clientRoles:
       'Roles definidas por um client, visíveis apenas nos tokens desse client (resource_access). Escolha o client e depois atribua as roles dele.',
+    anonymize:
+      'Use para atender um pedido de exclusão da LGPD quando aplicações ainda guardam o ID (sub) do usuário: o ID continua existindo, mas não identifica mais ninguém.',
+    delete:
+      'Use para atender um pedido de exclusão da LGPD quando nada mais precisa do ID do usuário. Para só suspender o acesso, desabilite em vez de excluir.',
     endAllSessions:
       'Desconecta o usuário de todos os dispositivos: os access e refresh tokens param na hora, e ele precisa entrar de novo. Use se suspeitar que a conta foi comprometida, junto com a troca de senha.',
     resetOtp:

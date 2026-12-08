@@ -94,6 +94,16 @@ export const clients: Messages['clients'] = {
     question: 'Replace the current secret?',
     failure: 'Could not generate a secret.',
   },
+  delete: {
+    title: 'Danger zone',
+    description: 'Actions that cannot be undone.',
+    body: 'Deletes the client with its roles, codes and tokens. The apps using this client stop working at once.',
+    action: 'Delete client',
+    question: 'Delete {{clientId}} for good?',
+    failed: 'The client could not be deleted.',
+    protected:
+      'This is the admin console client. Deleting it would lock everyone out of the console, so it cannot be deleted.',
+  },
   revoke: {
     body: 'Everyone signed in through this client has to sign in again, and services using client credentials have to request a new token. Tokens issued afterwards work normally.',
     lastRevoked: 'Last revoked:',
