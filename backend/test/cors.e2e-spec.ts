@@ -99,7 +99,7 @@ describe('Browser origins (e2e)', () => {
     expect(response.status).toBe(400);
     expect(response.headers['access-control-allow-origin']).toBe(appOrigin);
     expect(response.headers['access-control-expose-headers']).toBe(
-      'WWW-Authenticate, DPoP-Nonce',
+      'WWW-Authenticate, DPoP-Nonce, X-Total-Count',
     );
   });
 

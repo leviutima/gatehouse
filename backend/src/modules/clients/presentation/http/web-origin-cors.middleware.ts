@@ -8,7 +8,7 @@ const PROTOCOL_PATH =
 const ADMIN_PATH = /^\/admin(?:\/realms\/([^/]+))?(?:\/|$)/;
 const ALLOWED_METHODS = 'GET, POST, PUT, PATCH, DELETE';
 const ALLOWED_HEADERS = 'Authorization, Content-Type, DPoP';
-const EXPOSED_HEADERS = 'WWW-Authenticate, DPoP-Nonce';
+const EXPOSED_HEADERS = 'WWW-Authenticate, DPoP-Nonce, X-Total-Count';
 const PREFLIGHT_MAX_AGE_SECONDS = '600';
 
 @Injectable()
