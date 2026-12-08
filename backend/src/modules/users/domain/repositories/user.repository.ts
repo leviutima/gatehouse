@@ -27,6 +27,10 @@ export interface Page {
   limit: number;
 }
 
+export interface UserQuery {
+  search?: string;
+}
+
 export abstract class UserRepository {
   abstract findById(realmId: string, id: string): Promise<User | null>;
   abstract findByEmail(realmId: string, email: string): Promise<User | null>;
@@ -34,7 +38,12 @@ export abstract class UserRepository {
     realmId: string,
     username: string,
   ): Promise<User | null>;
-  abstract list(realmId: string, page: Page): Promise<User[]>;
+  abstract list(
+    realmId: string,
+    page: Page,
+    query?: UserQuery,
+  ): Promise<User[]>;
+  abstract count(realmId: string, query?: UserQuery): Promise<number>;
   abstract create(data: CreateUserData): Promise<User>;
   abstract update(id: string, data: UpdateUserData): Promise<User>;
   abstract recordLoginFailure(

@@ -9,9 +9,21 @@ import {
   CreateUserData,
   Page,
   UpdateUserData,
+  UserQuery,
   UserRepository,
 } from '../../domain/repositories/user.repository.js';
 import { UserMapper } from '../mappers/user.mapper.js';
+
+function userWhere(realmId: string, { search }: UserQuery) {
+  if (!search) {
+    return { realmId };
+  }
+  const contains = {
+    contains: search.replace(/[\\%_]/g, (character) => `\\${character}`),
+    mode: 'insensitive' as const,
+  };
+  return { realmId, OR: [{ username: contains }, { email: contains }] };
+}
 
 @Injectable()
 export class PrismaUserRepository extends UserRepository {
@@ -43,14 +55,22 @@ export class PrismaUserRepository extends UserRepository {
     return row ? UserMapper.toDomain(row) : null;
   }
 
-  async list(realmId: string, { offset, limit }: Page): Promise<User[]> {
+  async list(
+    realmId: string,
+    { offset, limit }: Page,
+    query: UserQuery = {},
+  ): Promise<User[]> {
     const rows = await this.prisma.db.user.findMany({
-      where: { realmId },
+      where: userWhere(realmId, query),
       orderBy: { username: 'asc' },
       skip: offset,
       take: limit,
     });
     return rows.map((row) => UserMapper.toDomain(row));
+  }
+
+  count(realmId: string, query: UserQuery = {}): Promise<number> {
+    return this.prisma.db.user.count({ where: userWhere(realmId, query) });
   }
 
   async create(data: CreateUserData): Promise<User> {
