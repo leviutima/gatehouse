@@ -1,9 +1,11 @@
 import { Alert, Badge } from '@leviutima/ds'
+import { useNavigate } from '@tanstack/react-router'
 import { Trans, useTranslation } from 'react-i18next'
 import { useClientQuery } from '@/entities/client'
-import { SessionExpiredError } from '@/entities/session'
+import { isConsoleClient, SessionExpiredError } from '@/entities/session'
 import { EditClientForm } from '@/features/client-settings'
 import { CreateRoleForm } from '@/features/create-role'
+import { DeleteClient } from '@/features/removal/delete-client'
 import { RevokeClientTokens } from '@/features/revoke-client-tokens'
 import { RotateClientSecret } from '@/features/rotate-client-secret'
 import { hasHttpStatus } from '@/shared/api'
@@ -18,6 +20,7 @@ interface ClientPageProps {
 export function ClientPage({ realm, clientId }: ClientPageProps) {
   const { t } = useTranslation()
   const { data, error, isFetching, refetch } = useClientQuery(realm, clientId)
+  const navigate = useNavigate()
 
   if ((isFetching && !data) || error instanceof SessionExpiredError) {
     return <p className="text-sm text-muted-foreground">{t('clients.page.loading')}</p>
@@ -72,6 +75,20 @@ export function ClientPage({ realm, clientId }: ClientPageProps) {
       >
         <CreateRoleForm scope={{ realm, clientId: data.clientId }} />
         <RolesTable scope={{ realm, clientId: data.clientId }} />
+      </SettingsSection>
+      <SettingsSection
+        title={t('clients.delete.title')}
+        description={t('clients.delete.description')}
+      >
+        {isConsoleClient(realm, data.clientId) ? (
+          <p className="text-sm text-muted-foreground">{t('clients.delete.protected')}</p>
+        ) : (
+          <DeleteClient
+            realm={realm}
+            clientId={data.clientId}
+            onDeleted={() => void navigate({ to: '/realms/$realm/clients', params: { realm } })}
+          />
+        )}
       </SettingsSection>
     </>
   )
