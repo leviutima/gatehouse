@@ -9,6 +9,7 @@ import {
   Post,
   Put,
   Query,
+  Res,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -24,6 +25,7 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { z } from 'zod';
 import type { Principal } from '../../../../shared/application/auth/principal.js';
 import { CurrentUser } from '../../../../shared/presentation/decorators/current-user.decorator.js';
@@ -81,13 +83,32 @@ export class AdminUsersController {
   @ApiOperation({ summary: 'List the users of a realm' })
   @ApiQuery({ name: 'offset', required: false, example: 0 })
   @ApiQuery({ name: 'limit', required: false, example: 50 })
-  @ApiOkResponse({ schema: openApiSchema(z.array(userResponseSchema)) })
+  @ApiQuery({
+    name: 'search',
+    required: false,
+    example: 'ana',
+    description: 'Part of the username or email, ignoring case',
+  })
+  @ApiOkResponse({
+    schema: openApiSchema(z.array(userResponseSchema)),
+    headers: {
+      'X-Total-Count': {
+        description: 'How many users match, across every page',
+        schema: { type: 'integer' },
+      },
+    },
+  })
   @ApiBadRequestResponse(errorResponse)
   async list(
     @Param('realm') realm: string,
     @Query(new ZodValidationPipe(listUsersQuerySchema)) query: ListUsersQuery,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<UserResponse[]> {
-    const users = await this.listUsers.execute({ realmName: realm, ...query });
+    const { users, total } = await this.listUsers.execute({
+      realmName: realm,
+      ...query,
+    });
+    response.setHeader('X-Total-Count', String(total));
     return users.map(toUserResponse);
   }
 

@@ -6,6 +6,12 @@ export const userIdSchema = z.uuid();
 export const listUsersQuerySchema = z.object({
   offset: z.coerce.number().int().min(0).default(0),
   limit: z.coerce.number().int().min(1).max(200).default(50),
+  search: z
+    .string()
+    .trim()
+    .max(255)
+    .optional()
+    .transform((value) => value || undefined),
 });
 
 export type ListUsersQuery = z.infer<typeof listUsersQuerySchema>;

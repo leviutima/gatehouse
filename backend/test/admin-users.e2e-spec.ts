@@ -132,7 +132,8 @@ describe('Admin users API (e2e)', () => {
     const { body: second } = await http()
       .get(`${usersPath}?offset=1&limit=1`)
       .auth(shopToken, { type: 'bearer' })
-      .expect(200);
+      .expect(200)
+      .expect('X-Total-Count', '2');
 
     expect(all.map((user: { username: string }) => user.username)).toEqual([
       'ana',
@@ -141,6 +142,31 @@ describe('Admin users API (e2e)', () => {
     expect(second.map((user: { username: string }) => user.username)).toEqual([
       'bob',
     ]);
+  });
+
+  it('searches the whole realm by username or email', async () => {
+    const { body } = await http()
+      .get(`${usersPath}?search=BOB&limit=1`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(200)
+      .expect('X-Total-Count', '1');
+
+    expect(body.map((user: { username: string }) => user.username)).toEqual([
+      'bob',
+    ]);
+  });
+
+  it('matches LIKE wildcards in the search as plain text', async () => {
+    await http()
+      .get(`${usersPath}?search=%25`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(200)
+      .expect('X-Total-Count', '0');
+    await http()
+      .get(`${usersPath}?search=_`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(200)
+      .expect('X-Total-Count', '0');
   });
 
   it('rejects a page larger than 200', () => {
