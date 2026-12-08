@@ -7,9 +7,10 @@ import { UsersTable } from '@/widgets/users-table'
 interface UsersPageProps {
   realm: string
   page: number
+  search: string
 }
 
-export function UsersPage({ realm, page }: UsersPageProps) {
+export function UsersPage({ realm, page, search }: UsersPageProps) {
   const { t } = useTranslation()
   return (
     <>
@@ -26,7 +27,7 @@ export function UsersPage({ realm, page }: UsersPageProps) {
           </Link>
         }
       />
-      <UsersTable realm={realm} page={page} />
+      <UsersTable realm={realm} page={page} search={search} />
     </>
   )
 }

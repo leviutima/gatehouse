@@ -77,8 +77,8 @@ export function ClientRoute() {
 
 export function UsersRoute() {
   const { realm } = useParams({ from: '/realms/$realm/users/' })
-  const { page } = useSearch({ from: '/realms/$realm/users/' })
-  return <UsersPage realm={realm} page={page ?? 1} />
+  const { page, search } = useSearch({ from: '/realms/$realm/users/' })
+  return <UsersPage realm={realm} page={page ?? 1} search={search ?? ''} />
 }
 
 export function NewUserRoute() {

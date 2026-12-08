@@ -9,34 +9,49 @@ import {
   TableHeader,
   TableRow,
 } from '@leviutima/ds'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { SearchX, Users } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { SessionExpiredError } from '@/entities/session'
 import { useRealmQuery } from '@/entities/realm'
+import { SessionExpiredError } from '@/entities/session'
 import { isLocked, useUsersQuery } from '@/entities/user'
-import { matchesQuery } from '@/shared/lib/text-filter'
 import { useNow } from '@/shared/lib/use-now'
 import { EmptyState, ListToolbar, LoadFailed, SearchField } from '@/shared/ui'
+import { pagination } from '../model/pagination.ts'
 
 const PAGE_SIZE = 50
+const SEARCH_DELAY_MS = 300
 
 interface UsersTableProps {
   realm: string
   page: number
+  search: string
 }
 
-export function UsersTable({ realm, page }: UsersTableProps) {
+export function UsersTable({ realm, page, search }: UsersTableProps) {
   const { t } = useTranslation()
+  const navigate = useNavigate({ from: '/realms/$realm/users/' })
+  const [typed, setTyped] = useState(search)
   const { data, error, isFetching, refetch } = useUsersQuery(realm, {
     offset: (page - 1) * PAGE_SIZE,
-    limit: PAGE_SIZE + 1,
+    limit: PAGE_SIZE,
+    search: search || undefined,
   })
-  const [query, setQuery] = useState('')
   const { data: realmData } = useRealmQuery(realm)
   const now = useNow(30_000)
   const lockEnforced = realmData?.bruteForceProtected !== false
+
+  useEffect(() => {
+    const next = typed.trim()
+    if (next === search) {
+      return
+    }
+    const timer = window.setTimeout(() => {
+      void navigate({ search: { search: next || undefined }, replace: true })
+    }, SEARCH_DELAY_MS)
+    return () => window.clearTimeout(timer)
+  }, [typed, search, navigate])
 
   if ((isFetching && !data) || error instanceof SessionExpiredError) {
     return <p className="text-sm text-muted-foreground">{t('users.list.loading')}</p>
@@ -44,7 +59,7 @@ export function UsersTable({ realm, page }: UsersTableProps) {
   if (!data) {
     return <LoadFailed message={t('users.list.loadFailed')} onRetry={() => void refetch()} />
   }
-  if (data.length === 0 && page === 1) {
+  if (data.total === 0 && !search) {
     return (
       <EmptyState
         icon={Users}
@@ -63,34 +78,15 @@ export function UsersTable({ realm, page }: UsersTableProps) {
     )
   }
 
-  if (data.length === 0) {
-    return (
-      <EmptyState
-        icon={Users}
-        title={t('users.list.emptyPageTitle', { page })}
-        description={t('users.list.emptyPageBody')}
-        action={
-          <Link
-            to="/realms/$realm/users"
-            params={{ realm }}
-            className={buttonVariants({ variant: 'secondary', size: 'sm' })}
-          >
-            {t('users.list.firstPage')}
-          </Link>
-        }
-      />
-    )
-  }
-
-  const pageUsers = data.slice(0, PAGE_SIZE)
-  const hasNext = data.length > PAGE_SIZE
-  const paginated = page > 1 || hasNext
-  const users = pageUsers.filter((user) =>
-    matchesQuery(query, [user.username, user.email]),
-  )
-  const total = paginated
-    ? t('users.list.countOnPage', { count: pageUsers.length, page })
-    : t('users.list.count', { count: pageUsers.length })
+  const pages = pagination(page, data.total, PAGE_SIZE)
+  const pageLink = (target: number) => ({
+    to: '/realms/$realm/users' as const,
+    params: { realm },
+    search: { page: target > 1 ? target : undefined, search: search || undefined },
+  })
+  const summary = search
+    ? t('users.list.found', { count: data.total })
+    : t('users.list.count', { count: data.total })
 
   return (
     <div className="flex flex-col gap-4">
@@ -98,31 +94,41 @@ export function UsersTable({ realm, page }: UsersTableProps) {
         <ListToolbar
           search={
             <SearchField
-              label={paginated ? t('users.list.filterLabelPage') : t('users.list.filterLabel')}
-              placeholder={
-                paginated
-                  ? t('users.list.filterPlaceholderPage')
-                  : t('users.list.filterPlaceholder')
-              }
-              value={query}
-              onChange={setQuery}
+              label={t('users.list.searchLabel')}
+              placeholder={t('users.list.searchPlaceholder')}
+              value={typed}
+              onChange={setTyped}
             />
           }
-          summary={query.trim() ? t('common.filtered', { shown: users.length, total }) : total}
+          summary={summary}
         />
-        {users.length === 0 ? (
-          <EmptyState
-            icon={SearchX}
-            title={t('users.list.noMatchTitle')}
-            description={
-              paginated ? t('users.list.noMatchBodyPage') : t('users.list.noMatchBody')
-            }
-            action={
-              <Button size="sm" variant="secondary" onClick={() => setQuery('')}>
-                {t('common.clearFilter')}
-              </Button>
-            }
-          />
+        {data.users.length === 0 ? (
+          search ? (
+            <EmptyState
+              icon={SearchX}
+              title={t('users.list.noMatchTitle')}
+              description={t('users.list.noMatchBody', { search })}
+              action={
+                <Button size="sm" variant="secondary" onClick={() => setTyped('')}>
+                  {t('users.list.clearSearch')}
+                </Button>
+              }
+            />
+          ) : (
+            <EmptyState
+              icon={Users}
+              title={t('users.list.emptyPageTitle', { page })}
+              description={t('users.list.emptyPageBody')}
+              action={
+                <Link
+                  {...pageLink(1)}
+                  className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+                >
+                  {t('users.list.firstPage')}
+                </Link>
+              }
+            />
+          )
         ) : (
           <Table>
             <TableHeader className="bg-subtle">
@@ -133,7 +139,7 @@ export function UsersTable({ realm, page }: UsersTableProps) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {users.map((user) => (
+              {data.users.map((user) => (
                 <TableRow key={user.id}>
                   <TableCell className="font-medium">
                     <Link
@@ -169,28 +175,39 @@ export function UsersTable({ realm, page }: UsersTableProps) {
           </Table>
         )}
       </div>
-      {paginated && (
-        <nav className="flex items-center justify-center gap-3 text-sm" aria-label={t('users.list.pages')}>
-          {page > 1 && (
-            <Link
-              to="/realms/$realm/users"
-              params={{ realm }}
-              search={{ page: page - 1 }}
-              className={buttonVariants({ variant: 'secondary', size: 'sm' })}
-            >
-              {t('users.list.previous')}
-            </Link>
+      {pages.pages > 1 && (
+        <nav className="flex flex-wrap items-center justify-center gap-2 text-sm" aria-label={t('users.list.pages')}>
+          {pages.hasPrevious && (
+            <>
+              <Link {...pageLink(1)} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+                {t('users.list.first')}
+              </Link>
+              <Link
+                {...pageLink(page - 1)}
+                className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+              >
+                {t('users.list.previous')}
+              </Link>
+            </>
           )}
-          <span className="text-muted-foreground tabular-nums">{t('users.list.page', { page })}</span>
-          {hasNext && (
-            <Link
-              to="/realms/$realm/users"
-              params={{ realm }}
-              search={{ page: page + 1 }}
-              className={buttonVariants({ variant: 'secondary', size: 'sm' })}
-            >
-              {t('users.list.next')}
-            </Link>
+          <span className="px-1 text-muted-foreground tabular-nums">
+            {t('users.list.pageOf', { page, pages: pages.pages })}
+          </span>
+          {pages.hasNext && (
+            <>
+              <Link
+                {...pageLink(page + 1)}
+                className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+              >
+                {t('users.list.next')}
+              </Link>
+              <Link
+                {...pageLink(pages.pages)}
+                className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+              >
+                {t('users.list.last')}
+              </Link>
+            </>
           )}
         </nav>
       )}

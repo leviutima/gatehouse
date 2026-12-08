@@ -114,6 +114,7 @@ const clientRoute = createRoute({
 
 const usersSearchSchema = z.object({
   page: z.number().int().min(1).optional().catch(undefined),
+  search: z.string().optional().catch(undefined),
 })
 
 const usersRoute = createRoute({
