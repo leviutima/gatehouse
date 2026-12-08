@@ -1,4 +1,4 @@
-export { createRealm, updateRealm } from './api/realm-api/realm-api.ts'
+export { createRealm, deleteRealm, updateRealm } from './api/realm-api/realm-api.ts'
 export type { NewRealm, RealmSettings } from './api/realm-api/realm-api.ts'
 export {
   realmQueryKey,

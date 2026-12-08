@@ -52,3 +52,7 @@ export async function updateRealm(
   const response = await adminHttp.patch<unknown>(realmPath(name), changes)
   return realmSchema.parse(response.data)
 }
+
+export async function deleteRealm(name: string): Promise<void> {
+  await adminHttp.delete(realmPath(name))
+}
