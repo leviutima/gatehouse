@@ -1,7 +1,9 @@
+import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { useRealmQuery } from '@/entities/realm'
+import { DeleteRealm } from '@/features/removal/delete-realm'
 import { RealmSettingsForm } from '@/features/realm-settings'
-import { PageHeader } from '@/shared/ui'
+import { PageHeader, SettingsSection } from '@/shared/ui'
 
 interface RealmSettingsPageProps {
   realm: string
@@ -10,6 +12,7 @@ interface RealmSettingsPageProps {
 export function RealmSettingsPage({ realm }: RealmSettingsPageProps) {
   const { t } = useTranslation()
   const { data } = useRealmQuery(realm)
+  const navigate = useNavigate()
   if (!data) {
     return null
   }
@@ -20,6 +23,16 @@ export function RealmSettingsPage({ realm }: RealmSettingsPageProps) {
         description={t(`realms.settings.description.${data.loginIdentifier}`)}
       />
       <RealmSettingsForm key={data.id} realm={data} />
+      <SettingsSection
+        title={t('realms.delete.title')}
+        description={t('realms.delete.description')}
+      >
+        {data.name === 'master' ? (
+          <p className="text-sm text-muted-foreground">{t('realms.delete.master')}</p>
+        ) : (
+          <DeleteRealm realm={data.name} onDeleted={() => void navigate({ to: '/realms' })} />
+        )}
+      </SettingsSection>
     </>
   )
 }
