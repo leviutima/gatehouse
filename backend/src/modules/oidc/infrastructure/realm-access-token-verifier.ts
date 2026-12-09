@@ -81,6 +81,7 @@ export class RealmAccessTokenVerifier extends TokenVerifier {
         realm: read.realm.name,
         clientId: read.clientId,
         scopes: read.scopes,
+        ...(read.sessionId === undefined ? {} : { sessionId: read.sessionId }),
       },
     };
   }

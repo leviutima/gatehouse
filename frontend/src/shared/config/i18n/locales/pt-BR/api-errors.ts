@@ -1,4 +1,5 @@
 export const apiErrors = {
+  session_not_found: 'Esta sessão já foi encerrada.',
   active_signing_key_cannot_be_revoked:
     'A chave ativa não pode ser revogada. Rotacione primeiro e depois revogue a antiga.',
   signing_key_not_found: 'Esta chave já não existe no realm.',

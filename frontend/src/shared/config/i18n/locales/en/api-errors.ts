@@ -1,6 +1,7 @@
 import type { Messages } from '../../resources/resources.ts'
 
 export const apiErrors: Messages['apiErrors'] = {
+  session_not_found: 'This session has already ended.',
   active_signing_key_cannot_be_revoked:
     'The active key cannot be revoked. Rotate first, then revoke the old one.',
   signing_key_not_found: 'This key no longer exists in the realm.',

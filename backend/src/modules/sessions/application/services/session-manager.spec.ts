@@ -1,5 +1,6 @@
 import { FakeSecretHasher } from '../../../../shared/testing/fake-secret-hasher.js';
 import { SequentialSecretGenerator } from '../../../../shared/testing/sequential-secret-generator.js';
+import { UNKNOWN_DEVICE } from '../../domain/session-device.js';
 import {
   ManualClock,
   TEST_NOW,
@@ -44,8 +45,25 @@ describe('SessionManager', () => {
     });
   });
 
+  it('remembers where the session started', async () => {
+    const { session } = await manager.start(shop, ana, ['pwd'], {
+      ipAddress: '203.0.113.7',
+      userAgent: 'Mozilla/5.0',
+    });
+
+    expect(session).toMatchObject({
+      ipAddress: '203.0.113.7',
+      userAgent: 'Mozilla/5.0',
+    });
+  });
+
   it('starts a session that stores only the hash of its token', async () => {
-    const { session, token } = await manager.start(shop, ana, ['pwd']);
+    const { session, token } = await manager.start(
+      shop,
+      ana,
+      ['pwd'],
+      UNKNOWN_DEVICE,
+    );
 
     expect(token).toBe('token-1');
     expect(session).toMatchObject({
@@ -60,7 +78,12 @@ describe('SessionManager', () => {
   });
 
   it('resumes the session from its token and marks it as seen', async () => {
-    const { session, token } = await manager.start(shop, ana, ['pwd']);
+    const { session, token } = await manager.start(
+      shop,
+      ana,
+      ['pwd'],
+      UNKNOWN_DEVICE,
+    );
     clock.advance(600);
 
     const resumed = await manager.resume(shop, token);
@@ -74,19 +97,19 @@ describe('SessionManager', () => {
     ['no token', undefined],
     ['an unknown token', 'forged'],
   ])('resumes nothing for %s', async (_case, token) => {
-    await manager.start(shop, ana, ['pwd']);
+    await manager.start(shop, ana, ['pwd'], UNKNOWN_DEVICE);
 
     await expect(manager.resume(shop, token)).resolves.toBeNull();
   });
 
   it('does not resume a session in another realm', async () => {
-    const { token } = await manager.start(shop, ana, ['pwd']);
+    const { token } = await manager.start(shop, ana, ['pwd'], UNKNOWN_DEVICE);
 
     await expect(manager.resume(other, token)).resolves.toBeNull();
   });
 
   it('keeps an active session alive past the idle timeout of its start', async () => {
-    const { token } = await manager.start(shop, ana, ['pwd']);
+    const { token } = await manager.start(shop, ana, ['pwd'], UNKNOWN_DEVICE);
     clock.advance(1500);
     await manager.resume(shop, token);
     clock.advance(1500);
@@ -95,7 +118,7 @@ describe('SessionManager', () => {
   });
 
   it('drops a session left idle too long', async () => {
-    const { token } = await manager.start(shop, ana, ['pwd']);
+    const { token } = await manager.start(shop, ana, ['pwd'], UNKNOWN_DEVICE);
     clock.advance(1800);
 
     await expect(manager.resume(shop, token)).resolves.toBeNull();
@@ -103,7 +126,7 @@ describe('SessionManager', () => {
   });
 
   it('drops a session at its max lifespan even if it keeps being used', async () => {
-    const { token } = await manager.start(shop, ana, ['pwd']);
+    const { token } = await manager.start(shop, ana, ['pwd'], UNKNOWN_DEVICE);
     for (let step = 0; step < 4; step++) {
       clock.advance(1500);
       await manager.resume(shop, token);
@@ -114,14 +137,14 @@ describe('SessionManager', () => {
   });
 
   it('does not resume the session of a disabled user', async () => {
-    const { token } = await manager.start(shop, ana, ['pwd']);
+    const { token } = await manager.start(shop, ana, ['pwd'], UNKNOWN_DEVICE);
     await users.update(ana.id, { enabled: false });
 
     await expect(manager.resume(shop, token)).resolves.toBeNull();
   });
 
   it('resumes a session by id under the same rules', async () => {
-    const { session } = await manager.start(shop, ana, ['pwd']);
+    const { session } = await manager.start(shop, ana, ['pwd'], UNKNOWN_DEVICE);
     clock.advance(600);
 
     await expect(manager.resumeById(shop, session.id)).resolves.toMatchObject({

@@ -1,5 +1,6 @@
 import { Controller, Get, Param, Post, Req, Res } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
+import { sessionDevice } from '../../../sessions/domain/session-device.js';
 import type { Request, Response } from 'express';
 import { SecretGenerator } from '../../../../shared/application/crypto/secret-generator.js';
 import { Public } from '../../../../shared/presentation/decorators/public.decorator.js';
@@ -27,6 +28,10 @@ interface SignedIn {
   realm: Realm;
   location: string;
   sessionToken: string;
+}
+
+function requestDevice(request: Request) {
+  return sessionDevice(request.ip, request.get('user-agent'));
 }
 
 @ApiExcludeController()
@@ -88,6 +93,7 @@ export class AuthorizationController {
         identifier,
         password: typeof body.password === 'string' ? body.password : '',
       },
+      device: requestDevice(request),
     });
 
     switch (outcome.kind) {
@@ -138,6 +144,7 @@ export class AuthorizationController {
       params: request.query,
       challengeToken: this.cookies.challengeToken(request),
       code: typeof body.code === 'string' ? body.code : '',
+      device: requestDevice(request),
     });
 
     switch (outcome.kind) {

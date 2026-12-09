@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { LoginChallenges } from '../../../mfa/application/services/login-challenges.js';
+import type { SessionDevice } from '../../../sessions/domain/session-device.js';
 import {
   OtpSetup,
   SecondFactor,
@@ -24,6 +25,7 @@ export interface VerifySecondFactorInput {
   params: AuthorizationParams;
   challengeToken: string | undefined;
   code: string;
+  device: SessionDevice;
 }
 
 export type VerifySecondFactorOutcome =
@@ -56,6 +58,7 @@ export class VerifySecondFactorUseCase {
     params,
     challengeToken,
     code,
+    device,
   }: VerifySecondFactorInput): Promise<VerifySecondFactorOutcome> {
     const outcome = await this.validator.validate(realmName, params);
     if (outcome.kind === 'rejected') {
@@ -81,7 +84,7 @@ export class VerifySecondFactorUseCase {
     }
 
     if (challenge.verifiedAt) {
-      return this.finish(request, challenge, user);
+      return this.finish(request, challenge, user, device);
     }
     if (challenge.pendingOtpSecret !== null) {
       return this.enroll(
@@ -93,7 +96,7 @@ export class VerifySecondFactorUseCase {
       );
     }
     if (await this.secondFactor.verify(realm, user, code)) {
-      return this.finish(request, challenge, user);
+      return this.finish(request, challenge, user, device);
     }
     return (await this.challenges.failedAttempt(challenge))
       ? { kind: 'otp_failed', realm }
@@ -130,12 +133,13 @@ export class VerifySecondFactorUseCase {
     request: ValidAuthorizationRequest,
     challenge: LoginChallenge,
     user: User,
+    device: SessionDevice,
   ): Promise<VerifySecondFactorOutcome> {
     await this.challenges.end(challenge);
     return {
       kind: 'signed_in',
       realm: request.realm,
-      ...(await this.finisher.finish(request, user, SECOND_FACTOR_AMR)),
+      ...(await this.finisher.finish(request, user, SECOND_FACTOR_AMR, device)),
     };
   }
 }

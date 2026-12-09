@@ -8,12 +8,26 @@ export interface CreateSessionData {
   lastSeenAt: Date;
   expiresAt: Date;
   amr: readonly string[];
+  ipAddress: string | null;
+  userAgent: string | null;
+}
+
+export interface UserSession {
+  session: Session;
+  clientIds: readonly string[];
 }
 
 export abstract class SessionRepository {
   abstract findById(id: string): Promise<Session | null>;
   abstract findByTokenHash(tokenHash: string): Promise<Session | null>;
+  abstract listForUser(realmId: string, userId: string): Promise<UserSession[]>;
   abstract create(data: CreateSessionData): Promise<Session>;
   abstract touch(id: string, lastSeenAt: Date): Promise<void>;
   abstract delete(id: string): Promise<void>;
+  abstract deleteForUser(
+    realmId: string,
+    userId: string,
+    id: string,
+  ): Promise<boolean>;
+  abstract deleteAllForUser(realmId: string, userId: string): Promise<void>;
 }

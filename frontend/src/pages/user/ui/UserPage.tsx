@@ -15,6 +15,7 @@ import { formatDateTime, formatShortInstant } from '@/shared/lib/date-time'
 import { useNow } from '@/shared/lib/use-now'
 import { CopyButton, LoadFailed, PageHeader, Panel } from '@/shared/ui'
 import { UserClientRoles } from '@/widgets/user-client-roles'
+import { UserSessions } from '@/widgets/user-sessions'
 
 interface UserPageProps {
   realm: string
@@ -81,6 +82,12 @@ export function UserPage({ realm, userId }: UserPageProps) {
               configured={data.otpConfigured}
               required={realmData?.otpRequired === true}
             />
+          </Panel>
+          <Panel
+            title={t('users.page.sessionsTitle')}
+            description={t('users.page.sessionsDescription')}
+          >
+            <UserSessions realm={realm} userId={data.id} />
           </Panel>
           <Panel
             title={t('users.page.passwordTitle')}

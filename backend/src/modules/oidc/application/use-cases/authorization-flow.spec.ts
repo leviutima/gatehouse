@@ -1,5 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import { ClientType } from '../../../clients/domain/client-type.js';
+import { UNKNOWN_DEVICE } from '../../../sessions/domain/session-device.js';
 import { GrantType } from '../../../clients/domain/grant-type.js';
 import { InMemoryClientRepository } from '../../../clients/testing/in-memory-client.repository.js';
 import type { Env } from '../../../../shared/infrastructure/config/env.schema.js';
@@ -154,6 +155,7 @@ describe('Authorization flow', () => {
 
   it('signs in, starts a session and redirects with a code, the state and the issuer', async () => {
     const outcome = await signIn.execute({
+      device: UNKNOWN_DEVICE,
       realmName: 'shop',
       params,
       credentials,
@@ -180,6 +182,7 @@ describe('Authorization flow', () => {
 
   it('skips the login page when the session is still valid', async () => {
     const first = await signIn.execute({
+      device: UNKNOWN_DEVICE,
       realmName: 'shop',
       params,
       credentials,
@@ -199,6 +202,7 @@ describe('Authorization flow', () => {
   it('reports a failed sign-in without starting a session', async () => {
     await expect(
       signIn.execute({
+        device: UNKNOWN_DEVICE,
         realmName: 'shop',
         params,
         credentials: { ...credentials, password: 'wrong' },
@@ -210,6 +214,7 @@ describe('Authorization flow', () => {
   it('never checks a password for a request it rejects', async () => {
     await expect(
       signIn.execute({
+        device: UNKNOWN_DEVICE,
         realmName: 'shop',
         params: { ...params, redirect_uri: 'https://evil.example.com/' },
         credentials,
@@ -240,6 +245,7 @@ describe('Authorization flow', () => {
 
     const startSignIn = async () => {
       const outcome = await signIn.execute({
+        device: UNKNOWN_DEVICE,
         realmName: 'shop',
         params,
         credentials,
@@ -248,7 +254,13 @@ describe('Authorization flow', () => {
       return outcome as Extract<typeof outcome, { kind: 'second_factor' }>;
     };
     const submit = (challengeToken: string | undefined, code: string) =>
-      verify.execute({ realmName: 'shop', params, challengeToken, code });
+      verify.execute({
+        realmName: 'shop',
+        params,
+        challengeToken,
+        code,
+        device: UNKNOWN_DEVICE,
+      });
 
     it('asks users with an authenticator for a code before starting a session', async () => {
       await users.enrollOtp('user-1', encryptedSecret);

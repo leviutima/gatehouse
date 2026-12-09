@@ -4,6 +4,7 @@ import type { Session } from '../../domain/entities/session.entity.js';
 import {
   CreateSessionData,
   SessionRepository,
+  UserSession,
 } from '../../domain/repositories/session.repository.js';
 import { SessionMapper } from '../mappers/session.mapper.js';
 
@@ -25,6 +26,23 @@ export class PrismaSessionRepository extends SessionRepository {
     return row ? SessionMapper.toDomain(row) : null;
   }
 
+  async listForUser(realmId: string, userId: string): Promise<UserSession[]> {
+    const rows = await this.prisma.db.session.findMany({
+      where: { realmId, userId },
+      include: {
+        refreshTokens: {
+          select: { client: { select: { clientId: true } } },
+          distinct: ['clientId'],
+        },
+      },
+      orderBy: { lastSeenAt: 'desc' },
+    });
+    return rows.map(({ refreshTokens, ...row }) => ({
+      session: SessionMapper.toDomain(row),
+      clientIds: refreshTokens.map((token) => token.client.clientId).sort(),
+    }));
+  }
+
   async create(data: CreateSessionData): Promise<Session> {
     const row = await this.prisma.db.session.create({
       data: { ...data, amr: [...data.amr] },
@@ -41,5 +59,20 @@ export class PrismaSessionRepository extends SessionRepository {
 
   async delete(id: string): Promise<void> {
     await this.prisma.db.session.deleteMany({ where: { id } });
+  }
+
+  async deleteForUser(
+    realmId: string,
+    userId: string,
+    id: string,
+  ): Promise<boolean> {
+    const { count } = await this.prisma.db.session.deleteMany({
+      where: { id, realmId, userId },
+    });
+    return count > 0;
+  }
+
+  async deleteAllForUser(realmId: string, userId: string): Promise<void> {
+    await this.prisma.db.session.deleteMany({ where: { realmId, userId } });
   }
 }
