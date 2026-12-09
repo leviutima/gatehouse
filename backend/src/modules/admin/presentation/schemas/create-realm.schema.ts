@@ -21,6 +21,17 @@ export const createRealmSchema = z.object({
     .int()
     .optional()
     .meta({ description: 'Seconds' }),
+  bruteForceProtected: z.boolean().optional(),
+  maxLoginFailures: z.number().int().optional(),
+  lockoutDuration: z.number().int().optional().meta({ description: 'Seconds' }),
+  keyRotationDays: z.number().int().nullable().optional().meta({
+    description:
+      'Days between automatic signing key rotations. null turns automatic rotation off.',
+  }),
+  otpRequired: z.boolean().optional().meta({
+    description:
+      'Users must sign in with a code from an authenticator app. Users without one set it up at their next sign-in.',
+  }),
   admin: z
     .object({
       username: z.string().optional(),

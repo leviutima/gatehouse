@@ -93,6 +93,10 @@ describe('Admin users API (e2e)', () => {
       email: 'bob@shop.example',
       emailVerified: false,
       enabled: true,
+      loginFailures: 0,
+      lockedUntil: null,
+      otpConfigured: false,
+      anonymizedAt: null,
       createdAt: expect.any(String),
       updatedAt: expect.any(String),
     });
@@ -128,7 +132,8 @@ describe('Admin users API (e2e)', () => {
     const { body: second } = await http()
       .get(`${usersPath}?offset=1&limit=1`)
       .auth(shopToken, { type: 'bearer' })
-      .expect(200);
+      .expect(200)
+      .expect('X-Total-Count', '2');
 
     expect(all.map((user: { username: string }) => user.username)).toEqual([
       'ana',
@@ -137,6 +142,31 @@ describe('Admin users API (e2e)', () => {
     expect(second.map((user: { username: string }) => user.username)).toEqual([
       'bob',
     ]);
+  });
+
+  it('searches the whole realm by username or email', async () => {
+    const { body } = await http()
+      .get(`${usersPath}?search=BOB&limit=1`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(200)
+      .expect('X-Total-Count', '1');
+
+    expect(body.map((user: { username: string }) => user.username)).toEqual([
+      'bob',
+    ]);
+  });
+
+  it('matches LIKE wildcards in the search as plain text', async () => {
+    await http()
+      .get(`${usersPath}?search=%25`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(200)
+      .expect('X-Total-Count', '0');
+    await http()
+      .get(`${usersPath}?search=_`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(200)
+      .expect('X-Total-Count', '0');
   });
 
   it('rejects a page larger than 200', () => {
@@ -234,5 +264,83 @@ describe('Admin users API (e2e)', () => {
     await expect(
       app.get(PasswordHasher).verify(bob.passwordHash, 'a-brand-new-password'),
     ).resolves.toBe(true);
+  });
+
+  it('shows the lockout of a user and unlocks them', async () => {
+    const lockedUntil = new Date(Date.now() + 15 * 60 * 1000);
+    await prisma.user.update({
+      where: { id: bobId },
+      data: {
+        loginFailures: 5,
+        lastLoginFailureAt: new Date(),
+        lockedUntil,
+      },
+    });
+
+    await http()
+      .get(`${usersPath}/${bobId}`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(200)
+      .expect(({ body }) =>
+        expect(body).toMatchObject({
+          loginFailures: 5,
+          lockedUntil: lockedUntil.toISOString(),
+        }),
+      );
+
+    await http()
+      .delete(`${usersPath}/${bobId}/lockout`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(204);
+
+    await expect(
+      prisma.user.findUniqueOrThrow({ where: { id: bobId } }),
+    ).resolves.toMatchObject({
+      loginFailures: 0,
+      lastLoginFailureAt: null,
+      lockedUntil: null,
+    });
+  });
+
+  it('does not unlock a user of another realm through this realm', () => {
+    return http()
+      .delete(`${usersPath}/${otherAdminId}/lockout`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(404);
+  });
+
+  it('shows whether a user has an authenticator and removes it with the recovery codes', async () => {
+    const bob = await prisma.user.update({
+      where: { id: bobId },
+      data: { otpSecret: 'v1.encrypted', otpLastUsedStep: 1 },
+    });
+    await prisma.recoveryCode.create({
+      data: { realmId: bob.realmId, userId: bobId, codeHash: 'hash' },
+    });
+
+    await http()
+      .get(`${usersPath}/${bobId}`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(200)
+      .expect(({ body }) => expect(body.otpConfigured).toBe(true));
+
+    await http()
+      .delete(`${usersPath}/${bobId}/otp`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(204);
+
+    await expect(
+      prisma.user.findUniqueOrThrow({ where: { id: bobId } }),
+    ).resolves.toMatchObject({ otpSecret: null, otpLastUsedStep: null });
+    await expect(
+      prisma.recoveryCode.count({ where: { userId: bobId } }),
+    ).resolves.toBe(0);
+  });
+
+  it('does not reset the authenticator of a user of another realm', () => {
+    return http()
+      .delete(`${usersPath}/${otherAdminId}/otp`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(404);
   });
 });

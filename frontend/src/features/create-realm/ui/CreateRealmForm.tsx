@@ -1,11 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Alert, Button, Checkbox, Field, Input, Select } from '@leviutima/ds'
+import { Alert, Button, Checkbox, Input, Select } from '@leviutima/ds'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm, useWatch } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { createRealm, realmsQueryKey } from '@/entities/realm'
-import type { Realm } from '@/entities/realm'
-import { apiErrorCode, apiErrorMessage } from '@/shared/api'
-import { FormFooter, SettingsSection } from '@/shared/ui'
+import type { LoginIdentifier, Realm } from '@/entities/realm'
+import { apiErrorCode, apiErrorText } from '@/shared/api'
+import { translateMessage } from '@/shared/config'
+import { FormFooter, SettingField, SettingsSection, WithTip } from '@/shared/ui'
 import {
   createRealmSchema,
   emptyRealmForm,
@@ -17,7 +19,10 @@ interface CreateRealmFormProps {
   onCreated(realm: Realm): void
 }
 
+const identifierOrder = ['USERNAME_OR_EMAIL', 'USERNAME', 'EMAIL'] satisfies readonly LoginIdentifier[]
+
 export function CreateRealmForm({ onCreated }: CreateRealmFormProps) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const create = useMutation({
     mutationFn: (values: CreateRealmValues) => createRealm(toNewRealm(values)),
@@ -42,60 +47,98 @@ export function CreateRealmForm({ onCreated }: CreateRealmFormProps) {
     try {
       onCreated(await create.mutateAsync(values))
     } catch (error) {
-      const message = apiErrorMessage(error)
+      const message = apiErrorText(error, t, t('realms.create.failed'))
       switch (apiErrorCode(error)) {
         case 'realm_already_exists':
-          setError('name', { message: 'There is already a realm with this name.' })
+          setError('name', { message })
           break
         case 'weak_password':
           setError('adminPassword', { message })
           break
+        case 'invalid_username':
+          setError('adminUsername', { message })
+          break
         default:
-          setError('root', { message: message ?? 'The realm could not be created.' })
+          setError('root', { message })
       }
     }
   })
 
   return (
     <form onSubmit={onSubmit} noValidate>
-      <SettingsSection title="Realm" description="The name goes in every URL of the realm, including its issuer.">
+      <SettingsSection
+        title={t('realms.create.realmTitle')}
+        description={t('realms.create.realmDescription')}
+      >
         <div className="flex max-w-xl flex-col gap-4">
-          <Field
-            label="Name"
-            hint="Lowercase letters, digits and hyphens. Cannot change later."
-            error={errors.name?.message}
+          <SettingField
+            label={t('realms.create.name')}
+            tip={t('tips.realm.name')}
+            hint={t('realms.create.nameHint')}
+            error={translateMessage(t, errors.name?.message)}
             required
           >
             <Input {...register('name')} autoComplete="off" placeholder="shop" className="font-mono" />
-          </Field>
-          <Field label="Display name" error={errors.displayName?.message} required>
+          </SettingField>
+          <SettingField
+            label={t('realms.create.displayName')}
+            tip={t('tips.realm.displayName')}
+            error={translateMessage(t, errors.displayName?.message)}
+            required
+          >
             <Input {...register('displayName')} autoComplete="off" placeholder="Shop" />
-          </Field>
-          <Field label="Users sign in with" hint="Cannot change later.">
+          </SettingField>
+          <SettingField
+            label={t('realms.create.loginIdentifier')}
+            tip={t('tips.realm.loginIdentifier')}
+            hint={t('realms.create.loginIdentifierHint')}
+          >
             <Select {...register('loginIdentifier')}>
-              <option value="USERNAME_OR_EMAIL">Username or email</option>
-              <option value="USERNAME">Username</option>
-              <option value="EMAIL">Email</option>
+              {identifierOrder.map((identifier) => (
+                <option key={identifier} value={identifier}>
+                  {t(`realms.loginIdentifiers.${identifier}`)}
+                </option>
+              ))}
             </Select>
-          </Field>
+          </SettingField>
         </div>
       </SettingsSection>
-      <SettingsSection title="First admin" description="Someone who can manage this realm without an admin of master. You can add one later too.">
+      <SettingsSection
+        title={t('realms.create.adminTitle')}
+        description={t('realms.create.adminDescription')}
+      >
         <div className="flex max-w-xl flex-col gap-4">
-          <Checkbox {...register('withAdmin')} label="Create the first admin of the realm" />
+          <WithTip label={t('realms.create.withAdmin')} tip={t('tips.realm.withAdmin')}>
+            <Checkbox {...register('withAdmin')} label={t('realms.create.withAdmin')} />
+          </WithTip>
           {withAdmin && (
             <>
               {loginIdentifier !== 'EMAIL' && (
-                <Field label="Admin username" error={errors.adminUsername?.message} required>
+                <SettingField
+                  label={t('realms.create.adminUsername')}
+                  tip={t('tips.realm.adminUsername')}
+                  error={translateMessage(t, errors.adminUsername?.message)}
+                  required
+                >
                   <Input {...register('adminUsername')} autoComplete="off" />
-                </Field>
+                </SettingField>
               )}
-              <Field label="Admin email" error={errors.adminEmail?.message} required>
+              <SettingField
+                label={t('realms.create.adminEmail')}
+                tip={t('tips.realm.adminEmail')}
+                error={translateMessage(t, errors.adminEmail?.message)}
+                required
+              >
                 <Input {...register('adminEmail')} type="email" autoComplete="off" />
-              </Field>
-              <Field label="Admin password" error={errors.adminPassword?.message} required>
+              </SettingField>
+              <SettingField
+                label={t('realms.create.adminPassword')}
+                tip={t('tips.realm.adminPassword')}
+                error={translateMessage(t, errors.adminPassword?.message)}
+                required
+              >
                 <Input {...register('adminPassword')} type="password" autoComplete="new-password" />
-              </Field>
+              </SettingField>
             </>
           )}
         </div>
@@ -104,7 +147,7 @@ export function CreateRealmForm({ onCreated }: CreateRealmFormProps) {
         {errors.root && <Alert tone="error">{errors.root.message}</Alert>}
         <div>
           <Button type="submit" loading={isSubmitting}>
-            Create realm
+            {t('realms.create.submit')}
           </Button>
         </div>
       </FormFooter>

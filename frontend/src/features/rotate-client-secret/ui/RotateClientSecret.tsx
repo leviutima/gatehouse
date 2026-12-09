@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { clientQueryKey, rotateClientSecret } from '@/entities/client'
 import { ConfirmAction, SecretReveal } from '@/shared/ui'
 
@@ -8,6 +9,7 @@ interface RotateClientSecretProps {
 }
 
 export function RotateClientSecret({ realm, clientId }: RotateClientSecretProps) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const rotate = useMutation({
     mutationFn: () => rotateClientSecret(realm, clientId),
@@ -19,18 +21,14 @@ export function RotateClientSecret({ realm, clientId }: RotateClientSecretProps)
 
   return (
     <div className="flex flex-col items-start gap-3">
-      <p className="text-sm text-muted-foreground">
-        A new secret replaces the current one at once and revokes every token
-        this client has received. Services still using the old secret stop
-        getting tokens.
-      </p>
+      <p className="text-sm text-muted-foreground">{t('clients.secret.body')}</p>
       {rotate.data ? (
         <SecretReveal secret={rotate.data} />
       ) : (
         <ConfirmAction
-          label="Generate a new secret"
-          question="Replace the current secret?"
-          failure="Could not generate a secret."
+          label={t('clients.secret.action')}
+          question={t('clients.secret.question')}
+          failure={t('clients.secret.failure')}
           status={rotate}
           onConfirm={() => rotate.mutate()}
         />

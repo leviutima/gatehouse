@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from 'react-i18next'
 import { CreateRoleForm } from '@/features/create-role'
 import { PageHeader } from '@/shared/ui'
 import { RolesTable } from '@/widgets/roles-table'
@@ -7,17 +8,17 @@ interface RealmRolesPageProps {
 }
 
 export function RealmRolesPage({ realm }: RealmRolesPageProps) {
+  const { t } = useTranslation()
   const scope = { realm }
   return (
     <>
       <PageHeader
-        title="Realm roles"
+        title={t('roles.realmPage.title')}
         description={
-          <>
-            Roles that apply to the whole realm. They go in the{' '}
-            <code className="font-mono">realm_access</code> claim of every user
-            token.
-          </>
+          <Trans
+            i18nKey="roles.realmPage.description"
+            components={{ code: <code className="font-mono" /> }}
+          />
         }
       />
       <CreateRoleForm scope={scope} />

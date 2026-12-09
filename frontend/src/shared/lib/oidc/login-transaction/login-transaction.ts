@@ -6,9 +6,12 @@ const loginTransactionSchema = z.object({
   state: z.string().min(1),
   nonce: z.string().min(1),
   codeVerifier: z.string().min(1),
+  returnTo: z.string().default('/'),
 })
 
-export type LoginTransaction = z.infer<typeof loginTransactionSchema>
+export type LoginTransaction = z.output<typeof loginTransactionSchema>
+
+type NewLoginTransaction = z.input<typeof loginTransactionSchema>
 
 export type TransactionStorage = Pick<
   Storage,
@@ -17,7 +20,7 @@ export type TransactionStorage = Pick<
 
 export function saveLoginTransaction(
   storage: TransactionStorage,
-  transaction: LoginTransaction,
+  transaction: NewLoginTransaction,
 ): void {
   storage.setItem(STORAGE_KEY, JSON.stringify(transaction))
 }

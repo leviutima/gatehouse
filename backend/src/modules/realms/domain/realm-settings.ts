@@ -8,6 +8,12 @@ const ACCESS_TOKEN_LIFESPAN_MIN = 60;
 const ACCESS_TOKEN_LIFESPAN_MAX = 24 * 60 * 60;
 const SESSION_LIFESPAN_MIN = 5 * 60;
 const SESSION_LIFESPAN_MAX = 30 * 24 * 60 * 60;
+const MAX_LOGIN_FAILURES_MIN = 1;
+const MAX_LOGIN_FAILURES_MAX = 100;
+const LOCKOUT_DURATION_MIN = 60;
+const LOCKOUT_DURATION_MAX = 24 * 60 * 60;
+const KEY_ROTATION_DAYS_MIN = 1;
+const KEY_ROTATION_DAYS_MAX = 365;
 
 export const DEFAULT_SESSION_IDLE_TIMEOUT = 30 * 60;
 export const DEFAULT_SESSION_MAX_LIFESPAN = 10 * 60 * 60;
@@ -19,6 +25,9 @@ export interface RealmSettings {
   accessTokenLifespan?: number;
   sessionIdleTimeout?: number;
   sessionMaxLifespan?: number;
+  maxLoginFailures?: number;
+  lockoutDuration?: number;
+  keyRotationDays?: number | null;
 }
 
 export function assertValidRealmSettings({
@@ -28,6 +37,9 @@ export function assertValidRealmSettings({
   accessTokenLifespan,
   sessionIdleTimeout,
   sessionMaxLifespan,
+  maxLoginFailures,
+  lockoutDuration,
+  keyRotationDays,
 }: RealmSettings): void {
   if (!REALM_NAME_PATTERN.test(name)) {
     throw new InvalidRealmConfigurationError(
@@ -84,6 +96,42 @@ export function assertValidRealmSettings({
   ) {
     throw new InvalidRealmConfigurationError(
       'Session idle timeout cannot exceed the session max lifespan',
+    );
+  }
+  if (
+    maxLoginFailures !== undefined &&
+    !isIntegerBetween(
+      maxLoginFailures,
+      MAX_LOGIN_FAILURES_MIN,
+      MAX_LOGIN_FAILURES_MAX,
+    )
+  ) {
+    throw new InvalidRealmConfigurationError(
+      `Max login failures must be between ${MAX_LOGIN_FAILURES_MIN} and ${MAX_LOGIN_FAILURES_MAX}`,
+    );
+  }
+  if (
+    lockoutDuration !== undefined &&
+    !isIntegerBetween(
+      lockoutDuration,
+      LOCKOUT_DURATION_MIN,
+      LOCKOUT_DURATION_MAX,
+    )
+  ) {
+    throw new InvalidRealmConfigurationError(
+      `Lockout duration must be between ${LOCKOUT_DURATION_MIN} and ${LOCKOUT_DURATION_MAX} seconds`,
+    );
+  }
+  if (
+    typeof keyRotationDays === 'number' &&
+    !isIntegerBetween(
+      keyRotationDays,
+      KEY_ROTATION_DAYS_MIN,
+      KEY_ROTATION_DAYS_MAX,
+    )
+  ) {
+    throw new InvalidRealmConfigurationError(
+      `Key rotation must be every ${KEY_ROTATION_DAYS_MIN} to ${KEY_ROTATION_DAYS_MAX} days`,
     );
   }
 }

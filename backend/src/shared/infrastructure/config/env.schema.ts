@@ -24,6 +24,13 @@ export const envSchema = z
     GATEHOUSE_ADMIN_EMAIL: z.email().optional(),
     GATEHOUSE_ADMIN_PASSWORD: z.string().min(1).optional(),
     GATEHOUSE_ADMIN_CONSOLE_URL: z.url({ protocol: /^https?$/ }).optional(),
+    GATEHOUSE_TRUST_PROXY: z
+      .string()
+      .trim()
+      .transform((value) =>
+        value === '' ? false : /^[0-9]+$/.test(value) ? Number(value) : value,
+      )
+      .optional(),
   })
   .superRefine((env, ctx) => {
     const missing = ADMIN_KEYS.filter((key) => env[key] === undefined);

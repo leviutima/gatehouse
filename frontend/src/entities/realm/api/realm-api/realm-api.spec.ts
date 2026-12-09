@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { adminHttp } from '@/shared/api'
 import { fakeAdapter } from '@/shared/api/testing/fake-adapter.ts'
 import type { FakeResponse } from '@/shared/api/testing/fake-adapter.ts'
-import { createRealm, getRealm, listRealms, updateRealm } from './realm-api.ts'
+import { createRealm, deleteRealm, getRealm, listRealms, updateRealm } from './realm-api.ts'
 
 const master = {
   id: '1',
@@ -15,6 +15,11 @@ const master = {
   accessTokenLifespan: 300,
   sessionIdleTimeout: 1800,
   sessionMaxLifespan: 36000,
+  bruteForceProtected: true,
+  maxLoginFailures: 5,
+  lockoutDuration: 900,
+  otpRequired: false,
+  keyRotationDays: 90,
 }
 
 let lastBody: unknown
@@ -45,6 +50,7 @@ describe('listRealms', () => {
     ['has a realm without a name', [{ ...master, name: undefined }]],
     ['has a realm with an invalid status', [{ ...master, enabled: 'yes' }]],
     ['has an unknown login identifier', [{ ...master, loginIdentifier: 'PHONE' }]],
+    ['has no lockout duration', [{ ...master, lockoutDuration: undefined }]],
   ])('rejects an answer that %s', async (_name, data) => {
     answer({ status: 200, data })
 
@@ -70,5 +76,15 @@ describe('one realm', () => {
       'PATCH /admin/realms/shop',
     ])
     expect(JSON.parse(lastBody as string)).toEqual({ enabled: false })
+  })
+})
+
+describe('deleteRealm', () => {
+  it('deletes the realm by its name', async () => {
+    const requests = answer({ status: 204 })
+
+    await deleteRealm('shop')
+
+    expect(requests).toEqual(['DELETE /admin/realms/shop'])
   })
 })

@@ -6,6 +6,11 @@ export interface UserProps {
   emailVerified: boolean;
   passwordHash: string;
   enabled: boolean;
+  loginFailures: number;
+  lockedUntil: Date | null;
+  otpSecret: string | null;
+  otpLastUsedStep: number | null;
+  anonymizedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -18,6 +23,11 @@ export class User {
   readonly emailVerified: boolean;
   readonly passwordHash: string;
   readonly enabled: boolean;
+  readonly loginFailures: number;
+  readonly lockedUntil: Date | null;
+  readonly otpSecret: string | null;
+  readonly otpLastUsedStep: number | null;
+  readonly anonymizedAt: Date | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 
@@ -29,7 +39,24 @@ export class User {
     this.emailVerified = props.emailVerified;
     this.passwordHash = props.passwordHash;
     this.enabled = props.enabled;
+    this.loginFailures = props.loginFailures;
+    this.lockedUntil = props.lockedUntil;
+    this.otpSecret = props.otpSecret;
+    this.otpLastUsedStep = props.otpLastUsedStep;
+    this.anonymizedAt = props.anonymizedAt;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
+  }
+
+  get isAnonymized(): boolean {
+    return this.anonymizedAt !== null;
+  }
+
+  get hasOtp(): boolean {
+    return this.otpSecret !== null;
+  }
+
+  isLockedAt(now: Date): boolean {
+    return this.lockedUntil !== null && this.lockedUntil > now;
   }
 }

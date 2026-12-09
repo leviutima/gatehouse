@@ -6,10 +6,7 @@ import { Client } from '../../../clients/domain/entities/client.entity.js';
 import { GrantType } from '../../../clients/domain/grant-type.js';
 import { aRealm } from '../../../realms/testing/realm.fixture.js';
 import { Session } from '../../../sessions/domain/entities/session.entity.js';
-import { RealmTokenSigner } from '../../../signing-keys/application/services/realm-token-signer.js';
-import { SigningKeyProvisioner } from '../../../signing-keys/application/services/signing-key-provisioner.js';
-import { JoseEs256KeyPairGenerator } from '../../../signing-keys/infrastructure/crypto/jose-es256-key-pair-generator.js';
-import { JoseJwtSigner } from '../../../signing-keys/infrastructure/crypto/jose-jwt-signer.js';
+import { realTokenSigner } from '../../../signing-keys/testing/real-token-signer.js';
 import { InMemorySigningKeyRepository } from '../../../signing-keys/testing/in-memory-signing-key.repository.js';
 import { User } from '../../../users/domain/entities/user.entity.js';
 import { RealmIssuer } from '../realm-issuer.js';
@@ -51,6 +48,11 @@ describe('IdTokenIssuer', () => {
     emailVerified: true,
     passwordHash: 'hash',
     enabled: true,
+    loginFailures: 0,
+    lockedUntil: null,
+    otpSecret: null,
+    otpLastUsedStep: null,
+    anonymizedAt: null,
     createdAt: TEST_NOW,
     updatedAt: TEST_NOW,
   });
@@ -62,6 +64,9 @@ describe('IdTokenIssuer', () => {
     authTime,
     lastSeenAt: TEST_NOW,
     expiresAt: new Date(TEST_NOW.getTime() + 3_600_000),
+    amr: ['pwd', 'otp'],
+    ipAddress: null,
+    userAgent: null,
     createdAt: authTime,
   });
 
@@ -73,15 +78,7 @@ describe('IdTokenIssuer', () => {
     const encryptor = new FakeKeyEncryptor();
     issuer = new IdTokenIssuer(
       new FakeRealmIssuer(),
-      new RealmTokenSigner(
-        new SigningKeyProvisioner(
-          keys,
-          new JoseEs256KeyPairGenerator(),
-          encryptor,
-        ),
-        encryptor,
-        new JoseJwtSigner(),
-      ),
+      realTokenSigner(keys, encryptor),
       new FixedClock(),
     );
   });
@@ -118,6 +115,7 @@ describe('IdTokenIssuer', () => {
       exp: nowSeconds + 600,
       auth_time: authTime.getTime() / 1000,
       sid: 'session-1',
+      amr: ['pwd', 'otp'],
       nonce: 'nonce-1',
     });
   });

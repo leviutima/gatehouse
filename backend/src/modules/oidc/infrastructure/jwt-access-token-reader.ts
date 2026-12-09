@@ -37,7 +37,10 @@ export class JwtAccessTokenReader extends AccessTokenReader {
       return null;
     }
 
-    const keys = await this.signingKeyRepository.findPublished(realm.id);
+    const keys = await this.signingKeyRepository.findPublished(
+      realm.id,
+      this.clock.now(),
+    );
     const key = keys.find(({ kid }) => kid === unverified.kid);
     if (!key) {
       return null;

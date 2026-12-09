@@ -133,7 +133,7 @@ describe('Logout endpoint (e2e)', () => {
     await http()
       .get(logoutUrl({ id_token_hint: idToken }))
       .expect(200)
-      .expect(({ text }) => expect(text).toContain('You are signed out'));
+      .expect(({ text }) => expect(text).toContain('Você saiu da sua conta'));
 
     await refresh(refreshToken).expect(400);
   });
@@ -147,7 +147,7 @@ describe('Logout endpoint (e2e)', () => {
       )
       .set('Cookie', sessionCookie)
       .expect(200);
-    expect(page.text).toContain('Do you want to sign out');
+    expect(page.text).toContain('Você quer sair de');
     await refresh(refreshToken).expect(200);
 
     const csrfToken = /name="csrf_token" value="([^"]+)"/.exec(page.text)![1];

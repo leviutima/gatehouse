@@ -34,6 +34,7 @@ export interface BrowserLogin {
   scope?: string;
   nonce?: string;
   dpopJkt?: string;
+  userAgent?: string;
 }
 
 export interface BrowserLoginResult {
@@ -75,6 +76,7 @@ export async function signInThroughBrowser(
   const signedIn = await request(app.getHttpServer())
     .post(`${authPath}?${query}`)
     .set('Cookie', cookieFrom(page, 'GATEHOUSE_LOGIN_CSRF')!)
+    .set(login.userAgent ? { 'User-Agent': login.userAgent } : {})
     .type('form')
     .send({
       csrf_token: csrfToken,

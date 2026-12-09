@@ -41,6 +41,11 @@ model Realm {
   accessTokenLifespan Int             @default(300) @map("access_token_lifespan")
   sessionIdleTimeout  Int             @default(1800) @map("session_idle_timeout")
   sessionMaxLifespan  Int             @default(36000) @map("session_max_lifespan")
+  bruteForceProtected Boolean         @default(true) @map("brute_force_protected")
+  maxLoginFailures    Int             @default(5) @map("max_login_failures")
+  lockoutDuration     Int             @default(900) @map("lockout_duration")
+  otpRequired         Boolean         @default(false) @map("otp_required")
+  keyRotationDays     Int?            @default(90) @map("key_rotation_days")
   createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime        @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -55,21 +60,29 @@ model Realm {
 }
 
 model User {
-  id            String   @id @default(uuid(7)) @db.Uuid
-  realmId       String   @map("realm_id") @db.Uuid
-  username      String   @db.Citext
-  email         String   @db.Citext
-  emailVerified Boolean  @default(false) @map("email_verified")
-  passwordHash  String   @map("password_hash")
-  enabled       Boolean  @default(true)
-  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  realmId            String    @map("realm_id") @db.Uuid
+  username           String    @db.Citext
+  email              String    @db.Citext
+  emailVerified      Boolean   @default(false) @map("email_verified")
+  passwordHash       String    @map("password_hash")
+  enabled            Boolean   @default(true)
+  loginFailures      Int       @default(0) @map("login_failures")
+  lastLoginFailureAt DateTime? @map("last_login_failure_at") @db.Timestamptz
+  lockedUntil        DateTime? @map("locked_until") @db.Timestamptz
+  otpSecret          String?   @map("otp_secret")
+  otpLastUsedStep    Int?      @map("otp_last_used_step")
+  anonymizedAt       DateTime? @map("anonymized_at") @db.Timestamptz
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
   realm              Realm               @relation(fields: [realmId], references: [id], onDelete: Cascade)
   roles              UserRole[]
   sessions           Session[]
   authorizationCodes AuthorizationCode[]
   refreshTokens      RefreshToken[]
+  recoveryCodes      RecoveryCode[]
+  loginChallenges    LoginChallenge[]
 
   @@unique([realmId, username])
   @@unique([realmId, email])
@@ -99,6 +112,7 @@ model Client {
   authorizationCodes AuthorizationCode[]
   refreshTokens      RefreshToken[]
   roles              Role[]
+  loginChallenges    LoginChallenge[]
 
   @@unique([realmId, clientId])
   @@unique([realmId, id])
@@ -112,6 +126,7 @@ model SigningKey {
   status              SigningKeyStatus
   publicJwk           Json             @map("public_jwk")
   encryptedPrivateKey String           @map("encrypted_private_key")
+  retireAt            DateTime?        @map("retire_at") @db.Timestamptz
   createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime         @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -161,6 +176,9 @@ model Session {
   authTime   DateTime @map("auth_time") @db.Timestamptz
   lastSeenAt DateTime @map("last_seen_at") @db.Timestamptz
   expiresAt  DateTime @map("expires_at") @db.Timestamptz
+  amr        String[] @default(["pwd"])
+  ipAddress  String?  @map("ip_address")
+  userAgent  String?  @map("user_agent")
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   realm              Realm               @relation(fields: [realmId], references: [id], onDelete: Cascade)
@@ -239,4 +257,37 @@ model DpopProofJti {
   @@id([jkt, jti])
   @@index([expiresAt])
   @@map("dpop_proof_jtis")
+}
+
+model RecoveryCode {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  realmId   String    @map("realm_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @map("code_hash")
+  usedAt    DateTime? @map("used_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [realmId, userId], references: [realmId, id], onDelete: Cascade)
+
+  @@unique([userId, codeHash])
+  @@map("user_recovery_codes")
+}
+
+model LoginChallenge {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  realmId          String    @map("realm_id") @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  clientId         String    @map("client_id") @db.Uuid
+  tokenHash        String    @unique @map("token_hash")
+  pendingOtpSecret String?   @map("pending_otp_secret")
+  verifiedAt       DateTime? @map("verified_at") @db.Timestamptz
+  attempts         Int       @default(0)
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user   User   @relation(fields: [realmId, userId], references: [realmId, id], onDelete: Cascade)
+  client Client @relation(fields: [realmId, clientId], references: [realmId, id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("login_challenges")
 }

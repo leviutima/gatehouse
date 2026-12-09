@@ -1,3 +1,5 @@
+import { AxiosHeaders } from 'axios'
+import { z } from 'zod'
 import { adminHttp } from '@/shared/api'
 import { userListSchema, userSchema } from '../../model/user-schema/user.schema.ts'
 import type { User } from '../../model/user-schema/user.schema.ts'
@@ -5,7 +7,15 @@ import type { User } from '../../model/user-schema/user.schema.ts'
 export interface UserPage {
   offset: number
   limit: number
+  search?: string
 }
+
+export interface UserList {
+  users: User[]
+  total: number
+}
+
+const totalSchema = z.coerce.number().int().min(0)
 
 export interface NewUser {
   username?: string
@@ -26,14 +36,14 @@ function userPath(realm: string, userId: string): string {
   return `${usersPath(realm)}/${encodeURIComponent(userId)}`
 }
 
-export async function listUsers(
-  realm: string,
-  page: UserPage,
-): Promise<User[]> {
+export async function listUsers(realm: string, page: UserPage): Promise<UserList> {
   const response = await adminHttp.get<unknown>(usersPath(realm), {
     params: page,
   })
-  return userListSchema.parse(response.data)
+  return {
+    users: userListSchema.parse(response.data),
+    total: totalSchema.parse(AxiosHeaders.from(response.headers as AxiosHeaders).get('x-total-count')),
+  }
 }
 
 export async function getUser(realm: string, userId: string): Promise<User> {
@@ -64,4 +74,21 @@ export async function setUserPassword(
   password: string,
 ): Promise<void> {
   await adminHttp.put(`${userPath(realm, userId)}/password`, { password })
+}
+
+export async function unlockUser(realm: string, userId: string): Promise<void> {
+  await adminHttp.delete(`${userPath(realm, userId)}/lockout`)
+}
+
+export async function resetUserOtp(realm: string, userId: string): Promise<void> {
+  await adminHttp.delete(`${userPath(realm, userId)}/otp`)
+}
+
+export async function anonymizeUser(realm: string, userId: string): Promise<User> {
+  const response = await adminHttp.post<unknown>(`${userPath(realm, userId)}/anonymize`)
+  return userSchema.parse(response.data)
+}
+
+export async function deleteUser(realm: string, userId: string): Promise<void> {
+  await adminHttp.delete(userPath(realm, userId))
 }

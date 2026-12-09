@@ -6,6 +6,12 @@ export const userIdSchema = z.uuid();
 export const listUsersQuerySchema = z.object({
   offset: z.coerce.number().int().min(0).default(0),
   limit: z.coerce.number().int().min(1).max(200).default(50),
+  search: z
+    .string()
+    .trim()
+    .max(255)
+    .optional()
+    .transform((value) => value || undefined),
 });
 
 export type ListUsersQuery = z.infer<typeof listUsersQuerySchema>;
@@ -40,6 +46,22 @@ export const userResponseSchema = z.object({
   email: z.string(),
   emailVerified: z.boolean(),
   enabled: z.boolean(),
+  loginFailures: z.number().int().meta({
+    description:
+      'Consecutive wrong passwords counted by the brute force protection',
+  }),
+  lockedUntil: z.iso.datetime().nullable().meta({
+    description:
+      'When the lockout ends. The user is locked only while this is in the future.',
+  }),
+  otpConfigured: z.boolean().meta({
+    description:
+      'Whether the user signs in with a code from an authenticator app',
+  }),
+  anonymizedAt: z.iso.datetime().nullable().meta({
+    description:
+      'When the personal data of the user was wiped. An anonymized user keeps only the id and cannot be changed or sign in.',
+  }),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -53,6 +75,10 @@ export function toUserResponse(user: User): UserResponse {
     email: user.email,
     emailVerified: user.emailVerified,
     enabled: user.enabled,
+    loginFailures: user.loginFailures,
+    lockedUntil: user.lockedUntil?.toISOString() ?? null,
+    otpConfigured: user.hasOtp,
+    anonymizedAt: user.anonymizedAt?.toISOString() ?? null,
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),
   };

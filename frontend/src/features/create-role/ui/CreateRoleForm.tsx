@@ -1,8 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Alert, Button, Field, Input } from '@leviutima/ds'
+import { Alert, Button, Input } from '@leviutima/ds'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import type { RoleScope } from '@/entities/role'
-import { apiErrorCode, apiErrorMessage } from '@/shared/api'
+import { apiErrorCode, apiErrorText } from '@/shared/api'
+import { translateMessage } from '@/shared/config'
+import { SettingField } from '@/shared/ui'
 import { useCreateRole } from '../api/use-create-role/use-create-role.ts'
 import { createRoleSchema } from '../model/create-role-schema/create-role.schema.ts'
 import type { CreateRoleValues } from '../model/create-role-schema/create-role.schema.ts'
@@ -12,6 +15,7 @@ interface CreateRoleFormProps {
 }
 
 export function CreateRoleForm({ scope }: CreateRoleFormProps) {
+  const { t } = useTranslation()
   const createRole = useCreateRole(scope)
   const {
     register,
@@ -32,16 +36,17 @@ export function CreateRoleForm({ scope }: CreateRoleFormProps) {
       switch (apiErrorCode(error)) {
         case 'role_already_exists':
           setError('name', {
-            message: `This ${scope.clientId === undefined ? 'realm' : 'client'} already has a role with this name.`,
+            message:
+              scope.clientId === undefined
+                ? t('roles.create.existsInRealm')
+                : t('roles.create.existsInClient'),
           })
           break
         case 'invalid_role_name':
-          setError('name', { message: apiErrorMessage(error) })
+          setError('name', { message: apiErrorText(error, t, t('roles.create.failed')) })
           break
         default:
-          setError('root', {
-            message: apiErrorMessage(error) ?? 'The role could not be created.',
-          })
+          setError('root', { message: apiErrorText(error, t, t('roles.create.failed')) })
       }
     }
   })
@@ -49,19 +54,28 @@ export function CreateRoleForm({ scope }: CreateRoleFormProps) {
   return (
     <form onSubmit={onSubmit} noValidate className="mb-6 flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-[1fr_2fr_auto] sm:items-start">
-        <Field label="Name" error={errors.name?.message} required>
+        <SettingField
+          label={t('roles.create.name')}
+          tip={t('tips.role.name')}
+          error={translateMessage(t, errors.name?.message)}
+          required
+        >
           <Input
             {...register('name')}
             autoComplete="off"
             placeholder="billing:read"
             className="font-mono"
           />
-        </Field>
-        <Field label="Description" error={errors.description?.message}>
+        </SettingField>
+        <SettingField
+          label={t('roles.create.description')}
+          tip={t('tips.role.description')}
+          error={translateMessage(t, errors.description?.message)}
+        >
           <Input {...register('description')} autoComplete="off" />
-        </Field>
+        </SettingField>
         <Button type="submit" loading={isSubmitting} className="sm:mt-6">
-          Create role
+          {t('roles.create.submit')}
         </Button>
       </div>
       {errors.root && <Alert tone="error">{errors.root.message}</Alert>}

@@ -30,7 +30,7 @@ export class UpdateUserUseCase {
     changes,
   }: UpdateUserInput): Promise<User> {
     const realm = await this.finder.realm(realmName);
-    const user = await this.finder.user(realm, userId);
+    const user = await this.finder.activeUser(realm, userId);
 
     if (
       changes.enabled === false &&

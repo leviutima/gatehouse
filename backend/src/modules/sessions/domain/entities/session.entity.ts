@@ -6,6 +6,9 @@ export interface SessionProps {
   authTime: Date;
   lastSeenAt: Date;
   expiresAt: Date;
+  amr: readonly string[];
+  ipAddress: string | null;
+  userAgent: string | null;
   createdAt: Date;
 }
 
@@ -17,6 +20,9 @@ export class Session {
   readonly authTime: Date;
   readonly lastSeenAt: Date;
   readonly expiresAt: Date;
+  readonly amr: readonly string[];
+  readonly ipAddress: string | null;
+  readonly userAgent: string | null;
   readonly createdAt: Date;
 
   constructor(props: SessionProps) {
@@ -27,6 +33,9 @@ export class Session {
     this.authTime = props.authTime;
     this.lastSeenAt = props.lastSeenAt;
     this.expiresAt = props.expiresAt;
+    this.amr = props.amr;
+    this.ipAddress = props.ipAddress;
+    this.userAgent = props.userAgent;
     this.createdAt = props.createdAt;
   }
 

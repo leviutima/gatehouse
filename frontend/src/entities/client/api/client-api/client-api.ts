@@ -87,3 +87,7 @@ export async function revokeClientTokens(
   )
   return clientSchema.parse(response.data)
 }
+
+export async function deleteClient(realm: string, clientId: string): Promise<void> {
+  await adminHttp.delete(clientPath(realm, clientId))
+}

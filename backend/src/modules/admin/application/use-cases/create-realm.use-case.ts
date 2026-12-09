@@ -19,6 +19,8 @@ import type { User } from '../../../users/domain/entities/user.entity.js';
 
 export interface CreateRealmInput extends RealmSettings {
   loginIdentifier?: LoginIdentifier;
+  bruteForceProtected?: boolean;
+  otpRequired?: boolean;
   admin?: RegisterUserInput;
 }
 
@@ -58,6 +60,11 @@ export class CreateRealmUseCase {
         accessTokenLifespan: input.accessTokenLifespan,
         sessionIdleTimeout,
         sessionMaxLifespan,
+        bruteForceProtected: input.bruteForceProtected,
+        maxLoginFailures: input.maxLoginFailures,
+        lockoutDuration: input.lockoutDuration,
+        otpRequired: input.otpRequired,
+        keyRotationDays: input.keyRotationDays,
       });
       await this.adminRoles.ensureAdminRole(realm.id);
       const admin = input.admin

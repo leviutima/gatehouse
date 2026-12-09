@@ -1,6 +1,7 @@
 import { Button } from '@leviutima/ds'
 import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 interface CopyButtonProps {
   value: string
@@ -8,13 +9,14 @@ interface CopyButtonProps {
 }
 
 export function CopyButton({ value, label }: CopyButtonProps) {
+  const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
 
   return (
     <Button
       variant="ghost"
       size="sm"
-      aria-label={copied ? 'Copied' : label}
+      aria-label={copied ? t('common.copied') : label}
       title={label}
       onClick={() =>
         void navigator.clipboard.writeText(value).then(() => {

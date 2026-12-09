@@ -11,6 +11,11 @@ export const UserMapper = {
       emailVerified: row.emailVerified,
       passwordHash: row.passwordHash,
       enabled: row.enabled,
+      loginFailures: row.loginFailures,
+      lockedUntil: row.lockedUntil,
+      otpSecret: row.otpSecret,
+      otpLastUsedStep: row.otpLastUsedStep,
+      anonymizedAt: row.anonymizedAt,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     });

@@ -12,6 +12,11 @@ export interface RealmSettings {
   accessTokenLifespan: number
   sessionIdleTimeout: number
   sessionMaxLifespan: number
+  bruteForceProtected: boolean
+  maxLoginFailures: number
+  lockoutDuration: number
+  otpRequired: boolean
+  keyRotationDays: number | null
 }
 
 export interface NewRealm {
@@ -46,4 +51,8 @@ export async function updateRealm(
 ): Promise<Realm> {
   const response = await adminHttp.patch<unknown>(realmPath(name), changes)
   return realmSchema.parse(response.data)
+}
+
+export async function deleteRealm(name: string): Promise<void> {
+  await adminHttp.delete(realmPath(name))
 }

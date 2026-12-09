@@ -1,0 +1,22 @@
+export const common = {
+  appName: 'Gatehouse',
+  adminConsole: 'Console de administração',
+  saveChanges: 'Salvar alterações',
+  saved: 'Salvo.',
+  confirm: 'Confirmar',
+  cancel: 'Cancelar',
+  tryAgain: 'Tentar novamente',
+  copied: 'Copiado',
+  enabled: 'Habilitado',
+  disabled: 'Desabilitado',
+  locked: 'Bloqueado',
+  empty: '—',
+  moreAbout: 'Mais sobre {{label}}',
+  filtered: '{{shown, number}} de {{total}}',
+  clearFilter: 'Limpar filtro',
+  secret: {
+    title: 'Copie o secret agora',
+    body: 'O Gatehouse guarda apenas o hash, então não consegue mostrar este secret de novo.',
+    copy: 'Copiar o secret',
+  },
+}

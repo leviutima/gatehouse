@@ -8,6 +8,7 @@ import {
   TableRow,
 } from '@leviutima/ds'
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { useClientsQuery } from '@/entities/client'
 import { SessionExpiredError } from '@/entities/session'
 import { LoadFailed } from '@/shared/ui'
@@ -17,25 +18,26 @@ interface ClientsTableProps {
 }
 
 export function ClientsTable({ realm }: ClientsTableProps) {
+  const { t } = useTranslation()
   const { data, error, isFetching, refetch } = useClientsQuery(realm)
 
   if ((isFetching && !data) || error instanceof SessionExpiredError) {
-    return <p className="text-sm text-muted-foreground">Loading clients…</p>
+    return <p className="text-sm text-muted-foreground">{t('clients.list.loading')}</p>
   }
   if (!data) {
-    return <LoadFailed what="clients" onRetry={() => void refetch()} />
+    return <LoadFailed message={t('clients.list.loadFailed')} onRetry={() => void refetch()} />
   }
   if (data.length === 0) {
-    return <p className="text-sm text-muted-foreground">No clients yet.</p>
+    return <p className="text-sm text-muted-foreground">{t('clients.list.empty')}</p>
   }
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead className="w-1/3">Client id</TableHead>
-          <TableHead>Name</TableHead>
-          <TableHead>Type</TableHead>
-          <TableHead>Status</TableHead>
+          <TableHead className="w-1/3">{t('clients.list.clientId')}</TableHead>
+          <TableHead>{t('clients.list.name')}</TableHead>
+          <TableHead>{t('clients.list.type')}</TableHead>
+          <TableHead>{t('clients.list.status')}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -52,11 +54,11 @@ export function ClientsTable({ realm }: ClientsTableProps) {
             </TableCell>
             <TableCell>{client.name}</TableCell>
             <TableCell className="text-muted-foreground">
-              {client.type === 'PUBLIC' ? 'Public' : 'Confidential'}
+              {t(`clients.types.${client.type}`)}
             </TableCell>
             <TableCell>
               <Badge variant={client.enabled ? 'solid' : 'outline'}>
-                {client.enabled ? 'Enabled' : 'Disabled'}
+                {client.enabled ? t('common.enabled') : t('common.disabled')}
               </Badge>
             </TableCell>
           </TableRow>

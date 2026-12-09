@@ -1,8 +1,10 @@
-import { Checkbox, Field, Input, Radio, Switch, Textarea } from '@leviutima/ds'
+import { Checkbox, Input, Radio, Switch, Textarea } from '@leviutima/ds'
 import { useId } from 'react'
 import type { FieldErrors, UseFormRegister } from 'react-hook-form'
-import type { GrantType } from '@/entities/client'
-import { SettingsSection } from '@/shared/ui'
+import { useTranslation } from 'react-i18next'
+import { grantTypes } from '@/entities/client'
+import { translateMessage } from '@/shared/config'
+import { InfoTip, SettingField, SettingsSection, WithTip } from '@/shared/ui'
 import type { ClientFormValues } from '../model/client-form-schema/client-form.schema.ts'
 
 interface ClientFieldsetProps {
@@ -12,43 +14,32 @@ interface ClientFieldsetProps {
   type: ClientFormValues['type']
 }
 
-const grants: { value: GrantType; label: string; hint: string }[] = [
-  {
-    value: 'AUTHORIZATION_CODE',
-    label: 'Authorization code',
-    hint: 'Users sign in through the Gatehouse login page.',
-  },
-  {
-    value: 'REFRESH_TOKEN',
-    label: 'Refresh token',
-    hint: 'Renews user tokens without a new sign-in.',
-  },
-  {
-    value: 'CLIENT_CREDENTIALS',
-    label: 'Client credentials',
-    hint: 'A service calls APIs as itself, without a user.',
-  },
-]
-
 export function ClientFieldset({
   mode,
   register,
   errors,
   type,
 }: ClientFieldsetProps) {
+  const { t } = useTranslation()
+  const typeLegendId = useId()
   const dpopHintId = useId()
 
   return (
     <>
       <SettingsSection
-        title="Identity"
-        description="How the client introduces itself in OAuth requests."
+        title={t('clients.form.identityTitle')}
+        description={t('clients.form.identityDescription')}
       >
         <div className="flex max-w-xl flex-col gap-4">
-          <Field
-            label="Client id"
-            hint={mode === 'edit' ? 'Cannot change after creation.' : 'Sent as client_id. Cannot change later.'}
-            error={errors.clientId?.message}
+          <SettingField
+            label={t('clients.form.clientId')}
+            tip={t('tips.client.clientId')}
+            hint={
+              mode === 'edit'
+                ? t('clients.form.clientIdHintEdit')
+                : t('clients.form.clientIdHintCreate')
+            }
+            error={translateMessage(t, errors.clientId?.message)}
             required
           >
             <Input
@@ -58,91 +49,131 @@ export function ClientFieldset({
               placeholder="billing"
               className="font-mono"
             />
-          </Field>
-          <Field label="Name" error={errors.name?.message} required>
-            <Input {...register('name')} autoComplete="off" placeholder="Billing service" />
-          </Field>
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-sm font-medium">Type</legend>
+          </SettingField>
+          <SettingField
+            label={t('clients.form.name')}
+            tip={t('tips.client.name')}
+            error={translateMessage(t, errors.name?.message)}
+            required
+          >
+            <Input
+              {...register('name')}
+              autoComplete="off"
+              placeholder={t('clients.form.namePlaceholder')}
+            />
+          </SettingField>
+          <fieldset aria-labelledby={typeLegendId} className="flex flex-col gap-2">
+            <legend className="mb-2 flex items-center gap-1 text-sm font-medium">
+              <span id={typeLegendId}>{t('clients.form.type')}</span>
+              <InfoTip label={t('clients.form.type')}>{t('tips.client.type')}</InfoTip>
+            </legend>
             {mode === 'create' ? (
               <>
                 <Radio
                   {...register('type')}
                   value="CONFIDENTIAL"
-                  label="Confidential: runs on a server and keeps a secret"
+                  label={t('clients.form.typeConfidential')}
                 />
                 <Radio
                   {...register('type')}
                   value="PUBLIC"
-                  label="Public: runs in a browser or an app and cannot keep a secret"
+                  label={t('clients.form.typePublic')}
                 />
               </>
             ) : (
               <p className="text-sm text-muted-foreground">
-                {type === 'PUBLIC' ? 'Public' : 'Confidential'}. Cannot change after creation.
+                {t('clients.form.typeFixed', { type: t(`clients.types.${type}`) })}
               </p>
             )}
           </fieldset>
         </div>
       </SettingsSection>
 
-      <SettingsSection title="Grants" description="The ways this client is allowed to get tokens.">
+      <SettingsSection
+        title={t('clients.form.grantsTitle')}
+        description={t('clients.form.grantsDescription')}
+      >
         <fieldset className="flex flex-col gap-3">
-          <legend className="sr-only">Grants</legend>
-          {grants.map((grant) => (
-            <div key={grant.value}>
-              <Checkbox {...register('grantTypes')} value={grant.value} label={grant.label} />
-              <p className="ml-6 text-xs text-muted-foreground">{grant.hint}</p>
-            </div>
-          ))}
+          <legend className="sr-only">{t('clients.form.grantsTitle')}</legend>
+          {grantTypes.map((grant) => {
+            const label = t(`clients.form.grants.${grant}.label`)
+            return (
+              <div key={grant}>
+                <WithTip label={label} tip={t(`tips.client.grants.${grant}`)}>
+                  <Checkbox {...register('grantTypes')} value={grant} label={label} />
+                </WithTip>
+                <p className="ml-6 text-xs text-muted-foreground">
+                  {t(`clients.form.grants.${grant}.hint`)}
+                </p>
+              </div>
+            )
+          })}
           {errors.grantTypes && (
             <p className="text-xs text-foreground" role="alert">
-              {errors.grantTypes.message}
+              {translateMessage(t, errors.grantTypes.message)}
             </p>
           )}
         </fieldset>
       </SettingsSection>
 
       <SettingsSection
-        title="URLs"
-        description="Where Gatehouse may send users back, and which browser origins may call it. One per line."
+        title={t('clients.form.urlsTitle')}
+        description={t('clients.form.urlsDescription')}
       >
         <div className="flex max-w-xl flex-col gap-4">
-          <Field label="Redirect URIs" hint="Required with the authorization code grant.">
+          <SettingField
+            label={t('clients.form.redirectUris')}
+            tip={t('tips.client.redirectUris')}
+            hint={t('clients.form.redirectUrisHint')}
+          >
             <Textarea {...register('redirectUris')} rows={3} className="font-mono text-sm" />
-          </Field>
-          <Field label="Post-logout redirect URIs">
-            <Textarea {...register('postLogoutRedirectUris')} rows={2} className="font-mono text-sm" />
-          </Field>
-          <Field label="Web origins" hint="Allowed to call the token, userinfo and admin endpoints (CORS).">
+          </SettingField>
+          <SettingField
+            label={t('clients.form.postLogoutRedirectUris')}
+            tip={t('tips.client.postLogoutRedirectUris')}
+          >
+            <Textarea
+              {...register('postLogoutRedirectUris')}
+              rows={2}
+              className="font-mono text-sm"
+            />
+          </SettingField>
+          <SettingField
+            label={t('clients.form.webOrigins')}
+            tip={t('tips.client.webOrigins')}
+            hint={t('clients.form.webOriginsHint')}
+          >
             <Textarea {...register('webOrigins')} rows={2} className="font-mono text-sm" />
-          </Field>
+          </SettingField>
         </div>
       </SettingsSection>
 
       <SettingsSection
-        title="Token binding"
-        description="Ties tokens to a key the client holds, so a stolen token is useless without that key."
+        title={t('clients.form.bindingTitle')}
+        description={t('clients.form.bindingDescription')}
       >
         <div className="flex max-w-xl flex-col gap-1">
-          <Switch
-            {...register('requireDpop')}
-            label="Require DPoP"
-            aria-describedby={dpopHintId}
-          />
+          <WithTip label={t('clients.form.requireDpop')} tip={t('tips.client.requireDpop')}>
+            <Switch
+              {...register('requireDpop')}
+              label={t('clients.form.requireDpop')}
+              aria-describedby={dpopHintId}
+            />
+          </WithTip>
           <p id={dpopHintId} className="ml-10 text-xs text-muted-foreground">
-            Gatehouse refuses tokens to this client unless every token request carries a DPoP
-            proof of possession of its key (RFC 9449). Turn on only if the client sends DPoP proofs.
+            {t('clients.form.requireDpopHelp')}
           </p>
         </div>
       </SettingsSection>
 
       {mode === 'edit' && (
         <SettingsSection
-          title="Status"
-          description="A disabled client cannot get new tokens or refresh old ones."
+          title={t('clients.form.statusTitle')}
+          description={t('clients.form.statusDescription')}
         >
-          <Switch {...register('enabled')} label="Enabled" />
+          <WithTip label={t('clients.form.enabled')} tip={t('tips.client.enabled')}>
+            <Switch {...register('enabled')} label={t('clients.form.enabled')} />
+          </WithTip>
         </SettingsSection>
       )}
     </>

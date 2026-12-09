@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -8,6 +9,7 @@ import {
   Post,
   Put,
   Query,
+  Res,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -23,7 +25,10 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { z } from 'zod';
+import type { Principal } from '../../../../shared/application/auth/principal.js';
+import { CurrentUser } from '../../../../shared/presentation/decorators/current-user.decorator.js';
 import { errorResponseSchema } from '../../../../shared/presentation/openapi/error-response.schema.js';
 import { openApiSchema } from '../../../../shared/presentation/openapi/openapi-schema.js';
 import { ZodValidationPipe } from '../../../../shared/presentation/pipes/zod-validation.pipe.js';
@@ -31,6 +36,10 @@ import { CreateUserUseCase } from '../../../users/application/use-cases/create-u
 import { GetUserUseCase } from '../../../users/application/use-cases/get-user.use-case.js';
 import { ListUsersUseCase } from '../../../users/application/use-cases/list-users.use-case.js';
 import { ResetUserPasswordUseCase } from '../../../users/application/use-cases/reset-user-password.use-case.js';
+import { UnlockUserUseCase } from '../../../users/application/use-cases/unlock-user.use-case.js';
+import { ResetUserOtpUseCase } from '../../../mfa/application/use-cases/reset-user-otp.use-case.js';
+import { AnonymizeUserUseCase } from '../../application/use-cases/anonymize-user.use-case.js';
+import { DeleteUserUseCase } from '../../application/use-cases/delete-user.use-case.js';
 import { UpdateUserUseCase } from '../../application/use-cases/update-user.use-case.js';
 import { RealmAdmin } from '../decorators/admin-access.decorator.js';
 import type {
@@ -64,19 +73,42 @@ export class AdminUsersController {
     private readonly getUser: GetUserUseCase,
     private readonly updateUser: UpdateUserUseCase,
     private readonly resetUserPassword: ResetUserPasswordUseCase,
+    private readonly unlockUser: UnlockUserUseCase,
+    private readonly resetUserOtp: ResetUserOtpUseCase,
+    private readonly anonymizeUser: AnonymizeUserUseCase,
+    private readonly deleteUser: DeleteUserUseCase,
   ) {}
 
   @Get()
   @ApiOperation({ summary: 'List the users of a realm' })
   @ApiQuery({ name: 'offset', required: false, example: 0 })
   @ApiQuery({ name: 'limit', required: false, example: 50 })
-  @ApiOkResponse({ schema: openApiSchema(z.array(userResponseSchema)) })
+  @ApiQuery({
+    name: 'search',
+    required: false,
+    example: 'ana',
+    description: 'Part of the username or email, ignoring case',
+  })
+  @ApiOkResponse({
+    schema: openApiSchema(z.array(userResponseSchema)),
+    headers: {
+      'X-Total-Count': {
+        description: 'How many users match, across every page',
+        schema: { type: 'integer' },
+      },
+    },
+  })
   @ApiBadRequestResponse(errorResponse)
   async list(
     @Param('realm') realm: string,
     @Query(new ZodValidationPipe(listUsersQuerySchema)) query: ListUsersQuery,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<UserResponse[]> {
-    const users = await this.listUsers.execute({ realmName: realm, ...query });
+    const { users, total } = await this.listUsers.execute({
+      realmName: realm,
+      ...query,
+    });
+    response.setHeader('X-Total-Count', String(total));
     return users.map(toUserResponse);
   }
 
@@ -147,5 +179,70 @@ export class AdminUsersController {
       userId,
       password: body.password,
     });
+  }
+
+  @Delete(':userId/lockout')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Unlock a user locked out by the brute force protection',
+    description: 'Also forgets the wrong passwords counted so far.',
+  })
+  @ApiNoContentResponse()
+  async unlock(
+    @Param('realm') realm: string,
+    @Param('userId', new ZodValidationPipe(userIdSchema)) userId: string,
+  ): Promise<void> {
+    await this.unlockUser.execute({ realmName: realm, userId });
+  }
+
+  @Delete(':userId/otp')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: "Remove a user's authenticator app",
+    description:
+      'Also deletes the recovery codes. If the realm requires MFA, the user sets up a new authenticator at the next sign-in.',
+  })
+  @ApiNoContentResponse()
+  async resetOtp(
+    @Param('realm') realm: string,
+    @Param('userId', new ZodValidationPipe(userIdSchema)) userId: string,
+  ): Promise<void> {
+    await this.resetUserOtp.execute({ realmName: realm, userId });
+  }
+
+  @Post(':userId/anonymize')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Anonymize a user',
+    description:
+      'Wipes the personal data of the user and keeps only the id, for apps that still reference it. Ends their sessions, removes their roles and authenticator, and the account can never sign in or change again. You cannot anonymize yourself or the last enabled admin.',
+  })
+  @ApiOkResponse({ schema: openApiSchema(userResponseSchema) })
+  @ApiConflictResponse(errorResponse)
+  async anonymize(
+    @Param('realm') realm: string,
+    @Param('userId', new ZodValidationPipe(userIdSchema)) userId: string,
+    @CurrentUser() actor: Principal,
+  ): Promise<UserResponse> {
+    return toUserResponse(
+      await this.anonymizeUser.execute({ realmName: realm, userId, actor }),
+    );
+  }
+
+  @Delete(':userId')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Delete a user',
+    description:
+      'Removes the user and everything tied to them: sessions, tokens, roles and authenticator. You cannot delete yourself or the last enabled admin.',
+  })
+  @ApiNoContentResponse()
+  @ApiConflictResponse(errorResponse)
+  async remove(
+    @Param('realm') realm: string,
+    @Param('userId', new ZodValidationPipe(userIdSchema)) userId: string,
+    @CurrentUser() actor: Principal,
+  ): Promise<void> {
+    await this.deleteUser.execute({ realmName: realm, userId, actor });
   }
 }

@@ -3,9 +3,7 @@ import { FixedClock, TEST_NOW } from '../../../../shared/testing/test-clock.js';
 import { aRealm } from '../../../realms/testing/realm.fixture.js';
 import type { JwtClaims } from '../../../signing-keys/application/jwt-signer.js';
 import { RealmTokenSigner } from '../../../signing-keys/application/services/realm-token-signer.js';
-import { SigningKeyProvisioner } from '../../../signing-keys/application/services/signing-key-provisioner.js';
-import { JoseEs256KeyPairGenerator } from '../../../signing-keys/infrastructure/crypto/jose-es256-key-pair-generator.js';
-import { JoseJwtSigner } from '../../../signing-keys/infrastructure/crypto/jose-jwt-signer.js';
+import { realTokenSigner } from '../../../signing-keys/testing/real-token-signer.js';
 import { JoseJwtVerifier } from '../../../signing-keys/infrastructure/crypto/jose-jwt-verifier.js';
 import { InMemorySigningKeyRepository } from '../../../signing-keys/testing/in-memory-signing-key.repository.js';
 import { RealmIssuer } from '../realm-issuer.js';
@@ -43,15 +41,7 @@ describe('IdTokenHintReader', () => {
   beforeEach(() => {
     const keys = new InMemorySigningKeyRepository();
     const encryptor = new FakeKeyEncryptor();
-    signer = new RealmTokenSigner(
-      new SigningKeyProvisioner(
-        keys,
-        new JoseEs256KeyPairGenerator(),
-        encryptor,
-      ),
-      encryptor,
-      new JoseJwtSigner(),
-    );
+    signer = realTokenSigner(keys, encryptor);
     reader = new IdTokenHintReader(
       new FakeRealmIssuer(),
       keys,
@@ -61,7 +51,7 @@ describe('IdTokenHintReader', () => {
   });
 
   it('reads the client, user and session of an expired id token', async () => {
-    const hint = await signer.sign(shop.id, 'JWT', claims());
+    const hint = await signer.sign(shop, 'JWT', claims());
 
     await expect(reader.read(shop, hint)).resolves.toEqual({
       clientId: 'web',
@@ -71,13 +61,13 @@ describe('IdTokenHintReader', () => {
   });
 
   it('refuses an access token as a hint', async () => {
-    const hint = await signer.sign(shop.id, 'at+jwt', claims());
+    const hint = await signer.sign(shop, 'at+jwt', claims());
 
     await expect(reader.read(shop, hint)).resolves.toBeNull();
   });
 
   it('refuses an id token of another realm', async () => {
-    const hint = await signer.sign(other.id, 'JWT', {
+    const hint = await signer.sign(other, 'JWT', {
       ...claims(),
       iss: 'https://auth.example.com/realms/other',
     });
