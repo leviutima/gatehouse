@@ -8,6 +8,8 @@ export interface UserProps {
   enabled: boolean;
   loginFailures: number;
   lockedUntil: Date | null;
+  otpSecret: string | null;
+  otpLastUsedStep: number | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -22,6 +24,8 @@ export class User {
   readonly enabled: boolean;
   readonly loginFailures: number;
   readonly lockedUntil: Date | null;
+  readonly otpSecret: string | null;
+  readonly otpLastUsedStep: number | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 
@@ -35,8 +39,14 @@ export class User {
     this.enabled = props.enabled;
     this.loginFailures = props.loginFailures;
     this.lockedUntil = props.lockedUntil;
+    this.otpSecret = props.otpSecret;
+    this.otpLastUsedStep = props.otpLastUsedStep;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
+  }
+
+  get hasOtp(): boolean {
+    return this.otpSecret !== null;
   }
 
   isLockedAt(now: Date): boolean {

@@ -88,6 +88,12 @@ export const realms = {
       'Senhas erradas seguidas antes do bloqueio. De {{min}} a {{max}}.',
     lockoutDuration: 'Duração do bloqueio',
     lockoutDurationHint: 'Em minutos, de {{min}} a {{max}} (24 h).',
+    mfaTitle: 'Verificação em duas etapas',
+    mfaDescription:
+      'Além da senha, o login pede um código de 6 dígitos de um app autenticador. Quem já configurou um app sempre precisa do código, com esta opção ligada ou não.',
+    otpRequired: 'Exigir para todos',
+    otpRequiredHelp:
+      'Quem ainda não tem um app autenticador configura no próximo login, logo depois da senha. Sessões abertas continuam até expirar.',
     tokensTitle: 'Tokens e sessões',
     tokensDescription:
       'Durações em segundos. Mais curto é mais seguro; mais longo pede login com menos frequência.',

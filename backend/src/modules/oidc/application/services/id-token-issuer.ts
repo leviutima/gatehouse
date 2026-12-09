@@ -45,6 +45,7 @@ export class IdTokenIssuer {
       exp: issuedAt + realm.accessTokenLifespan,
       auth_time: Math.floor(session.authTime.getTime() / 1000),
       sid: session.id,
+      amr: [...session.amr],
       ...(nonce === null ? {} : { nonce }),
       ...(scopes.includes('profile')
         ? { preferred_username: user.username }

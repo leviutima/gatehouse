@@ -95,6 +95,7 @@ describe('Admin users API (e2e)', () => {
       enabled: true,
       loginFailures: 0,
       lockedUntil: null,
+      otpConfigured: false,
       createdAt: expect.any(String),
       updatedAt: expect.any(String),
     });
@@ -277,6 +278,41 @@ describe('Admin users API (e2e)', () => {
   it('does not unlock a user of another realm through this realm', () => {
     return http()
       .delete(`${usersPath}/${otherAdminId}/lockout`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(404);
+  });
+
+  it('shows whether a user has an authenticator and removes it with the recovery codes', async () => {
+    const bob = await prisma.user.update({
+      where: { id: bobId },
+      data: { otpSecret: 'v1.encrypted', otpLastUsedStep: 1 },
+    });
+    await prisma.recoveryCode.create({
+      data: { realmId: bob.realmId, userId: bobId, codeHash: 'hash' },
+    });
+
+    await http()
+      .get(`${usersPath}/${bobId}`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(200)
+      .expect(({ body }) => expect(body.otpConfigured).toBe(true));
+
+    await http()
+      .delete(`${usersPath}/${bobId}/otp`)
+      .auth(shopToken, { type: 'bearer' })
+      .expect(204);
+
+    await expect(
+      prisma.user.findUniqueOrThrow({ where: { id: bobId } }),
+    ).resolves.toMatchObject({ otpSecret: null, otpLastUsedStep: null });
+    await expect(
+      prisma.recoveryCode.count({ where: { userId: bobId } }),
+    ).resolves.toBe(0);
+  });
+
+  it('does not reset the authenticator of a user of another realm', () => {
+    return http()
+      .delete(`${usersPath}/${otherAdminId}/otp`)
       .auth(shopToken, { type: 'bearer' })
       .expect(404);
   });

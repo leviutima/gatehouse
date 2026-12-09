@@ -4,6 +4,7 @@ import { ManualClock } from '../../../../shared/testing/test-clock.js';
 import { LoginIdentifier } from '../../../realms/domain/login-identifier.js';
 import { aRealm } from '../../../realms/testing/realm.fixture.js';
 import { InMemoryUserRepository } from '../../testing/in-memory-user.repository.js';
+import { LoginAttempts } from './login-attempts.js';
 import { PasswordAuthenticator } from './password-authenticator.js';
 
 describe('PasswordAuthenticator', () => {
@@ -20,6 +21,7 @@ describe('PasswordAuthenticator', () => {
   let users: InMemoryUserRepository;
   let hasher: FakePasswordHasher;
   let clock: ManualClock;
+  let attempts: LoginAttempts;
   let authenticator: PasswordAuthenticator;
 
   const addUser = (realmId: string, username: string, email: string) =>
@@ -35,11 +37,12 @@ describe('PasswordAuthenticator', () => {
     users = new InMemoryUserRepository();
     hasher = new FakePasswordHasher();
     clock = new ManualClock();
+    attempts = new LoginAttempts(users, clock);
     authenticator = new PasswordAuthenticator(
       users,
       hasher,
       new SequentialSecretGenerator(),
-      clock,
+      attempts,
     );
     await addUser(shop.id, 'ana', 'ana@shop.example');
     await addUser(newsletter.id, 'bia@news.example', 'bia@news.example');
@@ -158,10 +161,14 @@ describe('PasswordAuthenticator', () => {
       clock.advance(900);
 
       await expect(signIn('right-password')).resolves.not.toBeNull();
-      expect(users.users[0]).toMatchObject({
-        loginFailures: 0,
-        lockedUntil: null,
-      });
+    });
+
+    it('keeps counting failures until the whole sign-in finishes', async () => {
+      await failTimes(4);
+      await signIn('right-password');
+      await failTimes(1);
+
+      await expect(signIn('right-password')).resolves.toBeNull();
     });
 
     it('does not extend the lockout with failures made while locked', async () => {
@@ -175,7 +182,7 @@ describe('PasswordAuthenticator', () => {
 
     it('starts counting again after a successful sign-in', async () => {
       await failTimes(4);
-      await signIn('right-password');
+      await attempts.succeeded((await signIn('right-password'))!);
       await failTimes(4);
 
       await expect(signIn('right-password')).resolves.not.toBeNull();

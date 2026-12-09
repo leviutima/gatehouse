@@ -13,6 +13,8 @@ export const UserMapper = {
       enabled: row.enabled,
       loginFailures: row.loginFailures,
       lockedUntil: row.lockedUntil,
+      otpSecret: row.otpSecret,
+      otpLastUsedStep: row.otpLastUsedStep,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     });

@@ -26,7 +26,9 @@ export class PrismaSessionRepository extends SessionRepository {
   }
 
   async create(data: CreateSessionData): Promise<Session> {
-    const row = await this.prisma.db.session.create({ data });
+    const row = await this.prisma.db.session.create({
+      data: { ...data, amr: [...data.amr] },
+    });
     return SessionMapper.toDomain(row);
   }
 

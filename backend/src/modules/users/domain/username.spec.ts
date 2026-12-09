@@ -21,6 +21,7 @@ function realm(loginIdentifier: LoginIdentifierType): Realm {
     bruteForceProtected: true,
     maxLoginFailures: 5,
     lockoutDuration: 900,
+    otpRequired: false,
     createdAt: new Date(),
     updatedAt: new Date(),
   });

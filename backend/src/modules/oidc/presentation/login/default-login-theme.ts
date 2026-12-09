@@ -8,8 +8,12 @@ import {
   LoginPageModel,
   LoginTheme,
   LogoutConfirmPageModel,
+  OtpPageModel,
+  OtpSetupPageModel,
+  RecoveryCodesPageModel,
   SignedOutPageModel,
 } from './login-theme.js';
+import { qrCodeSvg } from './qr-code.js';
 
 const STYLES = `
   :root { color-scheme: light dark; --background: light-dark(#fafaf9, #111111); --surface: light-dark(#ffffff, #191919); --foreground: light-dark(#1f1e1c, #ededed); --muted: light-dark(#6b6a66, #a1a1a1); --border: light-dark(#e2e1de, #2e2e2e); --border-strong: light-dark(#c9c8c4, #444444); --hover: light-dark(#3d3c39, #d4d4d4); --subtle: light-dark(#f4f3f1, #222222); --grid: light-dark(rgb(0 0 0 / 0.045), rgb(255 255 255 / 0.04)); --glow: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.07)); --shadow: light-dark(0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -12px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -16px rgb(0 0 0 / 0.7)); }
@@ -35,6 +39,13 @@ const STYLES = `
   button:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
   .error { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 4px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--subtle); }
   .error svg { flex-shrink: 0; width: 16px; height: 16px; margin-top: 2px; }
+  p.hint { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+  p.step { margin: 0 0 12px; }
+  .qr { display: block; width: 184px; height: 184px; margin: 0 auto 16px; border-radius: 8px; border: 1px solid var(--border); }
+  .secret, .codes { font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .secret { display: block; margin: 4px 0 20px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--subtle); letter-spacing: 0.04em; overflow-wrap: anywhere; user-select: all; }
+  ol.codes { display: grid; grid-template-columns: repeat(2, max-content); justify-content: space-around; gap: 6px 12px; margin: 0 0 12px; padding: 12px; font-size: 12px; list-style: none; border: 1px solid var(--border); border-radius: 8px; background: var(--subtle); user-select: all; }
+  input.code { letter-spacing: 0.12em; font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 `;
 
@@ -50,8 +61,10 @@ export class DefaultLoginTheme extends LoginTheme {
     const inputType =
       model.loginIdentifier === LoginIdentifier.EMAIL ? 'email' : 'text';
     const error = model.failed
-      ? `<div class="error" role="alert">${ERROR_ICON}<span>${t.failedSignIn}</span></div>`
-      : '';
+      ? alert(t.failedSignIn)
+      : model.expired
+        ? alert(t.expiredSignIn)
+        : '';
 
     return page(
       model.locale,
@@ -65,6 +78,60 @@ export class DefaultLoginTheme extends LoginTheme {
         <label for="password">${t.passwordLabel}</label>
         <input id="password" name="password" type="password" autocomplete="current-password" required>
         <button type="submit">${t.signInButton}</button>
+      </form>`,
+    );
+  }
+
+  otpPage(model: OtpPageModel): string {
+    const t = LOGIN_MESSAGES[model.locale];
+    return page(
+      model.locale,
+      t.otpTitle,
+      `${realmHeader(model.realmDisplayName, t.otpTitle, t.otpSubtitle)}
+      ${model.failed ? alert(t.otpFailed) : ''}
+      <form method="post" action="${escapeHtml(model.formAction)}">
+        <input type="hidden" name="csrf_token" value="${escapeHtml(model.csrfToken)}">
+        ${codeField(t.otpLabel, 'one-time-code')}
+        <p class="hint">${t.otpHint}</p>
+        <button type="submit">${t.otpButton}</button>
+      </form>`,
+    );
+  }
+
+  otpSetupPage(model: OtpSetupPageModel): string {
+    const t = LOGIN_MESSAGES[model.locale];
+    return page(
+      model.locale,
+      t.setupTitle,
+      `${realmHeader(model.realmDisplayName, t.setupTitle, t.setupSubtitle(escapeHtml(model.realmDisplayName)))}
+      ${model.failed ? alert(t.otpFailed) : ''}
+      <p class="step">${t.setupScan}</p>
+      ${qrCodeSvg(model.otpauthUri, escapeHtml(t.qrLabel))}
+      <p class="hint">${t.setupManual}</p>
+      <code class="secret">${escapeHtml(model.secret)}</code>
+      <form method="post" action="${escapeHtml(model.formAction)}">
+        <input type="hidden" name="csrf_token" value="${escapeHtml(model.csrfToken)}">
+        <p class="step">${t.setupConfirm}</p>
+        ${codeField(t.otpLabel, 'one-time-code')}
+        <button type="submit">${t.setupButton}</button>
+      </form>`,
+    );
+  }
+
+  recoveryCodesPage(model: RecoveryCodesPageModel): string {
+    const t = LOGIN_MESSAGES[model.locale];
+    const codes = model.codes
+      .map((code) => `<li>${escapeHtml(code)}</li>`)
+      .join('');
+    return page(
+      model.locale,
+      t.recoveryTitle,
+      `${realmHeader(model.realmDisplayName, t.recoveryTitle, t.recoverySubtitle)}
+      <ol class="codes">${codes}</ol>
+      <p class="hint">${t.recoveryWarning}</p>
+      <form method="post" action="${escapeHtml(model.formAction)}">
+        <input type="hidden" name="csrf_token" value="${escapeHtml(model.csrfToken)}">
+        <button type="submit">${t.recoveryButton}</button>
       </form>`,
     );
   }
@@ -103,6 +170,15 @@ export class DefaultLoginTheme extends LoginTheme {
       `<div class="realm"><div class="avatar" aria-hidden="true">!</div><div><h1>${t.errorHeading}</h1><p class="subtitle">${t.rejections[model.reason]}</p></div></div>`,
     );
   }
+}
+
+function alert(message: string): string {
+  return `<div class="error" role="alert">${ERROR_ICON}<span>${message}</span></div>`;
+}
+
+function codeField(label: string, autocomplete: string): string {
+  return `<label for="code">${label}</label>
+        <input id="code" class="code" name="code" type="text" inputmode="numeric" autocomplete="${autocomplete}" maxlength="32" required autofocus>`;
 }
 
 function realmHeader(realm: string, title: string, subtitle: string): string {

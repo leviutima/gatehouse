@@ -28,7 +28,11 @@ export class SessionManager {
     private readonly clock: Clock,
   ) {}
 
-  async start(realm: Realm, user: User): Promise<StartedSession> {
+  async start(
+    realm: Realm,
+    user: User,
+    amr: readonly string[],
+  ): Promise<StartedSession> {
     const token = this.secretGenerator.generate();
     const now = this.clock.now();
     const session = await this.sessions.create({
@@ -38,6 +42,7 @@ export class SessionManager {
       authTime: now,
       lastSeenAt: now,
       expiresAt: new Date(now.getTime() + realm.sessionMaxLifespan * 1000),
+      amr,
     });
     return { session, token };
   }

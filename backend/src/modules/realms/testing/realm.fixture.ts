@@ -17,6 +17,7 @@ export function aRealm(overrides: Partial<RealmProps> = {}): Realm {
     bruteForceProtected: true,
     maxLoginFailures: 5,
     lockoutDuration: 900,
+    otpRequired: false,
     createdAt: TEST_NOW,
     updatedAt: TEST_NOW,
     ...overrides,

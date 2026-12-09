@@ -11,6 +11,10 @@ export const updateRealmSchema = z
     bruteForceProtected: z.boolean(),
     maxLoginFailures: z.number().int(),
     lockoutDuration: z.number().int().meta({ description: 'Seconds' }),
+    otpRequired: z.boolean().meta({
+      description:
+        'Users must sign in with a code from an authenticator app. Users without one set it up at their next sign-in.',
+    }),
   })
   .partial()
   .meta({

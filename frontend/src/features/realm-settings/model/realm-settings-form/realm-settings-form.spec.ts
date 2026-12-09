@@ -20,6 +20,7 @@ const shop: Realm = {
   bruteForceProtected: true,
   maxLoginFailures: 5,
   lockoutDuration: 900,
+  otpRequired: false,
 }
 
 const valid = realmSettingsFormValues(shop)
@@ -82,7 +83,12 @@ describe('toRealmSettings', () => {
       bruteForceProtected: true,
       maxLoginFailures: 5,
       lockoutDuration: 1800,
+      otpRequired: false,
     })
+  })
+
+  it('sends whether the realm requires MFA', () => {
+    expect(toRealmSettings({ ...valid, otpRequired: true }).otpRequired).toBe(true)
   })
 
   it('leaves the lockout settings as they are when protection is turned off', () => {

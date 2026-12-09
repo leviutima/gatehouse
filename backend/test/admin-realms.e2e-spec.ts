@@ -115,6 +115,7 @@ describe('Admin realms API (e2e)', () => {
         bruteForceProtected: true,
         maxLoginFailures: 5,
         lockoutDuration: 900,
+        otpRequired: false,
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
       });
@@ -349,6 +350,12 @@ describe('Admin realms API (e2e)', () => {
             lockoutDuration: 600,
           }),
         );
+    });
+
+    it('requires MFA in a realm', () => {
+      return patch(shop, tokens.shopAdmin, { otpRequired: true })
+        .expect(200)
+        .expect(({ body }) => expect(body.otpRequired).toBe(true));
     });
 
     it('rejects a lockout shorter than one minute', () => {

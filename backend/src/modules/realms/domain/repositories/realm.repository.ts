@@ -12,6 +12,7 @@ export interface CreateRealmData {
   bruteForceProtected?: boolean;
   maxLoginFailures?: number;
   lockoutDuration?: number;
+  otpRequired?: boolean;
 }
 
 export interface UpdateRealmData {
@@ -24,6 +25,7 @@ export interface UpdateRealmData {
   bruteForceProtected?: boolean;
   maxLoginFailures?: number;
   lockoutDuration?: number;
+  otpRequired?: boolean;
 }
 
 export abstract class RealmRepository {

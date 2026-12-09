@@ -11,6 +11,7 @@ export const SessionMapper = {
       authTime: row.authTime,
       lastSeenAt: row.lastSeenAt,
       expiresAt: row.expiresAt,
+      amr: row.amr,
       createdAt: row.createdAt,
     });
   },

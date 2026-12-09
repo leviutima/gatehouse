@@ -15,6 +15,7 @@ export const realmSchema = z.object({
   bruteForceProtected: z.boolean(),
   maxLoginFailures: z.number(),
   lockoutDuration: z.number(),
+  otpRequired: z.boolean(),
 })
 
 export const realmListSchema = z.array(realmSchema)

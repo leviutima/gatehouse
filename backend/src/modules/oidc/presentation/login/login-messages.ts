@@ -9,6 +9,24 @@ export interface LoginMessages {
   signInSubtitle: string;
   signInButton: string;
   failedSignIn: string;
+  expiredSignIn: string;
+  otpTitle: string;
+  otpSubtitle: string;
+  otpLabel: string;
+  otpHint: string;
+  otpButton: string;
+  otpFailed: string;
+  setupTitle: string;
+  setupSubtitle: (realm: string) => string;
+  setupScan: string;
+  setupManual: string;
+  setupConfirm: string;
+  setupButton: string;
+  qrLabel: string;
+  recoveryTitle: string;
+  recoverySubtitle: string;
+  recoveryWarning: string;
+  recoveryButton: string;
   signOutTitle: (realm: string) => string;
   signOutHeading: string;
   signOutQuestion: (realm: string) => string;
@@ -34,6 +52,27 @@ export const LOGIN_MESSAGES: Record<UiLocale, LoginMessages> = {
     signInButton: 'Entrar',
     failedSignIn:
       'Não foi possível entrar com esses dados. Confira e tente novamente.',
+    expiredSignIn: 'Sua verificação expirou. Entre de novo.',
+    otpTitle: 'Verificação em duas etapas',
+    otpSubtitle: 'Digite o código de 6 dígitos do seu app autenticador.',
+    otpLabel: 'Código',
+    otpHint: 'Sem o celular? Digite um dos seus códigos de recuperação.',
+    otpButton: 'Verificar',
+    otpFailed: 'Esse código não funcionou. Tente de novo.',
+    setupTitle: 'Ative a verificação em duas etapas',
+    setupSubtitle: (realm) => `${realm} pede um segundo passo para entrar.`,
+    setupScan:
+      'Escaneie o QR code com um app autenticador, como Google Authenticator, Authy ou 1Password.',
+    setupManual: 'Não consegue escanear? Digite esta chave no app:',
+    setupConfirm: 'Depois, digite o código de 6 dígitos que aparece no app.',
+    setupButton: 'Ativar',
+    qrLabel: 'QR code para o app autenticador',
+    recoveryTitle: 'Guarde seus códigos de recuperação',
+    recoverySubtitle:
+      'Use um deles para entrar se perder o acesso ao app autenticador. Cada código funciona uma vez.',
+    recoveryWarning:
+      'Eles não vão aparecer de novo. Guarde em um lugar seguro, como um gerenciador de senhas.',
+    recoveryButton: 'Já guardei, continuar',
     signOutTitle: (realm) => `Sair de ${realm}`,
     signOutHeading: 'Sair',
     signOutQuestion: (realm) => `Você quer sair de ${realm}?`,
@@ -63,6 +102,27 @@ export const LOGIN_MESSAGES: Record<UiLocale, LoginMessages> = {
     signInSubtitle: 'Enter your details to continue.',
     signInButton: 'Sign in',
     failedSignIn: 'Those credentials did not work. Check them and try again.',
+    expiredSignIn: 'Your verification expired. Sign in again.',
+    otpTitle: 'Two-step verification',
+    otpSubtitle: 'Enter the 6-digit code from your authenticator app.',
+    otpLabel: 'Code',
+    otpHint: 'No phone? Enter one of your recovery codes.',
+    otpButton: 'Verify',
+    otpFailed: 'That code did not work. Try again.',
+    setupTitle: 'Turn on two-step verification',
+    setupSubtitle: (realm) => `${realm} asks for a second step to sign in.`,
+    setupScan:
+      'Scan the QR code with an authenticator app such as Google Authenticator, Authy or 1Password.',
+    setupManual: 'Cannot scan it? Type this key in the app:',
+    setupConfirm: 'Then enter the 6-digit code the app shows.',
+    setupButton: 'Turn on',
+    qrLabel: 'QR code for the authenticator app',
+    recoveryTitle: 'Save your recovery codes',
+    recoverySubtitle:
+      'Use one to sign in if you lose access to your authenticator app. Each code works once.',
+    recoveryWarning:
+      'They will not be shown again. Keep them somewhere safe, like a password manager.',
+    recoveryButton: 'I saved them, continue',
     signOutTitle: (realm) => `Sign out of ${realm}`,
     signOutHeading: 'Sign out',
     signOutQuestion: (realm) => `Do you want to sign out of ${realm}?`,

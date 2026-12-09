@@ -53,6 +53,8 @@ describe('IdTokenIssuer', () => {
     enabled: true,
     loginFailures: 0,
     lockedUntil: null,
+    otpSecret: null,
+    otpLastUsedStep: null,
     createdAt: TEST_NOW,
     updatedAt: TEST_NOW,
   });
@@ -64,6 +66,7 @@ describe('IdTokenIssuer', () => {
     authTime,
     lastSeenAt: TEST_NOW,
     expiresAt: new Date(TEST_NOW.getTime() + 3_600_000),
+    amr: ['pwd', 'otp'],
     createdAt: authTime,
   });
 
@@ -120,6 +123,7 @@ describe('IdTokenIssuer', () => {
       exp: nowSeconds + 600,
       auth_time: authTime.getTime() / 1000,
       sid: 'session-1',
+      amr: ['pwd', 'otp'],
       nonce: 'nonce-1',
     });
   });

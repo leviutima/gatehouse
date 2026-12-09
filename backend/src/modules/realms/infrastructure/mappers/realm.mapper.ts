@@ -16,6 +16,7 @@ export const RealmMapper = {
       bruteForceProtected: row.bruteForceProtected,
       maxLoginFailures: row.maxLoginFailures,
       lockoutDuration: row.lockoutDuration,
+      otpRequired: row.otpRequired,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     });

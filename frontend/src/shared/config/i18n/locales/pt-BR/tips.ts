@@ -23,6 +23,8 @@ export const tips = {
       'Quantas senhas erradas seguidas bloqueiam a conta. Valores baixos param ataques mais cedo, mas bloqueiam quem digita errado; de 5 a 10 é um equilíbrio comum. Um login bem-sucedido zera a contagem.',
     lockoutDuration:
       'Por quanto tempo a conta fica bloqueada, em minutos. Bloqueios longos atrasam mais o atacante, mas o usuário legítimo espera mais; um admin pode desbloquear antes pela página do usuário.',
+    otpRequired:
+      'Obriga todo usuário do realm a usar um app autenticador (TOTP), como Google Authenticator, Authy ou 1Password. Mesmo com a senha vazada, ninguém entra sem o celular do usuário. No primeiro login o usuário escaneia um QR code e recebe 10 códigos de recuperação de uso único.',
     accessTokenLifespan:
       'Por quantos segundos as APIs aceitam um access token. Validades curtas (5 a 15 minutos) limitam o estrago de um token vazado e fazem mudanças de roles valerem antes; enquanto isso, o refresh token mantém o usuário conectado.',
     sessionIdleTimeout:
@@ -82,6 +84,8 @@ export const tips = {
       'Realm roles valem em todos os clients do realm e aparecem na claim realm_access. Mudanças chegam só em tokens novos; tokens já emitidos mantêm as roles até expirarem. A role admin dá controle total deste realm.',
     clientRoles:
       'Roles definidas por um client, visíveis apenas nos tokens desse client (resource_access). Escolha o client e depois atribua as roles dele.',
+    resetOtp:
+      'Apaga o app autenticador e os códigos de recuperação do usuário. Use quando ele perder o celular. Se o realm exige MFA, ele configura um novo app no próximo login; senão, volta a entrar só com a senha. Confirme a identidade do usuário antes.',
     unlock:
       'Encerra o bloqueio agora e zera a contagem de falhas, então o usuário pode entrar de imediato. Confirme antes que as tentativas vieram do próprio usuário, e não de um atacante.',
   },
