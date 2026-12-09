@@ -43,41 +43,48 @@ function answer(response: FakeResponse) {
 }
 
 describe('listUsers', () => {
-  it('reads a page of users, keeping only what it uses', async () => {
+  it('reads a page of users and the total, keeping only what it uses', async () => {
     const requests = answer({
       status: 200,
       data: [{ ...ana, createdAt: '2026-11-16T00:00:00.000Z' }],
+      headers: { 'X-Total-Count': '51' },
     })
 
-    await expect(listUsers('shop', { offset: 50, limit: 50 })).resolves.toEqual(
-      [ana],
-    )
+    await expect(listUsers('shop', { offset: 50, limit: 50 })).resolves.toEqual({
+      users: [ana],
+      total: 51,
+    })
     expect(requests).toEqual(['GET /admin/realms/shop/users?offset=50&limit=50'])
+  })
+
+  it('sends the search to the server', async () => {
+    const requests = answer({ status: 200, data: [], headers: { 'X-Total-Count': '0' } })
+
+    await listUsers('shop', { offset: 0, limit: 50, search: 'ana' })
+
+    expect(requests).toEqual(['GET /admin/realms/shop/users?offset=0&limit=50&search=ana'])
   })
 
   it('reads when a locked user is locked until', async () => {
     const locked = { ...ana, loginFailures: 5, lockedUntil: '2026-12-07T14:32:00.000Z' }
-    answer({ status: 200, data: [locked] })
+    answer({ status: 200, data: [locked], headers: { 'X-Total-Count': '1' } })
 
-    await expect(listUsers('shop', { offset: 0, limit: 50 })).resolves.toEqual([
-      locked,
-    ])
+    await expect(listUsers('shop', { offset: 0, limit: 50 })).resolves.toEqual({
+      users: [locked],
+      total: 1,
+    })
   })
 
-  it('rejects a user without a failure count', async () => {
-    answer({ status: 200, data: [{ ...ana, loginFailures: undefined }] })
+  it('rejects a page without the total', async () => {
+    answer({ status: 200, data: [ana] })
 
-    await expect(listUsers('shop', { offset: 0, limit: 50 })).rejects.toBeInstanceOf(
-      ZodError,
-    )
+    await expect(listUsers('shop', { offset: 0, limit: 50 })).rejects.toBeInstanceOf(ZodError)
   })
 
   it('rejects a user without an email', async () => {
-    answer({ status: 200, data: [{ ...ana, email: undefined }] })
+    answer({ status: 200, data: [{ ...ana, email: undefined }], headers: { 'X-Total-Count': '1' } })
 
-    await expect(listUsers('shop', { offset: 0, limit: 50 })).rejects.toBeInstanceOf(
-      ZodError,
-    )
+    await expect(listUsers('shop', { offset: 0, limit: 50 })).rejects.toBeInstanceOf(ZodError)
   })
 })
 

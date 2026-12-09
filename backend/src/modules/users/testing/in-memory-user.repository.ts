@@ -8,6 +8,7 @@ import {
   CreateUserData,
   Page,
   UpdateUserData,
+  UserQuery,
   UserRepository,
 } from '../domain/repositories/user.repository.js';
 
@@ -45,13 +46,20 @@ export class InMemoryUserRepository extends UserRepository {
     );
   }
 
-  list(realmId: string, { offset, limit }: Page): Promise<User[]> {
+  list(
+    realmId: string,
+    { offset, limit }: Page,
+    query: UserQuery = {},
+  ): Promise<User[]> {
     return Promise.resolve(
-      this.users
-        .filter((user) => user.realmId === realmId)
+      this.matching(realmId, query)
         .sort((a, b) => a.username.localeCompare(b.username))
         .slice(offset, offset + limit),
     );
+  }
+
+  count(realmId: string, query: UserQuery = {}): Promise<number> {
+    return Promise.resolve(this.matching(realmId, query).length);
   }
 
   create(data: CreateUserData): Promise<User> {
@@ -155,6 +163,17 @@ export class InMemoryUserRepository extends UserRepository {
   delete(id: string): Promise<void> {
     this.users = this.users.filter((user) => user.id !== id);
     return Promise.resolve();
+  }
+
+  private matching(realmId: string, { search }: UserQuery): User[] {
+    const needle = search?.toLowerCase();
+    return this.users.filter(
+      (user) =>
+        user.realmId === realmId &&
+        (!needle ||
+          user.username.toLowerCase().includes(needle) ||
+          user.email.toLowerCase().includes(needle)),
+    );
   }
 
   private replace(id: string, changes: Partial<UserProps>): User {
