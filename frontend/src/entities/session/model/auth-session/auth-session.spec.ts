@@ -24,7 +24,7 @@ const callbackSearch = new URLSearchParams({
   iss: config.issuer,
 }).toString()
 
-function fakeBrowser(pathname: string, search = '') {
+function fakeBrowser(pathname: string, search = '', hash = '') {
   let now = 1_000_000
   return {
     storage: memoryStorage(),
@@ -32,7 +32,7 @@ function fakeBrowser(pathname: string, search = '') {
     advance: (ms: number) => {
       now += ms
     },
-    location: () => ({ pathname, search }),
+    location: () => ({ pathname, search, hash }),
     navigate: vi.fn<AuthBrowser['navigate']>(),
     replacePath: vi.fn<AuthBrowser['replacePath']>(),
   }
@@ -119,6 +119,47 @@ describe('AuthSession', () => {
     expect(browser.replacePath).toHaveBeenCalledWith('/')
   })
 
+  it('remembers the page where the sign-in started', async () => {
+    const browser = fakeBrowser('/realms/acme/users', '?page=2', '#top')
+
+    await new AuthSession(config, browser).start()
+
+    expect(
+      JSON.parse(browser.storage.getItem('gatehouse.login-transaction') ?? ''),
+    ).toMatchObject({ returnTo: '/realms/acme/users?page=2#top' })
+  })
+
+  it('returns to the page where the sign-in started', async () => {
+    const browser = fakeBrowser('/callback', callbackSearch)
+    saveLoginTransaction(browser.storage, {
+      ...transaction,
+      returnTo: '/realms/acme/users?page=2',
+    })
+    tokenEndpoint.mockResolvedValueOnce(loginTokens)
+
+    await new AuthSession(config, browser).start()
+
+    expect(browser.replacePath).toHaveBeenLastCalledWith(
+      '/realms/acme/users?page=2',
+    )
+  })
+
+  it.each([
+    '//evil.test/realms',
+    '/\\evil.test/realms',
+    'https://evil.test/realms',
+    'javascript:alert(1)',
+    '/callback?code=code-2',
+  ])('returns to the start page instead of %s', async (returnTo) => {
+    const browser = fakeBrowser('/callback', callbackSearch)
+    saveLoginTransaction(browser.storage, { ...transaction, returnTo })
+    tokenEndpoint.mockResolvedValueOnce(loginTokens)
+
+    await new AuthSession(config, browser).start()
+
+    expect(browser.replacePath).toHaveBeenLastCalledWith('/')
+  })
+
   it('refuses a callback whose state it did not start', async () => {
     const browser = fakeBrowser('/callback', callbackSearch)
 
@@ -126,6 +167,7 @@ describe('AuthSession', () => {
       { code: 'state_mismatch' },
     )
     expect(tokenEndpoint).not.toHaveBeenCalled()
+    expect(browser.replacePath).toHaveBeenCalledExactlyOnceWith('/')
   })
 
   it('reuses the access token while it is valid', async () => {
