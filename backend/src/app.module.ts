@@ -9,6 +9,7 @@ import { RolesModule } from './modules/roles/roles.module.js';
 import { SigningKeysModule } from './modules/signing-keys/signing-keys.module.js';
 import { CryptoModule } from './shared/infrastructure/crypto/crypto.module.js';
 import { validateEnv } from './shared/infrastructure/config/env.schema.js';
+import { MailModule } from './shared/infrastructure/mail/mail.module.js';
 import { PrismaModule } from './shared/infrastructure/prisma/prisma.module.js';
 import { TimeModule } from './shared/infrastructure/time/time.module.js';
 import { DomainErrorFilter } from './shared/presentation/filters/domain-error.filter.js';
@@ -24,6 +25,7 @@ import { AccessTokenGuard } from './shared/presentation/guards/access-token.guar
     PrismaModule,
     CryptoModule,
     TimeModule,
+    MailModule,
     AdminModule,
     BootstrapModule,
     ClientsModule,
