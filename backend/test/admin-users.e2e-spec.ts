@@ -96,6 +96,7 @@ describe('Admin users API (e2e)', () => {
       loginFailures: 0,
       lockedUntil: null,
       otpConfigured: false,
+      anonymizedAt: null,
       createdAt: expect.any(String),
       updatedAt: expect.any(String),
     });

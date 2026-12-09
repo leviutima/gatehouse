@@ -25,6 +25,8 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { z } from 'zod';
+import type { Principal } from '../../../../shared/application/auth/principal.js';
+import { CurrentUser } from '../../../../shared/presentation/decorators/current-user.decorator.js';
 import { errorResponseSchema } from '../../../../shared/presentation/openapi/error-response.schema.js';
 import { openApiSchema } from '../../../../shared/presentation/openapi/openapi-schema.js';
 import { ZodValidationPipe } from '../../../../shared/presentation/pipes/zod-validation.pipe.js';
@@ -34,6 +36,8 @@ import { ListUsersUseCase } from '../../../users/application/use-cases/list-user
 import { ResetUserPasswordUseCase } from '../../../users/application/use-cases/reset-user-password.use-case.js';
 import { UnlockUserUseCase } from '../../../users/application/use-cases/unlock-user.use-case.js';
 import { ResetUserOtpUseCase } from '../../../mfa/application/use-cases/reset-user-otp.use-case.js';
+import { AnonymizeUserUseCase } from '../../application/use-cases/anonymize-user.use-case.js';
+import { DeleteUserUseCase } from '../../application/use-cases/delete-user.use-case.js';
 import { UpdateUserUseCase } from '../../application/use-cases/update-user.use-case.js';
 import { RealmAdmin } from '../decorators/admin-access.decorator.js';
 import type {
@@ -69,6 +73,8 @@ export class AdminUsersController {
     private readonly resetUserPassword: ResetUserPasswordUseCase,
     private readonly unlockUser: UnlockUserUseCase,
     private readonly resetUserOtp: ResetUserOtpUseCase,
+    private readonly anonymizeUser: AnonymizeUserUseCase,
+    private readonly deleteUser: DeleteUserUseCase,
   ) {}
 
   @Get()
@@ -181,5 +187,41 @@ export class AdminUsersController {
     @Param('userId', new ZodValidationPipe(userIdSchema)) userId: string,
   ): Promise<void> {
     await this.resetUserOtp.execute({ realmName: realm, userId });
+  }
+
+  @Post(':userId/anonymize')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Anonymize a user',
+    description:
+      'Wipes the personal data of the user and keeps only the id, for apps that still reference it. Ends their sessions, removes their roles and authenticator, and the account can never sign in or change again. You cannot anonymize yourself or the last enabled admin.',
+  })
+  @ApiOkResponse({ schema: openApiSchema(userResponseSchema) })
+  @ApiConflictResponse(errorResponse)
+  async anonymize(
+    @Param('realm') realm: string,
+    @Param('userId', new ZodValidationPipe(userIdSchema)) userId: string,
+    @CurrentUser() actor: Principal,
+  ): Promise<UserResponse> {
+    return toUserResponse(
+      await this.anonymizeUser.execute({ realmName: realm, userId, actor }),
+    );
+  }
+
+  @Delete(':userId')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Delete a user',
+    description:
+      'Removes the user and everything tied to them: sessions, tokens, roles and authenticator. You cannot delete yourself or the last enabled admin.',
+  })
+  @ApiNoContentResponse()
+  @ApiConflictResponse(errorResponse)
+  async remove(
+    @Param('realm') realm: string,
+    @Param('userId', new ZodValidationPipe(userIdSchema)) userId: string,
+    @CurrentUser() actor: Principal,
+  ): Promise<void> {
+    await this.deleteUser.execute({ realmName: realm, userId, actor });
   }
 }

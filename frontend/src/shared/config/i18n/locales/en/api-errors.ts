@@ -1,6 +1,10 @@
 import type { Messages } from '../../resources/resources.ts'
 
 export const apiErrors: Messages['apiErrors'] = {
+  user_anonymized: 'This user was anonymized and can no longer be changed.',
+  cannot_remove_yourself: 'You cannot delete or anonymize your own account. Ask another admin.',
+  protected_client: 'The admin console client cannot be deleted.',
+  master_realm_cannot_be_deleted: 'The master realm cannot be deleted.',
   session_not_found: 'This session has already ended.',
   active_signing_key_cannot_be_revoked:
     'The active key cannot be revoked. Rotate first, then revoke the old one.',

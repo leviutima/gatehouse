@@ -9,6 +9,7 @@ export const userSchema = z.object({
   loginFailures: z.number(),
   lockedUntil: z.string().nullable(),
   otpConfigured: z.boolean(),
+  anonymizedAt: z.string().nullable(),
 })
 
 export const userListSchema = z.array(userSchema)

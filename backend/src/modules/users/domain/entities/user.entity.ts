@@ -10,6 +10,7 @@ export interface UserProps {
   lockedUntil: Date | null;
   otpSecret: string | null;
   otpLastUsedStep: number | null;
+  anonymizedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -26,6 +27,7 @@ export class User {
   readonly lockedUntil: Date | null;
   readonly otpSecret: string | null;
   readonly otpLastUsedStep: number | null;
+  readonly anonymizedAt: Date | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 
@@ -41,8 +43,13 @@ export class User {
     this.lockedUntil = props.lockedUntil;
     this.otpSecret = props.otpSecret;
     this.otpLastUsedStep = props.otpLastUsedStep;
+    this.anonymizedAt = props.anonymizedAt;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
+  }
+
+  get isAnonymized(): boolean {
+    return this.anonymizedAt !== null;
   }
 
   get hasOtp(): boolean {

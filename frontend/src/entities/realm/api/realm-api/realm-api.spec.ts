@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { adminHttp } from '@/shared/api'
 import { fakeAdapter } from '@/shared/api/testing/fake-adapter.ts'
 import type { FakeResponse } from '@/shared/api/testing/fake-adapter.ts'
-import { createRealm, getRealm, listRealms, updateRealm } from './realm-api.ts'
+import { createRealm, deleteRealm, getRealm, listRealms, updateRealm } from './realm-api.ts'
 
 const master = {
   id: '1',
@@ -76,5 +76,15 @@ describe('one realm', () => {
       'PATCH /admin/realms/shop',
     ])
     expect(JSON.parse(lastBody as string)).toEqual({ enabled: false })
+  })
+})
+
+describe('deleteRealm', () => {
+  it('deletes the realm by its name', async () => {
+    const requests = answer({ status: 204 })
+
+    await deleteRealm('shop')
+
+    expect(requests).toEqual(['DELETE /admin/realms/shop'])
   })
 })

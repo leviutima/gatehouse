@@ -9,7 +9,7 @@ import {
 } from '../domain/repositories/realm.repository.js';
 
 export class InMemoryRealmRepository extends RealmRepository {
-  readonly realms: Realm[];
+  realms: Realm[];
 
   constructor(realms: Realm[] = []) {
     super();
@@ -53,6 +53,11 @@ export class InMemoryRealmRepository extends RealmRepository {
     });
     this.realms.push(realm);
     return Promise.resolve(realm);
+  }
+
+  delete(id: string): Promise<void> {
+    this.realms = this.realms.filter((realm) => realm.id !== id);
+    return Promise.resolve();
   }
 
   update(id: string, data: UpdateRealmData): Promise<Realm> {

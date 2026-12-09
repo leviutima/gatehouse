@@ -88,6 +88,26 @@ export const users = {
     unlock: 'Desbloquear',
     failed: 'Não foi possível desbloquear o usuário. Tente novamente.',
   },
+  anonymized: 'Anonimizado',
+  remove: {
+    title: 'Zona de perigo',
+    description: 'Ações que não têm volta.',
+    self: 'Esta é a sua conta. Para excluí-la ou anonimizá-la, peça a outro admin.',
+    anonymizeTitle: 'Anonimizar',
+    anonymizeBody:
+      'Apaga nome, e-mail, senha, MFA, sessões e roles, e guarda só o ID para as aplicações que ainda o referenciam. A conta nunca mais entra nem pode ser alterada.',
+    anonymize: 'Anonimizar',
+    anonymizeQuestion: 'Apagar os dados pessoais deste usuário? Não tem volta.',
+    anonymizeFailed: 'Não foi possível anonimizar o usuário.',
+    deleteTitle: 'Excluir',
+    deleteBody: 'Remove o usuário e tudo ligado a ele. Os tokens dele param de funcionar na hora.',
+    delete: 'Excluir',
+    deleteQuestion: 'Excluir este usuário para sempre?',
+    deleteFailed: 'Não foi possível excluir o usuário.',
+    anonymizedTitle: 'Usuário anonimizado',
+    anonymizedBody:
+      'Os dados pessoais foram apagados em {{time}}. Resta só o ID, e a conta não entra nem pode ser alterada.',
+  },
   sessions: {
     loading: 'Carregando as sessões…',
     loadFailed: 'Não foi possível carregar as sessões.',

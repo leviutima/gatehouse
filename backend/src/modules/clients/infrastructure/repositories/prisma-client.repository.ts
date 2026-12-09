@@ -39,6 +39,10 @@ export class PrismaClientRepository extends ClientRepository {
     return ClientMapper.toDomain(row);
   }
 
+  async delete(id: string): Promise<void> {
+    await this.prisma.db.client.deleteMany({ where: { id } });
+  }
+
   async create(data: CreateClientData): Promise<Client> {
     try {
       const row = await this.prisma.db.client.create({ data });

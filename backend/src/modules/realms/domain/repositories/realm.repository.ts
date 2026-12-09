@@ -35,4 +35,5 @@ export abstract class RealmRepository {
   abstract list(): Promise<Realm[]>;
   abstract create(data: CreateRealmData): Promise<Realm>;
   abstract update(id: string, data: UpdateRealmData): Promise<Realm>;
+  abstract delete(id: string): Promise<void>;
 }

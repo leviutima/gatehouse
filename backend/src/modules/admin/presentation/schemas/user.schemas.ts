@@ -52,6 +52,10 @@ export const userResponseSchema = z.object({
     description:
       'Whether the user signs in with a code from an authenticator app',
   }),
+  anonymizedAt: z.iso.datetime().nullable().meta({
+    description:
+      'When the personal data of the user was wiped. An anonymized user keeps only the id and cannot be changed or sign in.',
+  }),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -68,6 +72,7 @@ export function toUserResponse(user: User): UserResponse {
     loginFailures: user.loginFailures,
     lockedUntil: user.lockedUntil?.toISOString() ?? null,
     otpConfigured: user.hasOtp,
+    anonymizedAt: user.anonymizedAt?.toISOString() ?? null,
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),
   };

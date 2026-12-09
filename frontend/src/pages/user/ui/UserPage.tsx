@@ -1,10 +1,12 @@
 import { Alert, Badge } from '@leviutima/ds'
+import { useNavigate, useRouteContext } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useRealmQuery } from '@/entities/realm'
 import { SessionExpiredError } from '@/entities/session'
 import { lockStatus, useUserQuery } from '@/entities/user'
 import type { LockStatus, User } from '@/entities/user'
+import { RemoveUser } from '@/features/removal/remove-user'
 import { UserOtpStatus } from '@/features/reset-user-otp'
 import { SetUserPasswordForm } from '@/features/set-user-password'
 import { UserLockoutNotice } from '@/features/unlock-user'
@@ -23,10 +25,12 @@ interface UserPageProps {
 }
 
 export function UserPage({ realm, userId }: UserPageProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { data, error, isFetching, refetch } = useUserQuery(realm, userId)
   const { data: realmData } = useRealmQuery(realm)
   const now = useNow(15_000)
+  const navigate = useNavigate()
+  const { user: signedIn } = useRouteContext({ from: '__root__' })
 
   if ((isFetching && !data) || error instanceof SessionExpiredError) {
     return <p className="text-sm text-muted-foreground">{t('users.page.loading')}</p>
@@ -41,6 +45,8 @@ export function UserPage({ realm, userId }: UserPageProps) {
     realmData?.bruteForceProtected === false
       ? { locked: false, failures: data.loginFailures }
       : lockStatus(data, now)
+  const anonymized = data.anonymizedAt !== null
+  const isSelf = realm === 'master' && data.username === signedIn.username
 
   return (
     <>
@@ -50,12 +56,21 @@ export function UserPage({ realm, userId }: UserPageProps) {
             <span className="truncate">{data.username}</span>
             {!data.enabled && <Badge variant="outline">{t('common.disabled')}</Badge>}
             {lock.locked && <Badge variant="outline">{t('common.locked')}</Badge>}
+            {anonymized && <Badge variant="outline">{t('users.anonymized')}</Badge>}
           </span>
         }
         description={data.email}
       />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="flex min-w-0 flex-col gap-6">
+          {anonymized ? (
+            <Alert tone="info" title={t('users.remove.anonymizedTitle')}>
+              {t('users.remove.anonymizedBody', {
+                time: formatDateTime(data.anonymizedAt ?? '', { locale: i18n.language }),
+              })}
+            </Alert>
+          ) : (
+          <>
           <Panel title={t('users.page.statusTitle')} description={t('users.page.statusDescription')}>
             <div className="flex flex-col gap-4">
               {lock.locked && (
@@ -108,6 +123,19 @@ export function UserPage({ realm, userId }: UserPageProps) {
             tip={t('tips.user.clientRoles')}
           >
             <UserClientRoles realm={realm} userId={data.id} />
+          </Panel>
+          </>
+          )}
+          <Panel title={t('users.remove.title')} description={t('users.remove.description')}>
+            {isSelf ? (
+              <p className="text-sm text-muted-foreground">{t('users.remove.self')}</p>
+            ) : (
+              <RemoveUser
+                realm={realm}
+                user={data}
+                onDeleted={() => void navigate({ to: '/realms/$realm/users', params: { realm } })}
+              />
+            )}
           </Panel>
         </div>
         <UserAbout user={data} lock={lock} />

@@ -73,3 +73,12 @@ export async function unlockUser(realm: string, userId: string): Promise<void> {
 export async function resetUserOtp(realm: string, userId: string): Promise<void> {
   await adminHttp.delete(`${userPath(realm, userId)}/otp`)
 }
+
+export async function anonymizeUser(realm: string, userId: string): Promise<User> {
+  const response = await adminHttp.post<unknown>(`${userPath(realm, userId)}/anonymize`)
+  return userSchema.parse(response.data)
+}
+
+export async function deleteUser(realm: string, userId: string): Promise<void> {
+  await adminHttp.delete(userPath(realm, userId))
+}

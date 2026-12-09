@@ -155,6 +155,9 @@ export function UsersTable({ realm, page }: UsersTableProps) {
                       <Badge variant={user.enabled ? 'solid' : 'outline'}>
                         {user.enabled ? t('common.enabled') : t('common.disabled')}
                       </Badge>
+                      {user.anonymizedAt && (
+                        <Badge variant="outline">{t('users.anonymized')}</Badge>
+                      )}
                       {lockEnforced && isLocked(user, now) && (
                         <Badge variant="outline">{t('common.locked')}</Badge>
                       )}

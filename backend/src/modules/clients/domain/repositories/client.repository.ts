@@ -35,4 +35,5 @@ export abstract class ClientRepository {
   abstract list(realmId: string): Promise<Client[]>;
   abstract create(data: CreateClientData): Promise<Client>;
   abstract update(id: string, data: UpdateClientData): Promise<Client>;
+  abstract delete(id: string): Promise<void>;
 }

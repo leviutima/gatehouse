@@ -59,6 +59,15 @@ export const realms: Messages['realms'] = {
     USERNAME: 'Username',
     EMAIL: 'Email',
   },
+  delete: {
+    title: 'Danger zone',
+    description: 'Actions that cannot be undone.',
+    body: 'Deletes the realm and everything in it: users, clients, roles, keys and sessions. The apps that trust this realm stop working at once.',
+    typeName: 'Type {{realm}} to confirm',
+    action: 'Delete realm',
+    failed: 'The realm could not be deleted.',
+    master: 'The master realm holds the Gatehouse admins and cannot be deleted.',
+  },
   settings: {
     title: 'Settings',
     description: {
