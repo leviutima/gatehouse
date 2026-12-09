@@ -5,7 +5,12 @@ import {
 } from './login-transaction.ts'
 import { memoryStorage } from '../testing/memory-storage.ts'
 
-const transaction = { state: 's', nonce: 'n', codeVerifier: 'v' }
+const transaction = {
+  state: 's',
+  nonce: 'n',
+  codeVerifier: 'v',
+  returnTo: '/realms/acme/users',
+}
 
 describe('login transaction', () => {
   it('returns the saved transaction only once', () => {
@@ -14,6 +19,13 @@ describe('login transaction', () => {
 
     expect(takeLoginTransaction(storage)).toEqual(transaction)
     expect(takeLoginTransaction(storage)).toBeNull()
+  })
+
+  it('falls back to the start page when no destination was saved', () => {
+    const storage = memoryStorage()
+    saveLoginTransaction(storage, { state: 's', nonce: 'n', codeVerifier: 'v' })
+
+    expect(takeLoginTransaction(storage)?.returnTo).toBe('/')
   })
 
   it('returns null when nothing was saved', () => {
