@@ -14,4 +14,5 @@ export const validation: Messages['validation'] = {
   wholeNumber: 'Enter a whole number.',
   loginFailuresRange: 'Enter a whole number from {{min}} to {{max}}.',
   lockoutMinutesRange: 'Enter from {{min}} to {{max}} minutes.',
+  keyRotationDaysRange: 'Enter a whole number from {{min}} to {{max}} days.',
 }

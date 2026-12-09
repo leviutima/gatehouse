@@ -1,6 +1,9 @@
 import type { Messages } from '../../resources/resources.ts'
 
 export const apiErrors: Messages['apiErrors'] = {
+  active_signing_key_cannot_be_revoked:
+    'The active key cannot be revoked. Rotate first, then revoke the old one.',
+  signing_key_not_found: 'This key no longer exists in the realm.',
   weak_password:
     'The password does not meet the realm policy: it must be {{min}} to {{max}} characters long.',
   invalid_username:

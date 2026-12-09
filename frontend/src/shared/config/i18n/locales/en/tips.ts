@@ -1,6 +1,14 @@
 import type { Messages } from '../../resources/resources.ts'
 
 export const tips: Messages['tips'] = {
+  keys: {
+    rotate:
+      'Creates a new key that signs right away. The current one turns passive: it keeps verifying the tokens it signed until they expire, then leaves the JWKS. Use it if you suspect the key leaked, or to rotate before the automatic rotation.',
+    keyRotationEnabled:
+      'On, the realm switches the signing key on its own at the interval below. Recommended: it limits the damage if a key leaks unnoticed.',
+    keyRotationDays:
+      'How many days the realm waits before switching keys on its own, the next time it signs a token. Shorter intervals expose fewer tokens to a leaked key; 90 days is a good default.',
+  },
   realm: {
     name: 'The realm identifier in every URL, including the issuer that clients trust (/realms/<name>). Pick something short and stable: it cannot change, and changing the issuer would break every client.',
     displayName:

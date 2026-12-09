@@ -11,6 +11,7 @@ export const shell: Messages['shell'] = {
     newUser: 'New user',
     user: 'User',
     settings: 'Settings',
+    keys: 'Keys',
     allRealms: 'All realms',
     realmNav: 'Realm',
     breadcrumb: 'Breadcrumb',

@@ -19,6 +19,7 @@ const master = {
   maxLoginFailures: 5,
   lockoutDuration: 900,
   otpRequired: false,
+  keyRotationDays: 90,
 }
 
 let lastBody: unknown

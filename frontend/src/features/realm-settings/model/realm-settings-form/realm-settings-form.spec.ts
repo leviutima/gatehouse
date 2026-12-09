@@ -21,6 +21,7 @@ const shop: Realm = {
   maxLoginFailures: 5,
   lockoutDuration: 900,
   otpRequired: false,
+  keyRotationDays: 90,
 }
 
 const valid = realmSettingsFormValues(shop)
@@ -71,6 +72,23 @@ describe('realmSettingsFormSchema', () => {
   })
 })
 
+describe('key rotation', () => {
+  it('starts turned off with the default interval when the realm rotates manually', () => {
+    expect(realmSettingsFormValues({ ...shop, keyRotationDays: null })).toMatchObject({
+      keyRotationEnabled: false,
+      keyRotationDays: 90,
+    })
+  })
+
+  it('checks the interval only while automatic rotation is on', () => {
+    expect(errorPaths({ ...valid, keyRotationDays: 366 })).toEqual(['keyRotationDays'])
+    expect(errorPaths({ ...valid, keyRotationDays: 1.5 })).toEqual(['keyRotationDays'])
+    expect(errorPaths({ ...valid, keyRotationEnabled: false, keyRotationDays: Number.NaN })).toEqual(
+      [],
+    )
+  })
+})
+
 describe('toRealmSettings', () => {
   it('sends the lockout duration in seconds', () => {
     expect(toRealmSettings({ ...valid, lockoutMinutes: 30 })).toEqual({
@@ -84,11 +102,16 @@ describe('toRealmSettings', () => {
       maxLoginFailures: 5,
       lockoutDuration: 1800,
       otpRequired: false,
+      keyRotationDays: 90,
     })
   })
 
   it('sends whether the realm requires MFA', () => {
     expect(toRealmSettings({ ...valid, otpRequired: true }).otpRequired).toBe(true)
+  })
+
+  it('sends no rotation interval when automatic rotation is turned off', () => {
+    expect(toRealmSettings({ ...valid, keyRotationEnabled: false }).keyRotationDays).toBeNull()
   })
 
   it('leaves the lockout settings as they are when protection is turned off', () => {
@@ -114,6 +137,12 @@ describe('serverFieldError', () => {
         'Lockout duration must be between 60 and 86400 seconds',
       ),
     ).toEqual({ field: 'lockoutMinutes', message: 'validation.lockoutMinutesRange' })
+  })
+
+  it('puts a rejected rotation interval on its field', () => {
+    expect(
+      serverFieldError('invalid_realm_configuration', 'Key rotation must be every 1 to 365 days'),
+    ).toEqual({ field: 'keyRotationDays', message: 'validation.keyRotationDaysRange' })
   })
 
   it.each([

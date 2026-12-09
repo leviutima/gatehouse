@@ -64,6 +64,7 @@ export class CreateRealmUseCase {
         maxLoginFailures: input.maxLoginFailures,
         lockoutDuration: input.lockoutDuration,
         otpRequired: input.otpRequired,
+        keyRotationDays: input.keyRotationDays,
       });
       await this.adminRoles.ensureAdminRole(realm.id);
       const admin = input.admin

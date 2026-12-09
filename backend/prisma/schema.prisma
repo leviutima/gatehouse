@@ -45,6 +45,7 @@ model Realm {
   maxLoginFailures    Int             @default(5) @map("max_login_failures")
   lockoutDuration     Int             @default(900) @map("lockout_duration")
   otpRequired         Boolean         @default(false) @map("otp_required")
+  keyRotationDays     Int?            @default(90) @map("key_rotation_days")
   createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime        @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -124,6 +125,7 @@ model SigningKey {
   status              SigningKeyStatus
   publicJwk           Json             @map("public_jwk")
   encryptedPrivateKey String           @map("encrypted_private_key")
+  retireAt            DateTime?        @map("retire_at") @db.Timestamptz
   createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime         @updatedAt @map("updated_at") @db.Timestamptz
 

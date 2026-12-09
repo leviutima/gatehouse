@@ -97,6 +97,7 @@ describe('RealmAccessTokenVerifier', () => {
         status,
         publicJwk,
         encryptedPrivateKey: 'unused',
+        retireAt: null,
         createdAt: now,
         updatedAt: now,
       }),

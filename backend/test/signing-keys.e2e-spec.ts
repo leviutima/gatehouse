@@ -95,7 +95,7 @@ describe('Signing keys (e2e)', () => {
       encryptedPrivateKey: active.encryptedPrivateKey,
     });
 
-    const published = await keys.findPublished(realmId);
+    const published = await keys.findPublished(realmId, new Date());
 
     expect(published.map((key) => key.id)).toEqual([passive.id, active.id]);
   });

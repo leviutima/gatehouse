@@ -1,6 +1,8 @@
 import type { EcPublicJwk, PublishedJwk } from '../jwk.js';
 import { SigningKeyStatus } from '../signing-key-status.js';
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 export interface SigningKeyProps {
   id: string;
   realmId: string;
@@ -8,6 +10,7 @@ export interface SigningKeyProps {
   status: SigningKeyStatus;
   publicJwk: EcPublicJwk;
   encryptedPrivateKey: string;
+  retireAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -19,6 +22,7 @@ export class SigningKey {
   readonly status: SigningKeyStatus;
   readonly publicJwk: EcPublicJwk;
   readonly encryptedPrivateKey: string;
+  readonly retireAt: Date | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 
@@ -29,12 +33,25 @@ export class SigningKey {
     this.status = props.status;
     this.publicJwk = props.publicJwk;
     this.encryptedPrivateKey = props.encryptedPrivateKey;
+    this.retireAt = props.retireAt;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
   }
 
   get isActive(): boolean {
     return this.status === SigningKeyStatus.ACTIVE;
+  }
+
+  isPublishedAt(now: Date): boolean {
+    return this.isActive || this.retireAt === null || this.retireAt > now;
+  }
+
+  isDueForRotation(rotationDays: number | null, now: Date): boolean {
+    return (
+      this.isActive &&
+      rotationDays !== null &&
+      now.getTime() >= this.createdAt.getTime() + rotationDays * DAY_MS
+    );
   }
 
   get kid(): string {

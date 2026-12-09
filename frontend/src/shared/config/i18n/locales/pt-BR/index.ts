@@ -1,6 +1,7 @@
 import { apiErrors } from './api-errors.ts'
 import { clients } from './clients.ts'
 import { common } from './common.ts'
+import { keys } from './keys.ts'
 import { realms } from './realms.ts'
 import { roles } from './roles.ts'
 import { shell } from './shell.ts'
@@ -15,6 +16,7 @@ export const ptBR = {
   clients,
   users,
   roles,
+  keys,
   validation,
   apiErrors,
   tips,

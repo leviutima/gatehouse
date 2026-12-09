@@ -88,6 +88,14 @@ export const realms = {
       'Senhas erradas seguidas antes do bloqueio. De {{min}} a {{max}}.',
     lockoutDuration: 'Duração do bloqueio',
     lockoutDurationHint: 'Em minutos, de {{min}} a {{max}} (24 h).',
+    keysTitle: 'Rotação de chaves',
+    keysDescription:
+      'O realm troca a chave que assina os tokens de tempos em tempos. A troca acontece sozinha, na próxima vez que um token for assinado, e não derruba ninguém: a chave antiga continua validando os tokens que emitiu.',
+    keyRotationEnabled: 'Rotacionar automaticamente',
+    keyRotationHelp:
+      'Desligada, a chave só muda quando você rotacionar pela página Chaves.',
+    keyRotationDays: 'Rotacionar a cada',
+    keyRotationDaysHint: 'Em dias, de {{min}} a {{max}}.',
     mfaTitle: 'Verificação em duas etapas',
     mfaDescription:
       'Além da senha, o login pede um código de 6 dígitos de um app autenticador. Quem já configurou um app sempre precisa do código, com esta opção ligada ou não.',

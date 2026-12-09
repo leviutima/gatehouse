@@ -16,6 +16,7 @@ export const realmSchema = z.object({
   maxLoginFailures: z.number(),
   lockoutDuration: z.number(),
   otpRequired: z.boolean(),
+  keyRotationDays: z.number().nullable(),
 })
 
 export const realmListSchema = z.array(realmSchema)

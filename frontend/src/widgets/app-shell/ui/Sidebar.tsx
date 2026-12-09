@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Boxes, Building2, KeyRound, Settings, Users } from 'lucide-react'
+import { Boxes, Building2, FileKey, KeyRound, Settings, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -18,6 +18,7 @@ const realmNav = [
   { to: '/realms/$realm/roles', label: 'shell.nav.roles', icon: KeyRound },
   { to: '/realms/$realm/clients', label: 'shell.nav.clients', icon: Boxes },
   { to: '/realms/$realm/users', label: 'shell.nav.users', icon: Users },
+  { to: '/realms/$realm/keys', label: 'shell.nav.keys', icon: FileKey },
   { to: '/realms/$realm/settings', label: 'shell.nav.settings', icon: Settings },
 ] as const
 
