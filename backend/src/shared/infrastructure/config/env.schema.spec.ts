@@ -156,4 +156,56 @@ describe('validateEnv', () => {
       expect(env.GATEHOUSE_ADMIN_PASSWORD).toBe('  spaced password  ');
     });
   });
+
+  describe('mail', () => {
+    const mail = {
+      GATEHOUSE_SMTP_URL: 'smtp://user:pass@smtp.example.com:587',
+      GATEHOUSE_MAIL_FROM: 'Gatehouse <no-reply@example.com>',
+    };
+
+    it('is optional as a whole', () => {
+      expect(validateEnv({ ...required })).not.toHaveProperty(
+        'GATEHOUSE_SMTP_URL',
+      );
+    });
+
+    it('accepts both variables together', () => {
+      expect(validateEnv({ ...required, ...mail })).toMatchObject(mail);
+    });
+
+    it('accepts an smtps URL', () => {
+      expect(
+        validateEnv({
+          ...required,
+          ...mail,
+          GATEHOUSE_SMTP_URL: 'smtps://smtp.example.com:465',
+        }).GATEHOUSE_SMTP_URL,
+      ).toBe('smtps://smtp.example.com:465');
+    });
+
+    it('requires the sender once the server is set, and the other way round', () => {
+      expect(() =>
+        validateEnv({
+          ...required,
+          GATEHOUSE_SMTP_URL: mail.GATEHOUSE_SMTP_URL,
+        }),
+      ).toThrow(/GATEHOUSE_MAIL_FROM/);
+      expect(() =>
+        validateEnv({
+          ...required,
+          GATEHOUSE_MAIL_FROM: mail.GATEHOUSE_MAIL_FROM,
+        }),
+      ).toThrow(/GATEHOUSE_SMTP_URL/);
+    });
+
+    it('rejects a server URL that is not smtp', () => {
+      expect(() =>
+        validateEnv({
+          ...required,
+          ...mail,
+          GATEHOUSE_SMTP_URL: 'https://smtp.example.com',
+        }),
+      ).toThrow(/GATEHOUSE_SMTP_URL/);
+    });
+  });
 });
