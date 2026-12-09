@@ -12,7 +12,7 @@ export function userQueryKey(realm: string, userId: string) {
 
 export function useUsersQuery(realm: string, page: UserPage) {
   return useQuery({
-    queryKey: [...usersQueryKey(realm), 'page', page.offset, page.limit],
+    queryKey: [...usersQueryKey(realm), 'page', page.offset, page.limit, page.search ?? ''],
     queryFn: () => listUsers(realm, page),
     placeholderData: keepPreviousData,
   })

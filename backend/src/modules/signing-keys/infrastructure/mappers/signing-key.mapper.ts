@@ -18,6 +18,7 @@ export const SigningKeyMapper = {
       status: row.status,
       publicJwk: ecPublicJwkSchema.parse(row.publicJwk),
       encryptedPrivateKey: row.encryptedPrivateKey,
+      retireAt: row.retireAt,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     });

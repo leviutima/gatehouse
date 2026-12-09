@@ -9,6 +9,7 @@ import type { Role } from '../../../roles/domain/entities/role.entity.js';
 import { RoleNotFoundError } from '../../../roles/domain/errors/role-not-found.error.js';
 import { RoleRepository } from '../../../roles/domain/repositories/role.repository.js';
 import type { User } from '../../../users/domain/entities/user.entity.js';
+import { UserAnonymizedError } from '../../../users/domain/errors/user-anonymized.error.js';
 import { UserNotFoundError } from '../../../users/domain/errors/user-not-found.error.js';
 import { UserRepository } from '../../../users/domain/repositories/user.repository.js';
 
@@ -33,6 +34,14 @@ export class RealmResourceFinder {
     const user = await this.users.findById(realm.id, userId);
     if (!user) {
       throw new UserNotFoundError(userId);
+    }
+    return user;
+  }
+
+  async activeUser(realm: Realm, userId: string): Promise<User> {
+    const user = await this.user(realm, userId);
+    if (user.isAnonymized) {
+      throw new UserAnonymizedError(userId);
     }
     return user;
   }

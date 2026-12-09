@@ -12,6 +12,11 @@ export const realmSchema = z.object({
   accessTokenLifespan: z.number(),
   sessionIdleTimeout: z.number(),
   sessionMaxLifespan: z.number(),
+  bruteForceProtected: z.boolean(),
+  maxLoginFailures: z.number(),
+  lockoutDuration: z.number(),
+  otpRequired: z.boolean(),
+  keyRotationDays: z.number().nullable(),
 })
 
 export const realmListSchema = z.array(realmSchema)

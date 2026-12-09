@@ -95,6 +95,12 @@ describe('Authorization endpoint (e2e)', () => {
       email: 'ana@shop.example',
       password,
     });
+    await app.get(CreateUserUseCase).execute({
+      realmName,
+      username: 'bruno',
+      email: 'bruno@shop.example',
+      password,
+    });
   });
 
   afterAll(async () => {
@@ -111,7 +117,7 @@ describe('Authorization endpoint (e2e)', () => {
       .expect('Content-Type', /text\/html/);
 
     expect(response.headers.location).toBeUndefined();
-    expect(response.text).toContain('is not registered');
+    expect(response.text).toContain('não está registrado');
   });
 
   it('returns protocol errors to the client with the state and the issuer', async () => {
@@ -149,6 +155,23 @@ describe('Authorization endpoint (e2e)', () => {
     expect(csrfToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
   });
 
+  it('speaks the language the client asked for, then the browser one', async () => {
+    await http()
+      .get(`${authPath}?${query({ ui_locales: 'en' })}`)
+      .set('Accept-Language', 'pt-BR')
+      .expect(200)
+      .expect(({ text }) => expect(text).toContain('<html lang="en">'));
+    await http()
+      .get(`${authPath}?${query()}`)
+      .set('Accept-Language', 'en-US,en;q=0.9')
+      .expect(200)
+      .expect(({ text }) => expect(text).toContain('Sign in to Auth Shop'));
+    await http()
+      .get(`${authPath}?${query()}`)
+      .expect(200)
+      .expect(({ text }) => expect(text).toContain('Entrar em Auth Shop'));
+  });
+
   it('sends a form without a valid CSRF token back to a fresh login page', async () => {
     const response = await http()
       .post(`${authPath}?${query()}`)
@@ -163,7 +186,7 @@ describe('Authorization endpoint (e2e)', () => {
   it('shows the login page again after a wrong password, keeping the identifier', async () => {
     const response = await signIn('ana', 'wrong-password', 200);
 
-    expect(response.text).toContain('Those credentials did not work');
+    expect(response.text).toContain('Não foi possível entrar com esses dados');
     expect(response.text).toContain('value="ana"');
     expect(cookie(response, 'GATEHOUSE_SESSION')).toBeUndefined();
   });
@@ -234,6 +257,41 @@ describe('Authorization endpoint (e2e)', () => {
         data: { enabled: true },
       });
     }
+  });
+
+  describe('brute force protection', () => {
+    const bruno = { username: 'bruno', realm: { name: realmName } };
+
+    it('locks the user after five wrong passwords and answers like a wrong password', async () => {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        await signIn('bruno', 'wrong-password', 200);
+      }
+
+      const locked = await signIn('bruno', password, 200);
+
+      expect(locked.text).toContain('role="alert"');
+      expect(cookie(locked, 'GATEHOUSE_SESSION')).toBeUndefined();
+      const user = await prisma.user.findFirstOrThrow({ where: bruno });
+      expect(user.loginFailures).toBe(5);
+      expect(user.lockedUntil!.getTime()).toBeGreaterThan(Date.now());
+    });
+
+    it('lets the user in once the lockout is over and resets the count', async () => {
+      await prisma.user.updateMany({
+        where: bruno,
+        data: { lockedUntil: new Date(Date.now() - 1000) },
+      });
+
+      await signIn('bruno', password, 303);
+
+      await expect(
+        prisma.user.findFirstOrThrow({ where: bruno }),
+      ).resolves.toMatchObject({
+        loginFailures: 0,
+        lastLoginFailureAt: null,
+        lockedUntil: null,
+      });
+    });
   });
 
   it('ignores a malformed cookie header', () => {

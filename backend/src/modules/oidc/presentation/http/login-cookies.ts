@@ -6,6 +6,7 @@ import type { Env } from '../../../../shared/infrastructure/config/env.schema.js
 
 const SESSION_COOKIE = 'GATEHOUSE_SESSION';
 const CSRF_COOKIE = 'GATEHOUSE_LOGIN_CSRF';
+const CHALLENGE_COOKIE = 'GATEHOUSE_LOGIN_CHALLENGE';
 
 @Injectable()
 export class LoginCookies {
@@ -51,7 +52,35 @@ export class LoginCookies {
 
   setCsrf(response: Response, realmName: string, token: string): void {
     response.cookie(CSRF_COOKIE, token, {
-      path: `${realmPath(realmName)}/protocol/openid-connect`,
+      path: protocolPath(realmName),
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: this.secure,
+    });
+  }
+
+  challengeToken(request: Request): string | undefined {
+    return readCookie(request, CHALLENGE_COOKIE);
+  }
+
+  setChallenge(
+    response: Response,
+    realmName: string,
+    token: string,
+    maxAgeSeconds: number,
+  ): void {
+    response.cookie(CHALLENGE_COOKIE, token, {
+      path: protocolPath(realmName),
+      maxAge: maxAgeSeconds * 1000,
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: this.secure,
+    });
+  }
+
+  clearChallenge(response: Response, realmName: string): void {
+    response.clearCookie(CHALLENGE_COOKIE, {
+      path: protocolPath(realmName),
       httpOnly: true,
       sameSite: 'strict',
       secure: this.secure,
@@ -71,6 +100,10 @@ export class LoginCookies {
 
 function realmPath(realmName: string): string {
   return `/realms/${encodeURIComponent(realmName)}`;
+}
+
+function protocolPath(realmName: string): string {
+  return `${realmPath(realmName)}/protocol/openid-connect`;
 }
 
 function readCookie(request: Request, name: string): string | undefined {

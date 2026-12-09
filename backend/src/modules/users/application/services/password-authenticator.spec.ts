@@ -1,8 +1,10 @@
 import { FakePasswordHasher } from '../../../../shared/testing/fake-password-hasher.js';
 import { SequentialSecretGenerator } from '../../../../shared/testing/sequential-secret-generator.js';
+import { ManualClock } from '../../../../shared/testing/test-clock.js';
 import { LoginIdentifier } from '../../../realms/domain/login-identifier.js';
 import { aRealm } from '../../../realms/testing/realm.fixture.js';
 import { InMemoryUserRepository } from '../../testing/in-memory-user.repository.js';
+import { LoginAttempts } from './login-attempts.js';
 import { PasswordAuthenticator } from './password-authenticator.js';
 
 describe('PasswordAuthenticator', () => {
@@ -18,6 +20,8 @@ describe('PasswordAuthenticator', () => {
 
   let users: InMemoryUserRepository;
   let hasher: FakePasswordHasher;
+  let clock: ManualClock;
+  let attempts: LoginAttempts;
   let authenticator: PasswordAuthenticator;
 
   const addUser = (realmId: string, username: string, email: string) =>
@@ -32,10 +36,13 @@ describe('PasswordAuthenticator', () => {
   beforeEach(async () => {
     users = new InMemoryUserRepository();
     hasher = new FakePasswordHasher();
+    clock = new ManualClock();
+    attempts = new LoginAttempts(users, clock);
     authenticator = new PasswordAuthenticator(
       users,
       hasher,
       new SequentialSecretGenerator(),
+      attempts,
     );
     await addUser(shop.id, 'ana', 'ana@shop.example');
     await addUser(newsletter.id, 'bia@news.example', 'bia@news.example');
@@ -121,5 +128,81 @@ describe('PasswordAuthenticator', () => {
     });
 
     expect(users.users[0].passwordHash).toBe('hashed-again');
+  });
+
+  describe('brute force protection', () => {
+    const signIn = (password: string, realm = shop) =>
+      authenticator.authenticate(realm, { identifier: 'ana', password });
+
+    const failTimes = async (times: number, realm = shop) => {
+      for (let attempt = 0; attempt < times; attempt++) {
+        await signIn('wrong-password', realm);
+      }
+    };
+
+    it('locks the user after the allowed failures, even with the right password', async () => {
+      await failTimes(5);
+
+      await expect(signIn('right-password')).resolves.toBeNull();
+      expect(users.users[0].loginFailures).toBe(5);
+    });
+
+    it('still checks the password while the user is locked', async () => {
+      await failTimes(5);
+      const verify = vi.spyOn(hasher, 'verify');
+
+      await signIn('right-password');
+
+      expect(verify).toHaveBeenCalledOnce();
+    });
+
+    it('lets the user in again once the lockout is over', async () => {
+      await failTimes(5);
+      clock.advance(900);
+
+      await expect(signIn('right-password')).resolves.not.toBeNull();
+    });
+
+    it('keeps counting failures until the whole sign-in finishes', async () => {
+      await failTimes(4);
+      await signIn('right-password');
+      await failTimes(1);
+
+      await expect(signIn('right-password')).resolves.toBeNull();
+    });
+
+    it('does not extend the lockout with failures made while locked', async () => {
+      await failTimes(5);
+      clock.advance(899);
+      await failTimes(3);
+      clock.advance(1);
+
+      await expect(signIn('right-password')).resolves.not.toBeNull();
+    });
+
+    it('starts counting again after a successful sign-in', async () => {
+      await failTimes(4);
+      await attempts.succeeded((await signIn('right-password'))!);
+      await failTimes(4);
+
+      await expect(signIn('right-password')).resolves.not.toBeNull();
+    });
+
+    it('forgets failures older than the lockout duration', async () => {
+      await failTimes(4);
+      clock.advance(901);
+      await failTimes(1);
+
+      await expect(signIn('right-password')).resolves.not.toBeNull();
+    });
+
+    it('never locks users of a realm without brute force protection', async () => {
+      const open = aRealm({ id: shop.id, bruteForceProtected: false });
+
+      await failTimes(20, open);
+
+      await expect(signIn('right-password', open)).resolves.not.toBeNull();
+      expect(users.users[0].loginFailures).toBe(0);
+    });
   });
 });

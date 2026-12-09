@@ -3,4 +3,5 @@ export interface Principal {
   realm: string;
   clientId: string;
   scopes: readonly string[];
+  sessionId?: string;
 }

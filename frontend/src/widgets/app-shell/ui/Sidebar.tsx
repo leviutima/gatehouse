@@ -1,8 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import { Boxes, Building2, KeyRound, Settings, ShieldCheck, Users } from 'lucide-react'
+import { Boxes, Building2, FileKey, KeyRound, Settings, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SignOutButton } from '@/features/sign-out'
+import { LanguageSwitcher } from '@/features/switch-language'
+import { BrandMark } from '@/shared/ui'
 import { RealmSwitcher } from './RealmSwitcher.tsx'
 
 interface SidebarProps {
@@ -12,15 +15,16 @@ interface SidebarProps {
 }
 
 const realmNav = [
-  { to: '/realms/$realm/roles', label: 'Roles', icon: KeyRound },
-  { to: '/realms/$realm/clients', label: 'Clients', icon: Boxes },
-  { to: '/realms/$realm/users', label: 'Users', icon: Users },
-  { to: '/realms/$realm/settings', label: 'Settings', icon: Settings },
+  { to: '/realms/$realm/roles', label: 'shell.nav.roles', icon: KeyRound },
+  { to: '/realms/$realm/clients', label: 'shell.nav.clients', icon: Boxes },
+  { to: '/realms/$realm/users', label: 'shell.nav.users', icon: Users },
+  { to: '/realms/$realm/keys', label: 'shell.nav.keys', icon: FileKey },
+  { to: '/realms/$realm/settings', label: 'shell.nav.settings', icon: Settings },
 ] as const
 
 const itemClass =
   'flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors'
-const activeClass = 'bg-background font-medium text-foreground shadow-xs ring-1 ring-border'
+const activeClass = 'bg-subtle-hover font-medium text-foreground'
 const inactiveClass = 'text-muted-foreground hover:bg-subtle-hover hover:text-foreground'
 
 function NavLabel({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
@@ -33,6 +37,7 @@ function NavLabel({ icon: Icon, children }: { icon: LucideIcon; children: ReactN
 }
 
 export function Sidebar({ realm, username, onNavigate }: SidebarProps) {
+  const { t } = useTranslation()
   return (
     <div className="flex h-full flex-col gap-6 px-3 py-4">
       <Link
@@ -40,16 +45,14 @@ export function Sidebar({ realm, username, onNavigate }: SidebarProps) {
         onClick={onNavigate}
         className="flex items-center gap-2 px-1.5 text-sm font-semibold"
       >
-        <span className="grid size-7 place-items-center rounded-md bg-foreground text-background">
-          <ShieldCheck className="size-4" strokeWidth={2} />
-        </span>
-        Gatehouse
+        <BrandMark />
+        {t('common.appName')}
       </Link>
 
       <RealmSwitcher realm={realm} />
 
       {realm && (
-        <nav aria-label="Realm" className="flex flex-col gap-0.5">
+        <nav aria-label={t('shell.nav.realmNav')} className="flex flex-col gap-0.5">
           {realmNav.map((item) => (
             <Link
               key={item.to}
@@ -60,7 +63,7 @@ export function Sidebar({ realm, username, onNavigate }: SidebarProps) {
               activeProps={{ className: activeClass }}
               inactiveProps={{ className: inactiveClass }}
             >
-              <NavLabel icon={item.icon}>{item.label}</NavLabel>
+              <NavLabel icon={item.icon}>{t(item.label)}</NavLabel>
             </Link>
           ))}
         </nav>
@@ -75,16 +78,21 @@ export function Sidebar({ realm, username, onNavigate }: SidebarProps) {
           activeProps={{ className: activeClass }}
           inactiveProps={{ className: inactiveClass }}
         >
-          <NavLabel icon={Building2}>All realms</NavLabel>
+          <NavLabel icon={Building2}>{t('shell.nav.allRealms')}</NavLabel>
         </Link>
-        <div className="flex items-center justify-between gap-2 px-1">
+        <div className="flex items-center gap-1 pl-1">
           <span className="flex min-w-0 items-center gap-2 text-sm">
             <span className="grid size-6 shrink-0 place-items-center rounded-full bg-subtle-hover text-xs font-medium uppercase">
               {username.charAt(0)}
             </span>
-            <span className="truncate">{username}</span>
+            <span className="truncate" title={username}>
+              {username}
+            </span>
           </span>
-          <SignOutButton />
+          <span className="ml-auto flex shrink-0 items-center">
+            <LanguageSwitcher />
+            <SignOutButton />
+          </span>
         </div>
       </div>
     </div>

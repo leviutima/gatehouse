@@ -1,13 +1,14 @@
 import { z } from 'zod'
 import { clientTypes, grantTypes } from '@/entities/client'
 import type { Client, ClientSettings, NewClient } from '@/entities/client'
+import { validationKey } from '@/shared/config'
 import { fromLines, toLines } from '@/shared/lib/lines'
 
 export const clientFormSchema = z.object({
-  clientId: z.string().trim().min(1, 'Enter a client id.'),
-  name: z.string().trim().min(1, 'Enter a name.'),
+  clientId: z.string().trim().min(1, validationKey('enterClientId')),
+  name: z.string().trim().min(1, validationKey('enterName')),
   type: z.enum(clientTypes),
-  grantTypes: z.array(z.enum(grantTypes)).min(1, 'Pick at least one grant.'),
+  grantTypes: z.array(z.enum(grantTypes)).min(1, validationKey('pickGrant')),
   redirectUris: z.string(),
   postLogoutRedirectUris: z.string(),
   webOrigins: z.string(),

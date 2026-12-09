@@ -26,7 +26,10 @@ export class IdTokenHintReader {
     if (!unverified?.kid) {
       return null;
     }
-    const keys = await this.signingKeys.findPublished(realm.id);
+    const keys = await this.signingKeys.findPublished(
+      realm.id,
+      this.clock.now(),
+    );
     const key = keys.find(({ kid }) => kid === unverified.kid);
     if (!key) {
       return null;

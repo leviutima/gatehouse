@@ -9,6 +9,11 @@ export interface CreateRealmData {
   accessTokenLifespan?: number;
   sessionIdleTimeout?: number;
   sessionMaxLifespan?: number;
+  bruteForceProtected?: boolean;
+  maxLoginFailures?: number;
+  lockoutDuration?: number;
+  otpRequired?: boolean;
+  keyRotationDays?: number | null;
 }
 
 export interface UpdateRealmData {
@@ -18,6 +23,11 @@ export interface UpdateRealmData {
   accessTokenLifespan?: number;
   sessionIdleTimeout?: number;
   sessionMaxLifespan?: number;
+  bruteForceProtected?: boolean;
+  maxLoginFailures?: number;
+  lockoutDuration?: number;
+  otpRequired?: boolean;
+  keyRotationDays?: number | null;
 }
 
 export abstract class RealmRepository {
@@ -25,4 +35,5 @@ export abstract class RealmRepository {
   abstract list(): Promise<Realm[]>;
   abstract create(data: CreateRealmData): Promise<Realm>;
   abstract update(id: string, data: UpdateRealmData): Promise<Realm>;
+  abstract delete(id: string): Promise<void>;
 }

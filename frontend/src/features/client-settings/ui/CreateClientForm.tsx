@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Alert, Button } from '@leviutima/ds'
 import { useForm, useWatch } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import type { CreatedClient } from '@/entities/client'
-import { apiErrorCode, apiErrorMessage } from '@/shared/api'
+import { apiErrorCode, apiErrorText } from '@/shared/api'
 import { FormFooter } from '@/shared/ui'
 import { useCreateClient } from '../api/use-save-client/use-save-client.ts'
 import {
@@ -18,6 +19,7 @@ interface CreateClientFormProps {
 }
 
 export function CreateClientForm({ realm, onCreated }: CreateClientFormProps) {
+  const { t } = useTranslation()
   const createClient = useCreateClient(realm)
   const {
     register,
@@ -37,11 +39,11 @@ export function CreateClientForm({ realm, onCreated }: CreateClientFormProps) {
       onCreated(await createClient.mutateAsync(values))
     } catch (error) {
       if (apiErrorCode(error) === 'client_already_exists') {
-        setError('clientId', { message: 'This realm already has a client with this id.' })
+        setError('clientId', { message: t('clients.create.exists') })
         return
       }
       setError('root', {
-        message: apiErrorMessage(error) ?? 'The client could not be created.',
+        message: apiErrorText(error, t, t('clients.create.failed')),
       })
     }
   })
@@ -53,7 +55,7 @@ export function CreateClientForm({ realm, onCreated }: CreateClientFormProps) {
         {errors.root && <Alert tone="error">{errors.root.message}</Alert>}
         <div>
           <Button type="submit" loading={isSubmitting}>
-            Create client
+            {t('clients.create.submit')}
           </Button>
         </div>
       </FormFooter>

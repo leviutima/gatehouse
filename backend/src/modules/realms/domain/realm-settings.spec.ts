@@ -43,6 +43,12 @@ describe('assertValidRealmSettings', () => {
       'an idle timeout longer than the max lifespan',
       { sessionIdleTimeout: 7200, sessionMaxLifespan: 3600 },
     ],
+    ['zero allowed login failures', { maxLoginFailures: 0 }],
+    ['more than 100 allowed login failures', { maxLoginFailures: 101 }],
+    ['a lockout shorter than one minute', { lockoutDuration: 59 }],
+    ['a lockout longer than one day', { lockoutDuration: 86401 }],
+    ['a key rotation of zero days', { keyRotationDays: 0 }],
+    ['a key rotation longer than a year', { keyRotationDays: 366 }],
   ])('rejects %s', (_case, overrides) => {
     expect(() => assertValidRealmSettings({ ...valid, ...overrides })).toThrow(
       InvalidRealmConfigurationError,

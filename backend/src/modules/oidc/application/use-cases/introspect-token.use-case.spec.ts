@@ -159,6 +159,9 @@ describe('IntrospectTokenUseCase', () => {
       authTime: TEST_NOW,
       lastSeenAt: TEST_NOW,
       expiresAt: new Date(TEST_NOW.getTime() + 3_600_000),
+      amr: ['pwd'],
+      ipAddress: null,
+      userAgent: null,
     });
   });
 

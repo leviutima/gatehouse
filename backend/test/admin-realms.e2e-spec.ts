@@ -112,6 +112,11 @@ describe('Admin realms API (e2e)', () => {
         accessTokenLifespan: 600,
         sessionIdleTimeout: 1800,
         sessionMaxLifespan: 36000,
+        bruteForceProtected: true,
+        maxLoginFailures: 5,
+        lockoutDuration: 900,
+        otpRequired: false,
+        keyRotationDays: 90,
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
       });
@@ -329,6 +334,46 @@ describe('Admin realms API (e2e)', () => {
             sessionIdleTimeout: 900,
             sessionMaxLifespan: 7200,
           }),
+        );
+    });
+
+    it('changes the brute force protection of a realm', () => {
+      return patch(shop, tokens.shopAdmin, {
+        bruteForceProtected: false,
+        maxLoginFailures: 3,
+        lockoutDuration: 600,
+      })
+        .expect(200)
+        .expect(({ body }) =>
+          expect(body).toMatchObject({
+            bruteForceProtected: false,
+            maxLoginFailures: 3,
+            lockoutDuration: 600,
+          }),
+        );
+    });
+
+    it('changes or turns off the automatic key rotation', async () => {
+      await patch(shop, tokens.shopAdmin, { keyRotationDays: 30 })
+        .expect(200)
+        .expect(({ body }) => expect(body.keyRotationDays).toBe(30));
+      await patch(shop, tokens.shopAdmin, { keyRotationDays: null })
+        .expect(200)
+        .expect(({ body }) => expect(body.keyRotationDays).toBeNull());
+      await patch(shop, tokens.shopAdmin, { keyRotationDays: 0 }).expect(422);
+    });
+
+    it('requires MFA in a realm', () => {
+      return patch(shop, tokens.shopAdmin, { otpRequired: true })
+        .expect(200)
+        .expect(({ body }) => expect(body.otpRequired).toBe(true));
+    });
+
+    it('rejects a lockout shorter than one minute', () => {
+      return patch(shop, tokens.shopAdmin, { lockoutDuration: 30 })
+        .expect(422)
+        .expect(({ body }) =>
+          expect(body.error).toBe('invalid_realm_configuration'),
         );
     });
 

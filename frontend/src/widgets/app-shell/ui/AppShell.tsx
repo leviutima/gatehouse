@@ -3,6 +3,7 @@ import { useParams } from '@tanstack/react-router'
 import { Menu, X } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { env } from '@/shared/config'
 import { CopyButton } from '@/shared/ui'
 import { Breadcrumbs } from './Breadcrumbs.tsx'
@@ -14,6 +15,7 @@ interface AppShellProps {
 }
 
 export function AppShell({ username, children }: AppShellProps) {
+  const { t } = useTranslation()
   const { realm } = useParams({ strict: false })
   const [menuOpen, setMenuOpen] = useState(false)
   const issuer = realm
@@ -30,15 +32,15 @@ export function AppShell({ username, children }: AppShellProps) {
         <div className="fixed inset-0 z-40 md:hidden">
           <button
             type="button"
-            aria-label="Close the menu"
+            aria-label={t('shell.closeMenu')}
             className="absolute inset-0 bg-foreground/20"
             onClick={() => setMenuOpen(false)}
           />
-          <aside className="absolute inset-y-0 left-0 w-72 border-r border-border bg-subtle shadow-lg">
+          <aside className="absolute inset-y-0 left-0 w-72 border-r border-border bg-subtle">
             <Button
               variant="ghost"
               size="sm"
-              aria-label="Close the menu"
+              aria-label={t('shell.closeMenu')}
               className="absolute top-3 right-3"
               onClick={() => setMenuOpen(false)}
             >
@@ -54,7 +56,7 @@ export function AppShell({ username, children }: AppShellProps) {
           <Button
             variant="ghost"
             size="sm"
-            aria-label="Open the menu"
+            aria-label={t('shell.openMenu')}
             className="md:hidden"
             onClick={() => setMenuOpen(true)}
           >
@@ -62,16 +64,21 @@ export function AppShell({ username, children }: AppShellProps) {
           </Button>
           <Breadcrumbs />
           {issuer && (
-            <div className="ml-auto hidden items-center gap-2 lg:flex">
-              <span className="text-xs text-muted-foreground">Issuer</span>
-              <code className="rounded border border-border bg-subtle px-2 py-0.5 font-mono text-xs">
+            <div className="ml-auto hidden min-w-0 items-center gap-2 lg:flex">
+              <span className="text-sm text-muted-foreground">{t('shell.issuer')}</span>
+              <code
+                title={issuer}
+                className="max-w-sm truncate rounded-sm border border-border bg-subtle px-2 py-0.5 font-mono text-xs"
+              >
                 {issuer}
               </code>
-              <CopyButton value={issuer} label="Copy the issuer URL" />
+              <CopyButton value={issuer} label={t('shell.copyIssuer')} />
             </div>
           )}
         </header>
-        <main className="flex-1 px-4 py-8 md:px-8">{children}</main>
+        <main className="flex-1 px-4 py-8 md:px-8">
+          <div className="mx-auto w-full max-w-[1140px]">{children}</div>
+        </main>
       </div>
     </div>
   )

@@ -8,6 +8,7 @@ import {
   EndSessionUseCase,
 } from '../../application/use-cases/end-session.use-case.js';
 import { LoginCookies } from '../http/login-cookies.js';
+import { pageLocale } from '../http/page-locale.js';
 import { sendPage } from '../http/pages.js';
 import { LoginTheme } from '../login/login-theme.js';
 
@@ -67,7 +68,10 @@ export class LogoutController {
         return sendPage(
           response,
           400,
-          this.theme.errorPage({ message: outcome.reason }),
+          this.theme.errorPage({
+            locale: pageLocale(request),
+            reason: outcome.reason,
+          }),
         );
       case 'confirm': {
         const csrfToken =
@@ -77,6 +81,7 @@ export class LogoutController {
           response,
           200,
           this.theme.logoutConfirmPage({
+            locale: pageLocale(request),
             realmDisplayName: outcome.realm.displayName,
             formAction: request.originalUrl,
             csrfToken,
@@ -92,6 +97,7 @@ export class LogoutController {
           response,
           200,
           this.theme.signedOutPage({
+            locale: pageLocale(request),
             realmDisplayName: outcome.realm.displayName,
           }),
         );

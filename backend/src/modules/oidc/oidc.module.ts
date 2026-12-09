@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TokenVerifier } from '../../shared/application/auth/token-verifier.js';
 import { ClientsModule } from '../clients/clients.module.js';
 import { DpopModule } from '../dpop/dpop.module.js';
+import { MfaModule } from '../mfa/mfa.module.js';
 import { RealmsModule } from '../realms/realms.module.js';
 import { RolesModule } from '../roles/roles.module.js';
 import { SessionsModule } from '../sessions/sessions.module.js';
@@ -18,6 +19,7 @@ import { AuthorizationRequestValidator } from './application/services/authorizat
 import { DpopTokenBinder } from './application/services/dpop-token-binder.js';
 import { IdTokenHintReader } from './application/services/id-token-hint-reader.js';
 import { IdTokenIssuer } from './application/services/id-token-issuer.js';
+import { LoginFinisher } from './application/services/login-finisher.js';
 import { RefreshFamilyRevoker } from './application/services/refresh-family-revoker.js';
 import { RefreshTokenIssuer } from './application/services/refresh-token-issuer.js';
 import { UserTokenIssuer } from './application/services/user-token-issuer.js';
@@ -31,6 +33,7 @@ import { IssueClientCredentialsTokenUseCase } from './application/use-cases/issu
 import { RefreshTokensUseCase } from './application/use-cases/refresh-tokens.use-case.js';
 import { RevokeTokenUseCase } from './application/use-cases/revoke-token.use-case.js';
 import { SignInUseCase } from './application/use-cases/sign-in.use-case.js';
+import { VerifySecondFactorUseCase } from './application/use-cases/verify-second-factor.use-case.js';
 import { AuthorizationCodeRepository } from './domain/repositories/authorization-code.repository.js';
 import { RefreshTokenRepository } from './domain/repositories/refresh-token.repository.js';
 import { RevokedAccessTokenRepository } from './domain/repositories/revoked-access-token.repository.js';
@@ -62,6 +65,7 @@ import { LoginTheme } from './presentation/login/login-theme.js';
     SessionsModule,
     RolesModule,
     DpopModule,
+    MfaModule,
   ],
   controllers: [
     JwksController,
@@ -94,8 +98,10 @@ import { LoginTheme } from './presentation/login/login-theme.js';
     AuthorizationCodeIssuer,
     AuthorizationRequestValidator,
     AuthorizationCompleter,
+    LoginFinisher,
     AuthorizeUseCase,
     SignInUseCase,
+    VerifySecondFactorUseCase,
     IdTokenIssuer,
     ExchangeAuthorizationCodeUseCase,
     RefreshTokenIssuer,

@@ -3,6 +3,7 @@ import { RealmNotFoundError } from '../../../realms/domain/errors/realm-not-foun
 import { RealmRepository } from '../../../realms/domain/repositories/realm.repository.js';
 import { SUPPORTED_SCOPES } from '../../domain/scope.js';
 import { RealmIssuer } from '../realm-issuer.js';
+import { UI_LOCALES } from '../ui-locales.js';
 
 const CLIENT_AUTH_METHODS = [
   'client_secret_basic',
@@ -31,6 +32,7 @@ export interface DiscoveryDocument {
   dpop_signing_alg_values_supported: string[];
   scopes_supported: string[];
   claims_supported: string[];
+  ui_locales_supported: string[];
   authorization_response_iss_parameter_supported: boolean;
 }
 
@@ -91,6 +93,7 @@ export class GetDiscoveryDocumentUseCase {
         'email',
         'email_verified',
       ],
+      ui_locales_supported: [...UI_LOCALES],
       authorization_response_iss_parameter_supported: true,
     };
   }

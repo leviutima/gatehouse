@@ -97,7 +97,7 @@ export async function fetchProviderMetadata(
 export function authorizationUrl(
   metadata: ProviderMetadata,
   config: OidcConfig,
-  transaction: LoginTransaction,
+  transaction: Pick<LoginTransaction, 'state' | 'nonce'>,
   codeChallenge: string,
 ): string {
   const url = new URL(metadata.authorization_endpoint)
@@ -117,7 +117,7 @@ export function authorizationUrl(
 export function authorizationCode(
   params: URLSearchParams,
   config: OidcConfig,
-  transaction: LoginTransaction,
+  transaction: Pick<LoginTransaction, 'state'>,
 ): string {
   if (params.get('state') !== transaction.state) {
     throw new OidcError(

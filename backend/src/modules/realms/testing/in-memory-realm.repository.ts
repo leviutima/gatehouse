@@ -9,7 +9,7 @@ import {
 } from '../domain/repositories/realm.repository.js';
 
 export class InMemoryRealmRepository extends RealmRepository {
-  readonly realms: Realm[];
+  realms: Realm[];
 
   constructor(realms: Realm[] = []) {
     super();
@@ -39,6 +39,12 @@ export class InMemoryRealmRepository extends RealmRepository {
       accessTokenLifespan: data.accessTokenLifespan ?? 300,
       sessionIdleTimeout: data.sessionIdleTimeout ?? 1800,
       sessionMaxLifespan: data.sessionMaxLifespan ?? 36000,
+      bruteForceProtected: data.bruteForceProtected ?? true,
+      maxLoginFailures: data.maxLoginFailures ?? 5,
+      lockoutDuration: data.lockoutDuration ?? 900,
+      otpRequired: data.otpRequired ?? false,
+      keyRotationDays:
+        data.keyRotationDays === undefined ? 90 : data.keyRotationDays,
       createdAt: TEST_NOW,
       updatedAt: TEST_NOW,
       name: data.name,
@@ -47,6 +53,11 @@ export class InMemoryRealmRepository extends RealmRepository {
     });
     this.realms.push(realm);
     return Promise.resolve(realm);
+  }
+
+  delete(id: string): Promise<void> {
+    this.realms = this.realms.filter((realm) => realm.id !== id);
+    return Promise.resolve();
   }
 
   update(id: string, data: UpdateRealmData): Promise<Realm> {
@@ -62,6 +73,11 @@ export class InMemoryRealmRepository extends RealmRepository {
       accessTokenLifespan: current.accessTokenLifespan,
       sessionIdleTimeout: current.sessionIdleTimeout,
       sessionMaxLifespan: current.sessionMaxLifespan,
+      bruteForceProtected: current.bruteForceProtected,
+      maxLoginFailures: current.maxLoginFailures,
+      lockoutDuration: current.lockoutDuration,
+      otpRequired: current.otpRequired,
+      keyRotationDays: current.keyRotationDays,
       createdAt: current.createdAt,
       updatedAt: current.updatedAt,
       ...definedFields(data),

@@ -6,6 +6,7 @@ import { LoginIdentifier } from '../../../realms/domain/login-identifier.js';
 import { PASSWORD_MAX_LENGTH } from '../../../realms/domain/password-policy.js';
 import type { User } from '../../domain/entities/user.entity.js';
 import { UserRepository } from '../../domain/repositories/user.repository.js';
+import { LoginAttempts } from './login-attempts.js';
 
 export interface PasswordCredentials {
   identifier: string;
@@ -20,6 +21,7 @@ export class PasswordAuthenticator {
     private readonly users: UserRepository,
     private readonly passwordHasher: PasswordHasher,
     private readonly secretGenerator: SecretGenerator,
+    private readonly attempts: LoginAttempts,
   ) {}
 
   async authenticate(
@@ -37,7 +39,14 @@ export class PasswordAuthenticator {
     }
 
     const valid = await this.passwordHasher.verify(user.passwordHash, password);
-    if (!valid || !user.enabled) {
+    if (this.attempts.isLocked(realm, user)) {
+      return null;
+    }
+    if (!valid) {
+      await this.attempts.failed(realm, user);
+      return null;
+    }
+    if (!user.enabled) {
       return null;
     }
 

@@ -7,6 +7,7 @@ import { ClientRepository } from '../../src/modules/clients/domain/repositories/
 import type { Realm } from '../../src/modules/realms/domain/entities/realm.entity.js';
 import { AccessTokenIssuer } from '../../src/modules/oidc/application/services/access-token-issuer.js';
 import { RealmRepository } from '../../src/modules/realms/domain/repositories/realm.repository.js';
+import { UNKNOWN_DEVICE } from '../../src/modules/sessions/domain/session-device.js';
 import { SessionManager } from '../../src/modules/sessions/application/services/session-manager.js';
 import { UserRepository } from '../../src/modules/users/domain/repositories/user.repository.js';
 
@@ -26,7 +27,9 @@ export async function userAccessToken(
   }
 
   const client = await consoleClientOf(app, realm);
-  const { session } = await app.get(SessionManager).start(realm, user);
+  const { session } = await app
+    .get(SessionManager)
+    .start(realm, user, ['pwd'], UNKNOWN_DEVICE);
   const { token } = await app.get(AccessTokenIssuer).issue({
     realm,
     subject: user.id,

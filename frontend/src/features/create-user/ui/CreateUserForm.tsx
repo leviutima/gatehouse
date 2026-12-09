@@ -1,10 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Alert, Button, Field, Input } from '@leviutima/ds'
+import { Alert, Button, Input } from '@leviutima/ds'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { createUser, usersQueryKey } from '@/entities/user'
 import type { User } from '@/entities/user'
-import { apiErrorCode, apiErrorMessage } from '@/shared/api'
+import { apiErrorCode, apiErrorText } from '@/shared/api'
+import { translateMessage } from '@/shared/config'
+import { SettingField } from '@/shared/ui'
 import { createUserSchema } from '../model/create-user-schema/create-user.schema.ts'
 import type { CreateUserValues } from '../model/create-user-schema/create-user.schema.ts'
 
@@ -15,6 +18,7 @@ interface CreateUserFormProps {
 }
 
 export function CreateUserForm({ realm, askUsername, onCreated }: CreateUserFormProps) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const create = useMutation({
     mutationFn: ({ username, email, password }: CreateUserValues) =>
@@ -39,7 +43,7 @@ export function CreateUserForm({ realm, askUsername, onCreated }: CreateUserForm
     try {
       onCreated(await create.mutateAsync(values))
     } catch (error) {
-      const message = apiErrorMessage(error)
+      const message = apiErrorText(error, t, t('users.create.failed'))
       switch (apiErrorCode(error)) {
         case 'username_required':
         case 'invalid_username':
@@ -48,11 +52,8 @@ export function CreateUserForm({ realm, askUsername, onCreated }: CreateUserForm
         case 'weak_password':
           setError('password', { message })
           break
-        case 'user_already_exists':
-          setError('root', { message: 'This realm already has a user with this username or email.' })
-          break
         default:
-          setError('root', { message: message ?? 'The user could not be created.' })
+          setError('root', { message })
       }
     }
   })
@@ -60,20 +61,35 @@ export function CreateUserForm({ realm, askUsername, onCreated }: CreateUserForm
   return (
     <form onSubmit={onSubmit} noValidate className="flex max-w-md flex-col gap-4">
       {askUsername && (
-        <Field label="Username" error={errors.username?.message} required>
+        <SettingField
+          label={t('users.create.username')}
+          tip={t('tips.user.username')}
+          error={translateMessage(t, errors.username?.message)}
+          required
+        >
           <Input {...register('username')} autoComplete="off" />
-        </Field>
+        </SettingField>
       )}
-      <Field label="Email" error={errors.email?.message} required>
+      <SettingField
+        label={t('users.create.email')}
+        tip={t('tips.user.email')}
+        error={translateMessage(t, errors.email?.message)}
+        required
+      >
         <Input {...register('email')} type="email" autoComplete="off" />
-      </Field>
-      <Field label="Password" error={errors.password?.message} required>
+      </SettingField>
+      <SettingField
+        label={t('users.create.password')}
+        tip={t('tips.user.password')}
+        error={translateMessage(t, errors.password?.message)}
+        required
+      >
         <Input {...register('password')} type="password" autoComplete="new-password" />
-      </Field>
+      </SettingField>
       {errors.root && <Alert tone="error">{errors.root.message}</Alert>}
       <div>
         <Button type="submit" loading={isSubmitting}>
-          Create user
+          {t('users.create.submit')}
         </Button>
       </div>
     </form>

@@ -44,4 +44,8 @@ export class PrismaRealmRepository extends RealmRepository {
     const row = await this.prisma.db.realm.update({ where: { id }, data });
     return RealmMapper.toDomain(row);
   }
+
+  async delete(id: string): Promise<void> {
+    await this.prisma.db.realm.deleteMany({ where: { id } });
+  }
 }
