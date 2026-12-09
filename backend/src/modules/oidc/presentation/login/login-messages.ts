@@ -10,6 +10,32 @@ export interface LoginMessages {
   signInButton: string;
   failedSignIn: string;
   expiredSignIn: string;
+  forgotPasswordLink: string;
+  forgotTitle: string;
+  forgotSubtitle: string;
+  forgotButton: string;
+  backToSignIn: string;
+  sentTitle: string;
+  sentBody: (minutes: number) => string;
+  resetTitle: string;
+  resetSubtitle: (realm: string) => string;
+  newPasswordLabel: string;
+  confirmPasswordLabel: string;
+  passwordHint: (minLength: number) => string;
+  resetButton: string;
+  resetMismatch: string;
+  resetWeak: (minLength: number, maxLength: number) => string;
+  resetDoneTitle: string;
+  resetDoneBody: string;
+  resetDoneClose: string;
+  resetInvalidTitle: string;
+  resetInvalidBody: string;
+  emailSubject: (realm: string) => string;
+  emailGreeting: (username: string) => string;
+  emailIntro: (realm: string) => string;
+  emailAction: string;
+  emailExpiry: (minutes: number) => string;
+  emailIgnore: string;
   otpTitle: string;
   otpSubtitle: string;
   otpLabel: string;
@@ -53,6 +79,41 @@ export const LOGIN_MESSAGES: Record<UiLocale, LoginMessages> = {
     failedSignIn:
       'Não foi possível entrar com esses dados. Confira e tente novamente.',
     expiredSignIn: 'Sua verificação expirou. Entre de novo.',
+    forgotPasswordLink: 'Esqueci minha senha',
+    forgotTitle: 'Redefinir senha',
+    forgotSubtitle:
+      'Informe seus dados e enviaremos um link para você criar uma nova senha.',
+    forgotButton: 'Enviar link',
+    backToSignIn: 'Voltar para o login',
+    sentTitle: 'Confira seu e-mail',
+    sentBody: (minutes) =>
+      `Se existir uma conta com esses dados, enviamos um link para redefinir a senha. Ele vale por ${minutes} minutos.`,
+    resetTitle: 'Crie uma nova senha',
+    resetSubtitle: (realm) => `Para a sua conta em ${realm}.`,
+    newPasswordLabel: 'Nova senha',
+    confirmPasswordLabel: 'Confirme a nova senha',
+    passwordHint: (minLength) => `Use pelo menos ${minLength} caracteres.`,
+    resetButton: 'Salvar nova senha',
+    resetMismatch: 'As senhas não são iguais.',
+    resetWeak: (minLength, maxLength) =>
+      `A senha precisa ter entre ${minLength} e ${maxLength} caracteres.`,
+    resetDoneTitle: 'Senha alterada',
+    resetDoneBody:
+      'Sua senha foi alterada e você saiu da sua conta em todos os dispositivos.',
+    resetDoneClose:
+      'Você já pode fechar esta janela e entrar com a nova senha.',
+    resetInvalidTitle: 'Link inválido',
+    resetInvalidBody:
+      'Este link para redefinir a senha expirou ou já foi usado. Peça um novo na página de login.',
+    emailSubject: (realm) => `Redefinir sua senha de ${realm}`,
+    emailGreeting: (username) => `Olá, ${username}.`,
+    emailIntro: (realm) =>
+      `Recebemos um pedido para redefinir a senha da sua conta em ${realm}.`,
+    emailAction: 'Redefinir senha',
+    emailExpiry: (minutes) =>
+      `O link vale por ${minutes} minutos e só pode ser usado uma vez.`,
+    emailIgnore:
+      'Se não foi você, ignore este e-mail: sua senha continua a mesma.',
     otpTitle: 'Verificação em duas etapas',
     otpSubtitle: 'Digite o código de 6 dígitos do seu app autenticador.',
     otpLabel: 'Código',
@@ -103,6 +164,41 @@ export const LOGIN_MESSAGES: Record<UiLocale, LoginMessages> = {
     signInButton: 'Sign in',
     failedSignIn: 'Those credentials did not work. Check them and try again.',
     expiredSignIn: 'Your verification expired. Sign in again.',
+    forgotPasswordLink: 'Forgot password?',
+    forgotTitle: 'Reset your password',
+    forgotSubtitle:
+      'Enter your details and we will email you a link to choose a new password.',
+    forgotButton: 'Send link',
+    backToSignIn: 'Back to sign in',
+    sentTitle: 'Check your email',
+    sentBody: (minutes) =>
+      `If an account matches, we sent a link to reset the password. It works for ${minutes} minutes.`,
+    resetTitle: 'Choose a new password',
+    resetSubtitle: (realm) => `For your account at ${realm}.`,
+    newPasswordLabel: 'New password',
+    confirmPasswordLabel: 'Confirm the new password',
+    passwordHint: (minLength) => `Use at least ${minLength} characters.`,
+    resetButton: 'Save new password',
+    resetMismatch: 'The passwords do not match.',
+    resetWeak: (minLength, maxLength) =>
+      `The password must have between ${minLength} and ${maxLength} characters.`,
+    resetDoneTitle: 'Password changed',
+    resetDoneBody:
+      'Your password was changed and you were signed out on every device.',
+    resetDoneClose:
+      'You can close this window and sign in with the new password.',
+    resetInvalidTitle: 'Invalid link',
+    resetInvalidBody:
+      'This password reset link expired or was already used. Ask for a new one on the sign-in page.',
+    emailSubject: (realm) => `Reset your ${realm} password`,
+    emailGreeting: (username) => `Hi ${username},`,
+    emailIntro: (realm) =>
+      `We received a request to reset the password of your ${realm} account.`,
+    emailAction: 'Reset password',
+    emailExpiry: (minutes) =>
+      `The link works for ${minutes} minutes and only once.`,
+    emailIgnore:
+      'If this was not you, ignore this email: your password stays the same.',
     otpTitle: 'Two-step verification',
     otpSubtitle: 'Enter the 6-digit code from your authenticator app.',
     otpLabel: 'Code',
