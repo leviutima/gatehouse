@@ -68,7 +68,7 @@ export const realms = {
   },
   accountPage: {
     title: 'Tela da conta',
-    description: 'Onde cada usuário do realm cuida da própria senha, do MFA e das sessões.',
+    description: 'Onde cada usuário do realm cuida do próprio e-mail, da senha, do MFA e das sessões.',
     copy: 'Copiar o endereço da tela da conta',
     hint: 'Envie este endereço aos usuários. Para desligar a tela neste realm, desabilite o client account-console.',
   },

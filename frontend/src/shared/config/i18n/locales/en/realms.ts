@@ -70,7 +70,7 @@ export const realms: Messages['realms'] = {
   },
   accountPage: {
     title: 'Account page',
-    description: 'Where each user of the realm manages their own password, MFA and sessions.',
+    description: 'Where each user of the realm manages their own email, password, MFA and sessions.',
     copy: 'Copy the address of the account page',
     hint: 'Send this address to the users. To turn the page off in this realm, disable the account-console client.',
   },

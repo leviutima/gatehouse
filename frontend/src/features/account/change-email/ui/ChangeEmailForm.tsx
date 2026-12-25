@@ -54,7 +54,7 @@ export function ChangeEmailForm({ realm, account, onSent, onCancel }: ChangeEmai
         {account.emailVerified ? t('account.email.intro') : t('account.email.introUnverified')}
       </p>
       <Field
-        label={t('account.email.new')}
+        label={account.emailVerified ? t('account.email.new') : t('account.email.title')}
         error={translateMessage(t, errors.newEmail?.message)}
       >
         <Input {...register('newEmail')} type="email" autoComplete="email" autoFocus />
