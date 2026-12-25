@@ -23,6 +23,7 @@ export interface SignInInput {
   params: AuthorizationParams;
   credentials: PasswordCredentials;
   device: SessionDevice;
+  sessionToken?: string;
 }
 
 export type SignInOutcome =
@@ -58,6 +59,7 @@ export class SignInUseCase {
     params,
     credentials,
     device,
+    sessionToken,
   }: SignInInput): Promise<SignInOutcome> {
     const outcome = await this.validator.validate(realmName, params);
     if (outcome.kind === 'rejected') {
@@ -103,7 +105,13 @@ export class SignInUseCase {
     return {
       kind: 'signed_in',
       realm,
-      ...(await this.finisher.finish(request, user, ['pwd'], device)),
+      ...(await this.finisher.finish(
+        request,
+        user,
+        ['pwd'],
+        device,
+        sessionToken,
+      )),
     };
   }
 }

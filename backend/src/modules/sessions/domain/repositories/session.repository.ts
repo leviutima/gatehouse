@@ -12,6 +12,8 @@ export interface CreateSessionData {
   userAgent: string | null;
 }
 
+export type RenewSessionData = Omit<CreateSessionData, 'realmId' | 'userId'>;
+
 export interface UserSession {
   session: Session;
   clientIds: readonly string[];
@@ -22,6 +24,7 @@ export abstract class SessionRepository {
   abstract findByTokenHash(tokenHash: string): Promise<Session | null>;
   abstract listForUser(realmId: string, userId: string): Promise<UserSession[]>;
   abstract create(data: CreateSessionData): Promise<Session>;
+  abstract renew(id: string, data: RenewSessionData): Promise<Session | null>;
   abstract touch(id: string, lastSeenAt: Date): Promise<void>;
   abstract delete(id: string): Promise<void>;
   abstract deleteForUser(

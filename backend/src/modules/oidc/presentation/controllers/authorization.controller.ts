@@ -97,6 +97,7 @@ export class AuthorizationController {
         password: typeof body.password === 'string' ? body.password : '',
       },
       device: requestDevice(request),
+      sessionToken: this.cookies.sessionToken(request),
     });
 
     switch (outcome.kind) {
@@ -148,6 +149,7 @@ export class AuthorizationController {
       challengeToken: this.cookies.challengeToken(request),
       code: typeof body.code === 'string' ? body.code : '',
       device: requestDevice(request),
+      sessionToken: this.cookies.sessionToken(request),
     });
 
     switch (outcome.kind) {
