@@ -2,9 +2,10 @@ import { Button } from '@leviutima/ds'
 import { useTranslation } from 'react-i18next'
 import { BrandMark } from '@/shared/ui'
 
-type SessionSplashProps =
+type SessionSplashProps = { area: string } & (
   | { state: 'starting' }
   | { state: 'failed'; message: string; onRetry(): void }
+)
 
 export function SessionSplash(props: SessionSplashProps) {
   const { t } = useTranslation()
@@ -13,7 +14,7 @@ export function SessionSplash(props: SessionSplashProps) {
       <div className="flex flex-1 flex-col items-center justify-center text-center">
         <BrandMark size="lg" />
         <p className="mt-4 text-lg font-semibold tracking-tight">{t('common.appName')}</p>
-        <p className="text-sm text-muted-foreground">{t('common.adminConsole')}</p>
+        <p className="text-sm text-muted-foreground">{props.area}</p>
 
         {props.state === 'starting' ? (
           <div

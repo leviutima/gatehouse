@@ -50,6 +50,7 @@ Cada módulo em `src/modules` é dividido em camadas:
 |---|---|
 | `oidc` | Endpoints do OAuth 2.0 / OpenID Connect e páginas de login |
 | `admin` | Admin API |
+| `account` | API da conta, usada pelo próprio usuário |
 | `realms`, `clients`, `users`, `roles` | Cadastros |
 | `sessions` | Sessões SSO |
 | `signing-keys` | Chaves de assinatura e rotação |
@@ -57,6 +58,6 @@ Cada módulo em `src/modules` é dividido em camadas:
 | `dpop` | Verificação das provas DPoP |
 | `password-reset` | Links de redefinição de senha |
 | `email-verification` | Links de verificação de email |
-| `bootstrap` | Cria o realm `master`, o primeiro admin e o client do console |
+| `bootstrap` | Cria o realm `master`, o primeiro admin e os clients do console e da tela da conta |
 
 O que é comum a todos, como configuração, criptografia, Prisma e email, fica em `src/shared`.

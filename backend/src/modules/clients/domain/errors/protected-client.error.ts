@@ -6,7 +6,7 @@ export class ProtectedClientError extends DomainError {
 
   constructor(clientId: string) {
     super(
-      `The "${clientId}" client of the master realm cannot be deleted: the admin console signs in through it`,
+      `The "${clientId}" client cannot be deleted: the Gatehouse console signs in through it`,
     );
   }
 }

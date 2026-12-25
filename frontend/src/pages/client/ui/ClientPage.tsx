@@ -2,7 +2,7 @@ import { Alert, Badge } from '@leviutima/ds'
 import { useNavigate } from '@tanstack/react-router'
 import { Trans, useTranslation } from 'react-i18next'
 import { useClientQuery } from '@/entities/client'
-import { isConsoleClient, SessionExpiredError } from '@/entities/session'
+import { isAccountClient, isConsoleClient, SessionExpiredError } from '@/entities/session'
 import { EditClientForm } from '@/features/client-settings'
 import { CreateRoleForm } from '@/features/create-role'
 import { DeleteClient } from '@/features/removal/delete-client'
@@ -80,7 +80,7 @@ export function ClientPage({ realm, clientId }: ClientPageProps) {
         title={t('clients.delete.title')}
         description={t('clients.delete.description')}
       >
-        {isConsoleClient(realm, data.clientId) ? (
+        {isConsoleClient(realm, data.clientId) || isAccountClient(data.clientId) ? (
           <p className="text-sm text-muted-foreground">{t('clients.delete.protected')}</p>
         ) : (
           <DeleteClient
