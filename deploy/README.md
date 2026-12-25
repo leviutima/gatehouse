@@ -1,0 +1,41 @@
+# Produção
+
+Roda o Gatehouse num servidor com Docker, atrás do Caddy, e troca de versão sem sair do ar.
+
+## Como a troca funciona
+
+Existem dois lugares para cada parte, `blue` e `green`, e só um atende por vez. O `deploy.sh`:
+
+1. descobre qual lugar está atendendo e baixa a versão nova para o outro;
+2. faz um backup do banco e guarda os últimos 10;
+3. roda as migrations;
+4. sobe a versão nova e espera ela ficar saudável, primeiro o backend e depois o console;
+5. só então para a antiga, que avisa o Caddy e termina os pedidos em andamento antes de sair.
+
+Se a versão nova não ficar saudável, o script para ela e a antiga continua atendendo.
+
+Ninguém é deslogado: sessões, tokens e chaves de assinatura ficam no banco. O que desloga todo mundo é mudar `GATEHOUSE_ISSUER` ou `GATEHOUSE_KEY_ENCRYPTION_KEY`, ou perder o banco.
+
+## Primeira vez
+
+1. Copie esta pasta para o servidor.
+2. Copie `.env.example` para `.env`, preencha e rode `chmod 600 .env`.
+3. Ponha no Caddy o conteúdo de `Caddyfile.example`, com o endereço da máquina. O Caddy precisa buscar o certificado no Tailscale: ative HTTPS no painel do Tailscale e ponha `TS_PERMIT_CERT_UID=caddy` em `/etc/default/tailscaled`.
+4. Rode `./deploy.sh <tag>`.
+
+A tag é o commit da `main`. O workflow `Images` publica uma imagem para cada commit em `ghcr.io`.
+
+## Voltar uma versão
+
+Rode `./deploy.sh` com a tag anterior. A tag no ar fica em `.tag`. O banco não volta atrás, por isso vale a regra abaixo.
+
+## Regra das migrations
+
+Durante a troca, a versão antiga atende com o banco já migrado. Então uma migration não pode quebrar a versão anterior:
+
+- pode criar tabela, coluna opcional ou coluna com valor padrão;
+- não pode apagar, renomear, mudar o tipo nem tornar obrigatória uma coluna que a versão no ar usa. Faça em duas entregas: primeiro o código para de usar, depois a migration remove.
+
+## Backup
+
+Os backups em `backups/` ficam no mesmo disco e só são feitos nos deploys. Copie-os para fora do servidor e agende um backup diário. Guarde a `GATEHOUSE_KEY_ENCRYPTION_KEY` em outro lugar: sem ela, as chaves de assinatura e os segredos de MFA do banco não podem ser lidos.

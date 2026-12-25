@@ -51,11 +51,13 @@ Uma API que recebe tokens pode validá-los de duas formas:
 
 ## Produção
 
+- Para subir num servidor e trocar de versão sem sair do ar, siga o [`deploy`](deploy/README.md).
 - Sirva o Gatehouse por HTTPS e use a URL pública em `GATEHOUSE_ISSUER`. Ela vai na claim `iss` de todos os tokens.
 - Atrás de um proxy, configure `GATEHOUSE_TRUST_PROXY` para as sessões guardarem o IP real.
 - Configure `GATEHOUSE_SMTP_URL` e `GATEHOUSE_MAIL_FROM` com um servidor de email real. Sem elas, o Gatehouse não mostra o link "Esqueci minha senha" nem verifica emails, mas o `compose.yaml` usa o Mailpit no lugar.
 - Não exponha o Mailpit (portas 1025 e 8025): ele não pede senha e mostra os links de redefinição de todos os usuários.
 - O bloqueio de login é por usuário. Limite de requisições por IP fica a cargo do proxy ou gateway.
+- Use `/health/live` para saber se o processo responde e reiniciar o Gatehouse quando não responder. Use `/health/ready` no balanceador ou no monitor: ele devolve 503 quando o banco não responde. As imagens Docker já têm um `HEALTHCHECK`.
 - Rode as migrations antes de subir uma versão nova. O serviço `migrate` do compose faz isso.
 
 ## Repositório
@@ -64,6 +66,7 @@ Uma API que recebe tokens pode validá-los de duas formas:
 |---|---|
 | [`backend`](backend/README.md) | O IdP e a Admin API (NestJS, Prisma, PostgreSQL) |
 | [`frontend`](frontend/README.md) | O console de administração (React, Vite) |
+| [`deploy`](deploy/README.md) | A configuração de produção e a troca de versão sem parada |
 | [`docs/glossary.md`](docs/glossary.md) | Termos, claims e códigos de erro |
 
 As mudanças seguem o caminho `feature → develop → staging → main`, sempre por pull request.
