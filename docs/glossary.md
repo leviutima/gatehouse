@@ -229,8 +229,12 @@ O header `Cache-Control: public, max-age=300` desse endpoint permite que os serv
 | **`nonce`** | Valor aleatório que o app envia e que vai voltar dentro do `id_token`, para impedir que um `id_token` antigo seja reaproveitado. |
 | **`code_challenge`** / **`code_verifier`** | As duas metades do PKCE. O app envia o `code_challenge` (o SHA-256 do `code_verifier`) no `/auth` e o `code_verifier` no `/token`. |
 | **`code_challenge_method=S256`** | Diz que o `code_challenge` é um SHA-256. É o único método aceito; o `plain` é recusado. |
+| **`prompt`** | Como o app quer tratar a tela de login. `login` e `select_account` pedem um novo login mesmo com sessão; `none` proíbe qualquer tela e devolve `login_required` se não houver sessão. Outros valores, como `consent`, dão `invalid_request`. |
+| **`max_age`** | Idade máxima do login, em segundos. Se a senha foi digitada há mais tempo que isso, o Gatehouse pede de novo. |
+| **`login_required`** | Erro devolvido ao app quando ele pediu `prompt=none`, mas o usuário precisa fazer login. |
 | **`iss` na resposta** | O issuer do realm, enviado junto com o código na volta para o app (RFC 9207). Permite ao app confirmar que a resposta veio do IdP certo. |
 | **Sessão SSO** | O login guardado no navegador pelo cookie `GATEHOUSE_SESSION`, que leva só um valor aleatório; o banco guarda o hash. Enquanto a sessão vale, outros apps do mesmo realm entram sem pedir a senha de novo. |
+| **Novo login na mesma sessão** | Se o usuário digita a senha de novo, a sessão continua a mesma, com `auth_time` e cookie novos, e os outros apps seguem conectados. Se quem entra é outro usuário, a sessão anterior é encerrada. |
 | **Sessão ociosa** / **validade máxima** | A sessão cai se ficar sem uso por `sessionIdleTimeout` (30 min por padrão) ou, mesmo em uso, depois de `sessionMaxLifespan` (10 h por padrão). Os dois são configurados por realm. |
 | **CSRF** | Cross-Site Request Forgery: um site malicioso fazer o navegador enviar um formulário em nome do usuário. O formulário de login leva um token que precisa bater com o do cookie `GATEHOUSE_LOGIN_CSRF`. |
 | **Redirecionador aberto** | Um servidor que redireciona para qualquer endereço recebido na URL, o que um atacante usa para dar credibilidade a links de phishing. O `/auth` mostra uma página de erro, em vez de redirecionar, sempre que o client ou a `redirect_uri` não são reconhecidos. |
@@ -412,6 +416,5 @@ Termos que já aparecem em decisões, mas cujo fluxo ainda não existe.
 
 | Sigla / termo | O que é |
 |---|---|
-| **`prompt`** / **`max_age`** | Parâmetros do `/auth` para forçar um novo login (`prompt=login`), proibir a tela (`prompt=none`) ou limitar a idade do login. |
 | **Verificação de email** | Enviar um link para confirmar que o email pertence ao usuário. |
 | **Console da conta** | Uma tela para o próprio usuário trocar a senha, configurar o MFA e encerrar sessões. |
