@@ -68,6 +68,12 @@ export const realms: Messages['realms'] = {
     failed: 'The realm could not be deleted.',
     master: 'The master realm holds the Gatehouse admins and cannot be deleted.',
   },
+  accountPage: {
+    title: 'Account page',
+    description: 'Where each user of the realm manages their own password, MFA and sessions.',
+    copy: 'Copy the address of the account page',
+    hint: 'Send this address to the users. To turn the page off in this realm, disable the account-console client.',
+  },
   settings: {
     title: 'Settings',
     description: {
