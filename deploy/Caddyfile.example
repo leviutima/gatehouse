@@ -1,0 +1,18 @@
+(two_slots) {
+	reverse_proxy {args[0]} {args[1]} {
+		health_uri {args[2]}
+		health_interval 1s
+		health_timeout 3s
+		lb_policy first
+		lb_try_duration 15s
+		lb_try_interval 100ms
+	}
+}
+
+https://MACHINE.TAILNET.ts.net {
+	import two_slots 127.0.0.1:9001 127.0.0.1:9002 /health/ready
+}
+
+https://MACHINE.TAILNET.ts.net:8443 {
+	import two_slots 127.0.0.1:8081 127.0.0.1:8082 /config.js
+}
