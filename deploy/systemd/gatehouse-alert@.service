@@ -1,0 +1,7 @@
+[Unit]
+Description=Alert the phone that %i failed
+
+[Service]
+Type=oneshot
+User=levi-utima
+ExecStart=/opt/gatehouse/notify.sh "Tarefa do servidor falhou" "%i falhou. Veja com: journalctl -u %i" 4
