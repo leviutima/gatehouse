@@ -13,6 +13,7 @@ describe('DefaultLoginTheme', () => {
     identifier: '',
     failed: false,
     expired: false,
+    forgotPasswordUrl: null,
   };
 
   it('renders a form posting the credentials and the CSRF token', () => {
@@ -161,5 +162,142 @@ describe('DefaultLoginTheme', () => {
     expect(
       theme.errorPage({ locale: 'pt-BR', reason: 'unknown_client' }),
     ).toContain('Esta aplicação não está registrada neste realm.');
+  });
+
+  describe('password reset', () => {
+    it('links to the forgot password page only when there is one', () => {
+      expect(theme.loginPage(model)).not.toContain('Forgot password?');
+      expect(
+        theme.loginPage({
+          ...model,
+          forgotPasswordUrl: '/auth/forgot-password?client_id=web&a="1"',
+        }),
+      ).toContain(
+        '<a href="/auth/forgot-password?client_id=web&amp;a=&quot;1&quot;">Forgot password?</a>',
+      );
+    });
+
+    it('asks for the identifier with a CSRF-protected form and links back to sign in', () => {
+      const html = theme.forgotPasswordPage({
+        locale: 'pt-BR',
+        realmDisplayName: 'Shop',
+        loginIdentifier: LoginIdentifier.EMAIL,
+        formAction: '/auth/forgot-password?client_id=web',
+        csrfToken: 'csrf-1',
+        signInUrl: '/auth?client_id=web',
+      });
+
+      expect(html).toContain(
+        '<form method="post" action="/auth/forgot-password?client_id=web">',
+      );
+      expect(html).toContain('name="csrf_token" value="csrf-1"');
+      expect(html).toContain('type="email"');
+      expect(html).toContain('Enviar link');
+      expect(html).toContain(
+        '<a href="/auth?client_id=web">Voltar para o login</a>',
+      );
+    });
+
+    it('says the same thing whether or not the account exists', () => {
+      const html = theme.forgotPasswordSentPage({
+        locale: 'en',
+        realmDisplayName: 'Shop',
+        lifetimeMinutes: 15,
+        signInUrl: '/auth?client_id=web',
+      });
+
+      expect(html).toContain(
+        'If an account matches, we sent a link to reset the password. It works for 15 minutes.',
+      );
+    });
+
+    it('asks for the new password twice and carries the token in the form', () => {
+      const html = theme.resetPasswordPage({
+        locale: 'en',
+        realmDisplayName: 'Shop',
+        formAction: '/realms/shop/protocol/openid-connect/reset-password',
+        csrfToken: 'csrf-1',
+        token: 'token-"1"',
+        minLength: 12,
+        maxLength: 256,
+        error: null,
+      });
+
+      expect(html).toContain(
+        '<form method="post" action="/realms/shop/protocol/openid-connect/reset-password">',
+      );
+      expect(html).toContain('name="token" value="token-&quot;1&quot;"');
+      expect(html).toContain('name="password" type="password"');
+      expect(html).toContain('name="confirmation" type="password"');
+      expect(html).toContain('autocomplete="new-password" minlength="12"');
+      expect(html).toContain('Use at least 12 characters.');
+      expect(html).not.toContain('role="alert"');
+    });
+
+    it('explains why the new password was not accepted', () => {
+      const base = {
+        locale: 'pt-BR' as const,
+        realmDisplayName: 'Shop',
+        formAction: '/reset-password',
+        csrfToken: 'csrf-1',
+        token: 'token-1',
+        minLength: 12,
+        maxLength: 256,
+      };
+
+      expect(theme.resetPasswordPage({ ...base, error: 'mismatch' })).toContain(
+        'As senhas não são iguais.',
+      );
+      expect(
+        theme.resetPasswordPage({ ...base, error: 'weak_password' }),
+      ).toContain('A senha precisa ter entre 12 e 256 caracteres.');
+    });
+
+    it('sends the user back to sign in after the change, when it knows where', () => {
+      expect(
+        theme.passwordResetDonePage({
+          locale: 'en',
+          realmDisplayName: 'Shop',
+          signInUrl: '/auth?client_id=web',
+        }),
+      ).toContain('<a class="button" href="/auth?client_id=web">Sign in</a>');
+      expect(
+        theme.passwordResetDonePage({
+          locale: 'en',
+          realmDisplayName: 'Shop',
+          signInUrl: null,
+        }),
+      ).toContain('You can close this window');
+    });
+
+    it('tells that the link expired or was used', () => {
+      expect(theme.passwordResetInvalidPage({ locale: 'pt-BR' })).toContain(
+        'Este link para redefinir a senha expirou ou já foi usado.',
+      );
+    });
+
+    it('writes the email as text and as escaped HTML', () => {
+      const email = theme.passwordResetEmail({
+        locale: 'en',
+        realmDisplayName: '<Shop>',
+        username: 'ana',
+        link: 'https://auth.example.com/reset-password?token=a&b',
+        lifetimeMinutes: 15,
+      });
+
+      expect(email.subject).toBe('Reset your <Shop> password');
+      expect(email.text).toContain(
+        'Reset password: https://auth.example.com/reset-password?token=a&b',
+      );
+      expect(email.text).toContain(
+        'The link works for 15 minutes and only once.',
+      );
+      expect(email.html).toContain('<html lang="en">');
+      expect(email.html).toContain(
+        'href="https://auth.example.com/reset-password?token=a&amp;b"',
+      );
+      expect(email.html).toContain('your &lt;Shop&gt; account');
+      expect(email.html).not.toContain('<Shop>');
+    });
   });
 });
