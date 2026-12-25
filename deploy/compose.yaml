@@ -1,0 +1,68 @@
+name: gatehouse-production
+
+x-backend: &backend
+  image: ${GATEHOUSE_IMAGES:-ghcr.io/leviutima}/gatehouse-backend:${TAG:?set TAG}
+  env_file: .env
+  environment:
+    NODE_ENV: production
+    PORT: 9000
+    DATABASE_URL: &database postgresql://gatehouse:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/gatehouse?schema=public
+    GATEHOUSE_TRUST_PROXY: 1
+    GATEHOUSE_SHUTDOWN_DRAIN_SECONDS: 5
+  depends_on:
+    postgres:
+      condition: service_healthy
+  mem_limit: 512m
+  stop_grace_period: 30s
+  restart: unless-stopped
+
+x-console: &console
+  image: ${GATEHOUSE_IMAGES:-ghcr.io/leviutima}/gatehouse-console:${TAG:?set TAG}
+  environment:
+    GATEHOUSE_ISSUER: ${GATEHOUSE_ISSUER:?set GATEHOUSE_ISSUER in .env}
+  mem_limit: 64m
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: gatehouse
+      POSTGRES_USER: gatehouse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U gatehouse -d gatehouse"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 512m
+    stop_grace_period: 60s
+    restart: unless-stopped
+
+  migrate:
+    image: ${GATEHOUSE_IMAGES:-ghcr.io/leviutima}/gatehouse-migrate:${TAG:?set TAG}
+    profiles: [migrate]
+    environment:
+      DATABASE_URL: *database
+    mem_limit: 512m
+
+  backend-blue:
+    <<: *backend
+    ports: ["127.0.0.1:9001:9000"]
+
+  backend-green:
+    <<: *backend
+    ports: ["127.0.0.1:9002:9000"]
+
+  console-blue:
+    <<: *console
+    ports: ["127.0.0.1:8081:8080"]
+
+  console-green:
+    <<: *console
+    ports: ["127.0.0.1:8082:8080"]
+
+volumes:
+  pgdata:

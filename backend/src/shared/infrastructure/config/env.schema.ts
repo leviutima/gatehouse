@@ -38,6 +38,12 @@ export const envSchema = z
         value === '' ? false : /^[0-9]+$/.test(value) ? Number(value) : value,
       )
       .optional(),
+    GATEHOUSE_SHUTDOWN_DRAIN_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(60)
+      .default(0),
     GATEHOUSE_SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
     GATEHOUSE_MAIL_FROM: z.string().trim().min(1).optional(),
   })
