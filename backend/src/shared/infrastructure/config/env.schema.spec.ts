@@ -12,6 +12,7 @@ describe('validateEnv', () => {
       GATEHOUSE_ISSUER: 'http://localhost:9000',
       DATABASE_URL,
       GATEHOUSE_KEY_ENCRYPTION_KEY,
+      GATEHOUSE_SHUTDOWN_DRAIN_SECONDS: 0,
     });
   });
 

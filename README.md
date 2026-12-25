@@ -51,6 +51,7 @@ Uma API que recebe tokens pode validá-los de duas formas:
 
 ## Produção
 
+- Para subir num servidor e trocar de versão sem sair do ar, siga o [`deploy`](deploy/README.md).
 - Sirva o Gatehouse por HTTPS e use a URL pública em `GATEHOUSE_ISSUER`. Ela vai na claim `iss` de todos os tokens.
 - Atrás de um proxy, configure `GATEHOUSE_TRUST_PROXY` para as sessões guardarem o IP real.
 - Configure `GATEHOUSE_SMTP_URL` e `GATEHOUSE_MAIL_FROM` com um servidor de email real. Sem elas, o Gatehouse não mostra o link "Esqueci minha senha" nem verifica emails, mas o `compose.yaml` usa o Mailpit no lugar.
@@ -65,6 +66,7 @@ Uma API que recebe tokens pode validá-los de duas formas:
 |---|---|
 | [`backend`](backend/README.md) | O IdP e a Admin API (NestJS, Prisma, PostgreSQL) |
 | [`frontend`](frontend/README.md) | O console de administração (React, Vite) |
+| [`deploy`](deploy/README.md) | A configuração de produção e a troca de versão sem parada |
 | [`docs/glossary.md`](docs/glossary.md) | Termos, claims e códigos de erro |
 
 As mudanças seguem o caminho `feature → develop → staging → main`, sempre por pull request.

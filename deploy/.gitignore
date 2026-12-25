@@ -1,0 +1,5 @@
+.env
+.active
+.tag
+.deploy.lock
+backups/

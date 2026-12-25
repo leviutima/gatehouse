@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { DatabaseProbe } from '../database-probe.js';
+import { ShutdownDrain } from '../shutdown-drain.js';
 
 export const DATABASE_TIMEOUT_MS = 2000;
 
@@ -7,9 +8,15 @@ export const DATABASE_TIMEOUT_MS = 2000;
 export class CheckReadinessUseCase {
   private readonly logger = new Logger(CheckReadinessUseCase.name);
 
-  constructor(private readonly database: DatabaseProbe) {}
+  constructor(
+    private readonly database: DatabaseProbe,
+    private readonly drain: ShutdownDrain,
+  ) {}
 
   async execute(): Promise<boolean> {
+    if (this.drain.isDraining) {
+      return false;
+    }
     let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise<never>((_resolve, reject) => {
       timer = setTimeout(
