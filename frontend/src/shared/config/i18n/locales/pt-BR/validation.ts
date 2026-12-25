@@ -6,6 +6,8 @@ export const validation = {
   enterUsername: 'Informe um nome de usuário.',
   enterValidEmail: 'Informe um e-mail válido.',
   enterPassword: 'Informe uma senha.',
+  passwordsDiffer: 'As senhas não são iguais.',
+  enterOtpCode: 'Digite os 6 dígitos do código.',
   roleNamePattern:
     'Use até 64 letras, dígitos, pontos, sublinhados, dois-pontos ou hífens, começando com letra ou dígito.',
   descriptionTooLong: 'Use menos de 256 caracteres.',

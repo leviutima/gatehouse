@@ -8,6 +8,8 @@ export const validation: Messages['validation'] = {
   enterUsername: 'Enter a username.',
   enterValidEmail: 'Enter a valid email.',
   enterPassword: 'Enter a password.',
+  passwordsDiffer: 'The passwords do not match.',
+  enterOtpCode: 'Enter the 6 digits of the code.',
   roleNamePattern:
     'Use up to 64 letters, digits, dots, underscores, colons or hyphens, starting with a letter or digit.',
   descriptionTooLong: 'Keep it under 256 characters.',

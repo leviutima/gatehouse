@@ -1,7 +1,7 @@
 export const apiErrors = {
   user_anonymized: 'Este usuário foi anonimizado e não pode mais ser alterado.',
   cannot_remove_yourself: 'Você não pode excluir nem anonimizar a sua própria conta. Peça a outro admin.',
-  protected_client: 'O client do console de administração não pode ser excluído.',
+  protected_client: 'O próprio Gatehouse usa este client, então ele não pode ser excluído.',
   master_realm_cannot_be_deleted: 'O realm master não pode ser excluído.',
   session_not_found: 'Esta sessão já foi encerrada.',
   active_signing_key_cannot_be_revoked:
@@ -23,6 +23,12 @@ export const apiErrors = {
   own_email_not_verified:
     'O seu próprio e-mail ainda não foi verificado, e você perderia o acesso a este realm. Marque-o como verificado na sua página de usuário antes.',
   last_realm_admin: 'Esta alteração deixaria o realm sem nenhum admin habilitado.',
+  wrong_password: 'A senha atual está errada.',
+  account_locked: 'Muitas tentativas erradas seguidas. Espere alguns minutos e tente de novo.',
+  invalid_otp_code: 'O código está errado ou expirou. Digite o que o app mostra agora.',
+  otp_setup_expired: 'A ativação demorou demais. Cancele e comece de novo.',
+  otp_already_configured: 'A conta já tem um app autenticador.',
+  otp_required_by_realm: 'A verificação em duas etapas é obrigatória aqui, então não pode ser desativada.',
   realm_status_requires_global_admin:
     'Apenas um admin do realm master pode habilitar ou desabilitar um realm.',
 }
