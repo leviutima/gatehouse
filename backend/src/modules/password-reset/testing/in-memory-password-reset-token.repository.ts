@@ -1,4 +1,3 @@
-import { TEST_NOW } from '../../../shared/testing/test-clock.js';
 import { PasswordResetToken } from '../domain/entities/password-reset-token.entity.js';
 import {
   IssuePasswordResetTokenData,
@@ -9,18 +8,24 @@ export class InMemoryPasswordResetTokenRepository extends PasswordResetTokenRepo
   tokens: PasswordResetToken[] = [];
   private issued = 0;
 
-  issue(data: IssuePasswordResetTokenData): Promise<PasswordResetToken> {
+  issue(
+    data: IssuePasswordResetTokenData,
+    replaceIfCreatedBy: Date,
+  ): Promise<boolean> {
+    const current = this.tokens.find((token) => token.userId === data.userId);
+    if (current && current.createdAt > replaceIfCreatedBy) {
+      return Promise.resolve(false);
+    }
     this.issued += 1;
     const token = new PasswordResetToken({
       id: `reset-${this.issued}`,
-      createdAt: TEST_NOW,
       ...data,
     });
     this.tokens = [
-      ...this.tokens.filter((current) => current.userId !== data.userId),
+      ...this.tokens.filter((other) => other.userId !== data.userId),
       token,
     ];
-    return Promise.resolve(token);
+    return Promise.resolve(true);
   }
 
   findByTokenHash(tokenHash: string): Promise<PasswordResetToken | null> {
