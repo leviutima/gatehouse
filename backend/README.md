@@ -56,6 +56,7 @@ Cada módulo em `src/modules` é dividido em camadas:
 | `mfa` | TOTP e códigos de recuperação |
 | `dpop` | Verificação das provas DPoP |
 | `password-reset` | Links de redefinição de senha |
+| `email-verification` | Links de verificação de email |
 | `bootstrap` | Cria o realm `master`, o primeiro admin e o client do console |
 
 O que é comum a todos, como configuração, criptografia, Prisma e email, fica em `src/shared`.
