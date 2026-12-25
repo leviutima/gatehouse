@@ -25,6 +25,7 @@ import { ConfigAccountConsoleUrls } from './infrastructure/config-account-consol
 import { AccountController } from './presentation/controllers/account.controller.js';
 import { AccountSessionsController } from './presentation/controllers/account-sessions.controller.js';
 import { AccountGuard } from './presentation/guards/account.guard.js';
+import { AuditModule } from '../audit/audit.module.js';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { AccountGuard } from './presentation/guards/account.guard.js';
     SessionsModule,
     ClientsModule,
     OidcModule,
+    AuditModule,
   ],
   controllers: [AccountController, AccountSessionsController],
   providers: [

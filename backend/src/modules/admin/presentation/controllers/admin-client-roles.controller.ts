@@ -20,6 +20,7 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { z } from 'zod';
+import { Audited } from '../../../audit/presentation/decorators/audited.decorator.js';
 import { errorResponseSchema } from '../../../../shared/presentation/openapi/error-response.schema.js';
 import { openApiSchema } from '../../../../shared/presentation/openapi/openapi-schema.js';
 import { ZodValidationPipe } from '../../../../shared/presentation/pipes/zod-validation.pipe.js';
@@ -64,6 +65,7 @@ export class AdminClientRolesController {
   }
 
   @Post()
+  @Audited('role_created')
   @ApiOperation({
     summary: 'Create a client role',
     description:
@@ -84,6 +86,7 @@ export class AdminClientRolesController {
   }
 
   @Delete(':roleName')
+  @Audited('role_deleted')
   @HttpCode(204)
   @ApiOperation({ summary: 'Delete a client role and its assignments' })
   @ApiParam({ name: 'roleName', example: 'invoices:read' })

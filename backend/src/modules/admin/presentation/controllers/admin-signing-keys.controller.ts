@@ -9,6 +9,7 @@ import {
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
+import { Audited } from '../../../audit/presentation/decorators/audited.decorator.js';
 import { errorResponseSchema } from '../../../../shared/presentation/openapi/error-response.schema.js';
 import { openApiSchema } from '../../../../shared/presentation/openapi/openapi-schema.js';
 import { ZodValidationPipe } from '../../../../shared/presentation/pipes/zod-validation.pipe.js';
@@ -50,6 +51,7 @@ export class AdminSigningKeysController {
   }
 
   @Post('rotate')
+  @Audited('signing_key_rotated')
   @ApiOperation({
     summary: 'Rotate the signing key of a realm',
     description:
@@ -61,6 +63,7 @@ export class AdminSigningKeysController {
   }
 
   @Delete(':kid')
+  @Audited('signing_key_revoked')
   @HttpCode(204)
   @ApiOperation({
     summary: 'Revoke a passive signing key',
