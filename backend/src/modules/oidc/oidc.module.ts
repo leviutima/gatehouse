@@ -3,6 +3,7 @@ import { TokenVerifier } from '../../shared/application/auth/token-verifier.js';
 import { ClientsModule } from '../clients/clients.module.js';
 import { DpopModule } from '../dpop/dpop.module.js';
 import { MfaModule } from '../mfa/mfa.module.js';
+import { PasswordResetModule } from '../password-reset/password-reset.module.js';
 import { RealmsModule } from '../realms/realms.module.js';
 import { RolesModule } from '../roles/roles.module.js';
 import { SessionsModule } from '../sessions/sessions.module.js';
@@ -10,6 +11,7 @@ import { SigningKeysModule } from '../signing-keys/signing-keys.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { AccessTokenReader } from './application/access-token-reader.js';
 import { CodeChallengeVerifier } from './application/code-challenge-verifier.js';
+import { PasswordResetMailer } from './application/password-reset-mailer.js';
 import { RealmIssuer } from './application/realm-issuer.js';
 import { AccessTokenActivity } from './application/services/access-token-activity.js';
 import { AccessTokenIssuer } from './application/services/access-token-issuer.js';
@@ -31,6 +33,8 @@ import { GetUserInfoUseCase } from './application/use-cases/get-user-info.use-ca
 import { IntrospectTokenUseCase } from './application/use-cases/introspect-token.use-case.js';
 import { IssueClientCredentialsTokenUseCase } from './application/use-cases/issue-client-credentials-token.use-case.js';
 import { RefreshTokensUseCase } from './application/use-cases/refresh-tokens.use-case.js';
+import { RequestPasswordResetUseCase } from './application/use-cases/request-password-reset.use-case.js';
+import { ResetPasswordUseCase } from './application/use-cases/reset-password.use-case.js';
 import { RevokeTokenUseCase } from './application/use-cases/revoke-token.use-case.js';
 import { SignInUseCase } from './application/use-cases/sign-in.use-case.js';
 import { VerifySecondFactorUseCase } from './application/use-cases/verify-second-factor.use-case.js';
@@ -49,12 +53,14 @@ import { DiscoveryController } from './presentation/controllers/discovery.contro
 import { IntrospectionController } from './presentation/controllers/introspection.controller.js';
 import { JwksController } from './presentation/controllers/jwks.controller.js';
 import { LogoutController } from './presentation/controllers/logout.controller.js';
+import { PasswordResetController } from './presentation/controllers/password-reset.controller.js';
 import { RevocationController } from './presentation/controllers/revocation.controller.js';
 import { TokenController } from './presentation/controllers/token.controller.js';
 import { UserInfoController } from './presentation/controllers/user-info.controller.js';
 import { LoginCookies } from './presentation/http/login-cookies.js';
 import { DefaultLoginTheme } from './presentation/login/default-login-theme.js';
 import { LoginTheme } from './presentation/login/login-theme.js';
+import { ThemedPasswordResetMailer } from './presentation/login/themed-password-reset-mailer.js';
 
 @Module({
   imports: [
@@ -66,11 +72,13 @@ import { LoginTheme } from './presentation/login/login-theme.js';
     RolesModule,
     DpopModule,
     MfaModule,
+    PasswordResetModule,
   ],
   controllers: [
     JwksController,
     TokenController,
     AuthorizationController,
+    PasswordResetController,
     UserInfoController,
     LogoutController,
     RevocationController,
@@ -91,6 +99,7 @@ import { LoginTheme } from './presentation/login/login-theme.js';
       useClass: PrismaRevokedAccessTokenRepository,
     },
     { provide: LoginTheme, useClass: DefaultLoginTheme },
+    { provide: PasswordResetMailer, useClass: ThemedPasswordResetMailer },
     { provide: CodeChallengeVerifier, useClass: S256CodeChallengeVerifier },
     AccessTokenIssuer,
     AccessTokenActivity,
@@ -102,6 +111,8 @@ import { LoginTheme } from './presentation/login/login-theme.js';
     AuthorizeUseCase,
     SignInUseCase,
     VerifySecondFactorUseCase,
+    RequestPasswordResetUseCase,
+    ResetPasswordUseCase,
     IdTokenIssuer,
     ExchangeAuthorizationCodeUseCase,
     RefreshTokenIssuer,

@@ -2,10 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { PasswordHasher } from '../../../../shared/application/crypto/password-hasher.js';
 import { SecretGenerator } from '../../../../shared/application/crypto/secret-generator.js';
 import type { Realm } from '../../../realms/domain/entities/realm.entity.js';
-import { LoginIdentifier } from '../../../realms/domain/login-identifier.js';
 import { PASSWORD_MAX_LENGTH } from '../../../realms/domain/password-policy.js';
 import type { User } from '../../domain/entities/user.entity.js';
 import { UserRepository } from '../../domain/repositories/user.repository.js';
+import { findLoginUser } from './find-login-user.js';
 import { LoginAttempts } from './login-attempts.js';
 
 export interface PasswordCredentials {
@@ -32,7 +32,7 @@ export class PasswordAuthenticator {
       return null;
     }
 
-    const user = await this.findUser(realm, identifier.trim());
+    const user = await findLoginUser(this.users, realm, identifier.trim());
     if (!user) {
       await this.passwordHasher.verify(await this.decoy(), password);
       return null;
@@ -56,16 +56,6 @@ export class PasswordAuthenticator {
       });
     }
     return user;
-  }
-
-  private findUser(realm: Realm, identifier: string): Promise<User | null> {
-    const byEmail =
-      realm.loginIdentifier === LoginIdentifier.EMAIL ||
-      (realm.loginIdentifier === LoginIdentifier.USERNAME_OR_EMAIL &&
-        identifier.includes('@'));
-    return byEmail
-      ? this.users.findByEmail(realm.id, identifier)
-      : this.users.findByUsername(realm.id, identifier);
   }
 
   private decoy(): Promise<string> {
