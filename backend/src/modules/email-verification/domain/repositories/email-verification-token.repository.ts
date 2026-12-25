@@ -4,6 +4,7 @@ export interface IssueEmailVerificationTokenData {
   realmId: string;
   userId: string;
   email: string;
+  replacesEmail: string | null;
   tokenHash: string;
   returnTo: string;
   createdAt: Date;

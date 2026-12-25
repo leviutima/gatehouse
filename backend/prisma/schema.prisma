@@ -311,14 +311,15 @@ model PasswordResetToken {
 }
 
 model EmailVerificationToken {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  realmId   String   @map("realm_id") @db.Uuid
-  userId    String   @unique @map("user_id") @db.Uuid
-  email     String   @db.Citext
-  tokenHash String   @unique @map("token_hash")
-  returnTo  String   @map("return_to")
-  expiresAt DateTime @map("expires_at") @db.Timestamptz
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  id            String   @id @default(uuid(7)) @db.Uuid
+  realmId       String   @map("realm_id") @db.Uuid
+  userId        String   @unique @map("user_id") @db.Uuid
+  email         String   @db.Citext
+  replacesEmail String?  @map("replaces_email") @db.Citext
+  tokenHash     String   @unique @map("token_hash")
+  returnTo      String   @map("return_to")
+  expiresAt     DateTime @map("expires_at") @db.Timestamptz
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   user User @relation(fields: [realmId, userId], references: [realmId, id], onDelete: Cascade)
 

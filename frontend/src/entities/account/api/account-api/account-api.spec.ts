@@ -8,6 +8,8 @@ import {
   confirmOtpSetup,
   getAccount,
   removeOwnOtp,
+  renewRecoveryCodes,
+  requestEmailChange,
   startOtpSetup,
 } from './account-api.ts'
 
@@ -16,8 +18,10 @@ const ana = {
   username: 'ana',
   email: 'ana@shop.example',
   emailVerified: true,
+  canChangeEmail: true,
   otpConfigured: false,
   otpRequired: false,
+  recoveryCodesLeft: 0,
   passwordMinLength: 8,
 }
 
@@ -56,6 +60,15 @@ describe('account API', () => {
     expect(requests).toEqual([['PUT /realms/shop/account/password', passwords]])
   })
 
+  it('asks for the email change', async () => {
+    const requests = answer({ status: 202 })
+    const change = { currentPassword: 'old', newEmail: 'ana@new.example', locale: 'en' }
+
+    await requestEmailChange('shop', change)
+
+    expect(requests).toEqual([['POST /realms/shop/account/email', change]])
+  })
+
   it('starts the authenticator setup', async () => {
     const setup = {
       setupToken: 'token',
@@ -75,6 +88,15 @@ describe('account API', () => {
 
     await expect(confirmOtpSetup('shop', confirmation)).resolves.toEqual(['a', 'b'])
     expect(requests).toEqual([['POST /realms/shop/account/otp/confirm', confirmation]])
+  })
+
+  it('replaces the recovery codes', async () => {
+    const requests = answer({ status: 200, data: { recoveryCodes: ['c'] } })
+
+    await expect(renewRecoveryCodes('shop', 'old')).resolves.toEqual(['c'])
+    expect(requests).toEqual([
+      ['POST /realms/shop/account/otp/recovery-codes', { currentPassword: 'old' }],
+    ])
   })
 
   it('removes the authenticator', async () => {

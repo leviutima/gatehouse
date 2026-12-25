@@ -6,6 +6,7 @@ import type { User } from '../../domain/entities/user.entity.js';
 import { UserAlreadyExistsError } from '../../domain/errors/user-already-exists.error.js';
 import {
   AnonymizeUserData,
+  ChangeEmailData,
   CreateUserData,
   Page,
   UpdateUserData,
@@ -88,6 +89,25 @@ export class PrismaUserRepository extends UserRepository {
   async update(id: string, data: UpdateUserData): Promise<User> {
     const row = await this.prisma.db.user.update({ where: { id }, data });
     return UserMapper.toDomain(row);
+  }
+
+  async changeEmail(id: string, data: ChangeEmailData): Promise<User> {
+    try {
+      const row = await this.prisma.db.user.update({
+        where: { id },
+        data: {
+          ...data,
+          emailVerified: true,
+          passwordResetTokens: { deleteMany: {} },
+        },
+      });
+      return UserMapper.toDomain(row);
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new UserAlreadyExistsError();
+      }
+      throw error;
+    }
   }
 
   async recordLoginFailure(

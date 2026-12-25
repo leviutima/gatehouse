@@ -52,6 +52,13 @@ export interface LoginMessages {
   verifyEmailAction: string;
   verifyEmailExpiry: (hours: number) => string;
   verifyEmailIgnore: string;
+  requestedEmailIntro: (realm: string) => string;
+  requestedEmailIgnore: string;
+  changedBody: string;
+  accountButton: string;
+  changedEmailSubject: (realm: string) => string;
+  changedEmailIntro: (realm: string) => string;
+  changedEmailWarning: string;
   otpTitle: string;
   otpSubtitle: string;
   otpLabel: string;
@@ -152,6 +159,17 @@ export const LOGIN_MESSAGES: Record<UiLocale, LoginMessages> = {
     verifyEmailExpiry: (hours) =>
       `O link vale por ${hours} horas e só pode ser usado uma vez.`,
     verifyEmailIgnore: 'Se você não tentou entrar, ignore este e-mail.',
+    requestedEmailIntro: (realm) =>
+      `Confirme que este e-mail é seu para usá-lo na sua conta em ${realm}.`,
+    requestedEmailIgnore:
+      'Se você não pediu isso, ignore este e-mail. Nada muda sem a confirmação.',
+    changedBody: 'Este é o novo e-mail da sua conta.',
+    accountButton: 'Abrir minha conta',
+    changedEmailSubject: (realm) => `O e-mail da sua conta em ${realm} mudou`,
+    changedEmailIntro: (realm) =>
+      `Sua conta em ${realm} agora usa outro e-mail, e este endereço deixou de valer para ela.`,
+    changedEmailWarning:
+      'Se não foi você, entre na sua conta, troque a senha e avise o administrador.',
     otpTitle: 'Verificação em duas etapas',
     otpSubtitle: 'Digite o código de 6 dígitos do seu app autenticador.',
     otpLabel: 'Código',
@@ -259,6 +277,18 @@ export const LOGIN_MESSAGES: Record<UiLocale, LoginMessages> = {
     verifyEmailExpiry: (hours) =>
       `The link works for ${hours} hours and only once.`,
     verifyEmailIgnore: 'If you did not try to sign in, ignore this email.',
+    requestedEmailIntro: (realm) =>
+      `Confirm that this email is yours to use it on your ${realm} account.`,
+    requestedEmailIgnore:
+      'If you did not ask for this, ignore this email. Nothing changes without the confirmation.',
+    changedBody: 'This is the new email of your account.',
+    accountButton: 'Open my account',
+    changedEmailSubject: (realm) =>
+      `The email of your ${realm} account changed`,
+    changedEmailIntro: (realm) =>
+      `Your ${realm} account now uses another email, and this address no longer works for it.`,
+    changedEmailWarning:
+      'If this was not you, open your account, change the password and tell the administrator.',
     otpTitle: 'Two-step verification',
     otpSubtitle: 'Enter the 6-digit code from your authenticator app.',
     otpLabel: 'Code',

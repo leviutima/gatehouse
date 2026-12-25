@@ -82,6 +82,7 @@ export interface EmailVerifiedPageModel {
   locale: UiLocale;
   realmDisplayName: string;
   signInUrl: string;
+  changed: boolean;
 }
 
 export interface EmailVerificationInvalidPageModel {
@@ -94,6 +95,14 @@ export interface EmailVerificationEmailModel {
   username: string;
   link: string;
   lifetimeHours: number;
+  requestedByUser: boolean;
+}
+
+export interface EmailChangedEmailModel {
+  locale: UiLocale;
+  realmDisplayName: string;
+  username: string;
+  accountUrl: string;
 }
 
 export interface EmailContent {
@@ -165,4 +174,5 @@ export abstract class LoginTheme {
   abstract emailVerificationEmail(
     model: EmailVerificationEmailModel,
   ): EmailContent;
+  abstract emailChangedEmail(model: EmailChangedEmailModel): EmailContent;
 }

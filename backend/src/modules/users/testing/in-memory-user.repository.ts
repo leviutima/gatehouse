@@ -5,6 +5,7 @@ import { User, type UserProps } from '../domain/entities/user.entity.js';
 import { UserAlreadyExistsError } from '../domain/errors/user-already-exists.error.js';
 import {
   AnonymizeUserData,
+  ChangeEmailData,
   CreateUserData,
   Page,
   UpdateUserData,
@@ -90,6 +91,23 @@ export class InMemoryUserRepository extends UserRepository {
 
   update(id: string, data: UpdateUserData): Promise<User> {
     return Promise.resolve(this.replace(id, definedFields(data)));
+  }
+
+  changeEmail(id: string, data: ChangeEmailData): Promise<User> {
+    const { realmId } = this.users.find((user) => user.id === id)!;
+    const taken = this.users.some(
+      (user) =>
+        user.id !== id &&
+        user.realmId === realmId &&
+        (sameText(user.email, data.email) ||
+          (data.username !== undefined &&
+            sameText(user.username, data.username))),
+    );
+    return taken
+      ? Promise.reject(new UserAlreadyExistsError())
+      : Promise.resolve(
+          this.replace(id, { ...definedFields(data), emailVerified: true }),
+        );
   }
 
   recordLoginFailure(

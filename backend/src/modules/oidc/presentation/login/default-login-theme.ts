@@ -4,6 +4,7 @@ import type { UiLocale } from '../../application/ui-locales.js';
 import { escapeHtml } from './html.js';
 import { LOGIN_MESSAGES } from './login-messages.js';
 import {
+  EmailChangedEmailModel,
   EmailContent,
   EmailUnverifiedPageModel,
   EmailVerificationEmailModel,
@@ -309,8 +310,8 @@ export class DefaultLoginTheme extends LoginTheme {
     return page(
       model.locale,
       t.verifiedTitle,
-      `${realmHeader(model.realmDisplayName, t.verifiedTitle, t.verifiedBody)}
-      <a class="button" href="${escapeHtml(model.signInUrl)}">${t.signInButton}</a>`,
+      `${realmHeader(model.realmDisplayName, t.verifiedTitle, model.changed ? t.changedBody : t.verifiedBody)}
+      <a class="button" href="${escapeHtml(model.signInUrl)}">${model.changed ? t.accountButton : t.signInButton}</a>`,
     );
   }
 
@@ -332,10 +333,30 @@ export class DefaultLoginTheme extends LoginTheme {
       t.verifyEmailSubject(model.realmDisplayName),
       {
         greeting: t.emailGreeting(model.username),
-        intro: t.verifyEmailIntro(model.realmDisplayName),
+        intro: model.requestedByUser
+          ? t.requestedEmailIntro(model.realmDisplayName)
+          : t.verifyEmailIntro(model.realmDisplayName),
         action: t.verifyEmailAction,
         link: model.link,
-        notes: [t.verifyEmailExpiry(model.lifetimeHours), t.verifyEmailIgnore],
+        notes: [
+          t.verifyEmailExpiry(model.lifetimeHours),
+          model.requestedByUser ? t.requestedEmailIgnore : t.verifyEmailIgnore,
+        ],
+      },
+    );
+  }
+
+  emailChangedEmail(model: EmailChangedEmailModel): EmailContent {
+    const t = LOGIN_MESSAGES[model.locale];
+    return linkEmail(
+      model.locale,
+      t.changedEmailSubject(model.realmDisplayName),
+      {
+        greeting: t.emailGreeting(model.username),
+        intro: t.changedEmailIntro(model.realmDisplayName),
+        action: t.accountButton,
+        link: model.accountUrl,
+        notes: [t.changedEmailWarning],
       },
     );
   }

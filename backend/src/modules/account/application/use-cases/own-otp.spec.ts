@@ -4,6 +4,7 @@ import { aRealm } from '../../../realms/testing/realm.fixture.js';
 import { AccountLockedError } from '../../domain/errors/account-locked.error.js';
 import { InvalidOtpCodeError } from '../../domain/errors/invalid-otp-code.error.js';
 import { OtpAlreadyConfiguredError } from '../../domain/errors/otp-already-configured.error.js';
+import { OtpNotConfiguredError } from '../../domain/errors/otp-not-configured.error.js';
 import { OtpRequiredByRealmError } from '../../domain/errors/otp-required-by-realm.error.js';
 import { OtpSetupExpiredError } from '../../domain/errors/otp-setup-expired.error.js';
 import { WrongPasswordError } from '../../domain/errors/wrong-password.error.js';
@@ -15,6 +16,7 @@ import {
 import { OTP_SETUP_LIFETIME_SECONDS } from '../services/otp-setup-tokens.js';
 import { ConfirmOtpSetupUseCase } from './confirm-otp-setup.use-case.js';
 import { RemoveOwnOtpUseCase } from './remove-own-otp.use-case.js';
+import { RenewRecoveryCodesUseCase } from './renew-recovery-codes.use-case.js';
 import { StartOtpSetupUseCase } from './start-otp-setup.use-case.js';
 
 describe('Own two-step verification', () => {
@@ -22,6 +24,7 @@ describe('Own two-step verification', () => {
   let start: StartOtpSetupUseCase;
   let confirm: ConfirmOtpSetupUseCase;
   let remove: RemoveOwnOtpUseCase;
+  let renew: RenewRecoveryCodesUseCase;
 
   async function prepare(realm = aRealm({ name: 'shop' })) {
     setup = await accountSetup(realm);
@@ -38,6 +41,11 @@ describe('Own two-step verification', () => {
       setup.attempts,
     );
     remove = new RemoveOwnOtpUseCase(
+      setup.finder,
+      setup.currentPassword,
+      setup.secondFactor,
+    );
+    renew = new RenewRecoveryCodesUseCase(
       setup.finder,
       setup.currentPassword,
       setup.secondFactor,
@@ -154,6 +162,38 @@ describe('Own two-step verification', () => {
       }),
     ).rejects.toBeInstanceOf(OtpAlreadyConfiguredError);
     expect((await setup.ana()).otpSecret).toBe(otpSecret);
+  });
+
+  it('replaces the recovery codes and voids the previous ones', async () => {
+    const previous = await turnOn();
+
+    const renewed = await renew.execute(setup.holder, CURRENT_PASSWORD);
+
+    expect(renewed).toHaveLength(previous.length);
+    const works = async (code: string) =>
+      setup.secondFactor.verify(setup.realm, await setup.ana(), code);
+    await expect(works(previous[0])).resolves.toBe(false);
+    await expect(works(renewed[0])).resolves.toBe(true);
+    await expect(
+      setup.secondFactor.recoveryCodesLeft(await setup.ana()),
+    ).resolves.toBe(renewed.length - 1);
+  });
+
+  it('keeps the recovery codes when the password is wrong', async () => {
+    const [code] = await turnOn();
+
+    await expect(renew.execute(setup.holder, 'wrong')).rejects.toBeInstanceOf(
+      WrongPasswordError,
+    );
+    await expect(
+      setup.secondFactor.verify(setup.realm, await setup.ana(), code),
+    ).resolves.toBe(true);
+  });
+
+  it('has no recovery codes to replace without an app', async () => {
+    await expect(
+      renew.execute(setup.holder, CURRENT_PASSWORD),
+    ).rejects.toBeInstanceOf(OtpNotConfiguredError);
   });
 
   it('turns off with the current password', async () => {

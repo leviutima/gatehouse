@@ -13,13 +13,16 @@ import { SessionManager } from '../src/modules/sessions/application/services/ses
 import { UNKNOWN_DEVICE } from '../src/modules/sessions/domain/session-device.js';
 import { CreateUserUseCase } from '../src/modules/users/application/use-cases/create-user.use-case.js';
 import { UserRepository } from '../src/modules/users/domain/repositories/user.repository.js';
+import { MailSender } from '../src/shared/application/mail/mail-sender.js';
 import { PrismaService } from '../src/shared/infrastructure/prisma/prisma.service.js';
-import { signInThroughBrowser } from './support/browser-login.js';
+import { InMemoryMailSender } from '../src/shared/testing/in-memory-mail-sender.js';
+import { cookieFrom, signInThroughBrowser } from './support/browser-login.js';
 import { userAccessToken } from './support/user-access-token.js';
 
 describe('Account console API (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
+  const mail = new InMemoryMailSender();
   const suffix = Date.now();
   const shop = `account-shop-${suffix}`;
   const other = `account-other-${suffix}`;
@@ -66,6 +69,8 @@ describe('Account console API (e2e)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(AccountConsoleUrls)
       .useValue(new FakeAccountConsoleUrls(consoleOrigin))
+      .overrideProvider(MailSender)
+      .useValue(mail)
       .compile();
     app = moduleRef.createNestApplication();
     await app.init();
@@ -112,8 +117,10 @@ describe('Account console API (e2e)', () => {
       username: 'bia',
       email: 'bia@shop.example',
       emailVerified: false,
+      canChangeEmail: true,
       otpConfigured: false,
       otpRequired: false,
+      recoveryCodesLeft: 0,
       passwordMinLength: expect.any(Number) as number,
     });
   });
@@ -162,14 +169,25 @@ describe('Account console API (e2e)', () => {
       setupToken,
       code: totpCode(base32Decode(secret), totpStep(new Date())),
     }).expect(200);
-    expect(
-      (confirmed as { recoveryCodes: string[] }).recoveryCodes.length,
-    ).toBeGreaterThan(1);
-    expect((await get()).body).toMatchObject({ otpConfigured: true });
+    const { recoveryCodes } = confirmed as { recoveryCodes: string[] };
+    expect((await get()).body).toMatchObject({
+      otpConfigured: true,
+      recoveryCodesLeft: recoveryCodes.length,
+    });
+
+    const { body: renewed } = await post('/otp/recovery-codes', {
+      currentPassword: password,
+    }).expect(200);
+    const { recoveryCodes: newCodes } = renewed as { recoveryCodes: string[] };
+    expect(newCodes).toHaveLength(recoveryCodes.length);
+    expect(newCodes).not.toEqual(expect.arrayContaining([recoveryCodes[0]]));
 
     await post('/otp/setup', { currentPassword: password }).expect(409);
     await post('/otp/remove', { currentPassword: password }).expect(204);
     expect((await get()).body).toMatchObject({ otpConfigured: false });
+    await post('/otp/recovery-codes', { currentPassword: password }).expect(
+      409,
+    );
   });
 
   it('refuses a tampered setup token', async () => {
@@ -203,6 +221,65 @@ describe('Account console API (e2e)', () => {
       .auth(token, { type: 'bearer' })
       .expect(204);
     expect((await get('/sessions')).body).toHaveLength(1);
+  });
+
+  it('changes the email once the link sent to the new address is confirmed', async () => {
+    await prisma.user.update({
+      where: { id: biaId },
+      data: { emailVerified: true },
+    });
+    const { count } = await prisma.passwordResetToken.createMany({
+      data: [
+        {
+          realmId: (await app.get(RealmRepository).findByName(shop))!.id,
+          userId: biaId,
+          tokenHash: `pending-${suffix}`,
+          expiresAt: new Date(Date.now() + 60_000),
+        },
+      ],
+    });
+    expect(count).toBe(1);
+
+    await post('/email', {
+      currentPassword: password,
+      newEmail: 'bia@new.example',
+      locale: 'en',
+    }).expect(202);
+    expect((await get()).body).toMatchObject({ email: 'bia@shop.example' });
+    expect(mail.sent.map(({ to }) => to)).toEqual(['bia@new.example']);
+    const tooSoon = await post('/email', {
+      currentPassword: password,
+      newEmail: 'bia@other.example',
+    });
+    expect(tooSoon.body).toMatchObject({ error: 'email_link_too_soon' });
+
+    const link = new URL(
+      /(http\S+verify-email\?\S+)/.exec(mail.sent[0].text)![1],
+    );
+    const page = await http().get(`${link.pathname}${link.search}`).expect(200);
+    const done = await http()
+      .post(`${link.pathname}?ui_locales=en`)
+      .set('Cookie', cookieFrom(page, 'GATEHOUSE_LOGIN_CSRF')!)
+      .type('form')
+      .send({
+        csrf_token: /name="csrf_token" value="([^"]+)"/.exec(page.text)![1],
+        token: link.searchParams.get('token'),
+      })
+      .expect(200);
+
+    expect(done.text).toContain('This is the new email of your account.');
+    expect(done.text).toContain(`href="${consoleOrigin}/account/${shop}"`);
+    expect((await get()).body).toMatchObject({
+      email: 'bia@new.example',
+      emailVerified: true,
+    });
+    expect(mail.sent[1]).toMatchObject({
+      to: 'bia@shop.example',
+      subject: `The email of your ${shop} account changed`,
+    });
+    await expect(
+      prisma.passwordResetToken.count({ where: { userId: biaId } }),
+    ).resolves.toBe(0);
   });
 
   it('changes the password and signs the other sessions out', async () => {

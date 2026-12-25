@@ -22,6 +22,13 @@ export async function changeOwnPassword(
   await adminHttp.put(`${accountPath(realm)}/password`, passwords)
 }
 
+export async function requestEmailChange(
+  realm: string,
+  change: { currentPassword: string; newEmail: string; locale: string },
+): Promise<void> {
+  await adminHttp.post(`${accountPath(realm)}/email`, change)
+}
+
 export async function startOtpSetup(realm: string, currentPassword: string): Promise<OtpSetup> {
   const response = await adminHttp.post<unknown>(`${accountPath(realm)}/otp/setup`, {
     currentPassword,
@@ -34,6 +41,16 @@ export async function confirmOtpSetup(
   confirmation: { setupToken: string; code: string },
 ): Promise<string[]> {
   const response = await adminHttp.post<unknown>(`${accountPath(realm)}/otp/confirm`, confirmation)
+  return recoveryCodesSchema.parse(response.data).recoveryCodes
+}
+
+export async function renewRecoveryCodes(
+  realm: string,
+  currentPassword: string,
+): Promise<string[]> {
+  const response = await adminHttp.post<unknown>(`${accountPath(realm)}/otp/recovery-codes`, {
+    currentPassword,
+  })
   return recoveryCodesSchema.parse(response.data).recoveryCodes
 }
 

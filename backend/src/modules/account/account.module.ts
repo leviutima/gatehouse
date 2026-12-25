@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ClientsModule } from '../clients/clients.module.js';
 import { MfaModule } from '../mfa/mfa.module.js';
+import { OidcModule } from '../oidc/oidc.module.js';
 import { RealmsModule } from '../realms/realms.module.js';
 import { SessionsModule } from '../sessions/sessions.module.js';
 import { UsersModule } from '../users/users.module.js';
@@ -17,6 +18,8 @@ import { EnsureAccountConsolesUseCase } from './application/use-cases/ensure-acc
 import { GetAccountUseCase } from './application/use-cases/get-account.use-case.js';
 import { ListOwnSessionsUseCase } from './application/use-cases/list-own-sessions.use-case.js';
 import { RemoveOwnOtpUseCase } from './application/use-cases/remove-own-otp.use-case.js';
+import { RenewRecoveryCodesUseCase } from './application/use-cases/renew-recovery-codes.use-case.js';
+import { RequestEmailChangeUseCase } from './application/use-cases/request-email-change.use-case.js';
 import { StartOtpSetupUseCase } from './application/use-cases/start-otp-setup.use-case.js';
 import { ConfigAccountConsoleUrls } from './infrastructure/config-account-console-urls.js';
 import { AccountController } from './presentation/controllers/account.controller.js';
@@ -30,6 +33,7 @@ import { AccountGuard } from './presentation/guards/account.guard.js';
     MfaModule,
     SessionsModule,
     ClientsModule,
+    OidcModule,
   ],
   controllers: [AccountController, AccountSessionsController],
   providers: [
@@ -41,9 +45,11 @@ import { AccountGuard } from './presentation/guards/account.guard.js';
     EnsureAccountConsolesUseCase,
     GetAccountUseCase,
     ChangeOwnPasswordUseCase,
+    RequestEmailChangeUseCase,
     StartOtpSetupUseCase,
     ConfirmOtpSetupUseCase,
     RemoveOwnOtpUseCase,
+    RenewRecoveryCodesUseCase,
     ListOwnSessionsUseCase,
     EndOwnSessionUseCase,
     EndOtherSessionsUseCase,
