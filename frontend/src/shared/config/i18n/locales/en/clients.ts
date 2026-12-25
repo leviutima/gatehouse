@@ -102,7 +102,7 @@ export const clients: Messages['clients'] = {
     question: 'Delete {{clientId}} for good?',
     failed: 'The client could not be deleted.',
     protected:
-      'This is the admin console client. Deleting it would lock everyone out of the console, so it cannot be deleted.',
+      'Gatehouse itself signs in through this client. Without it, nobody could open the console or the account page, so it cannot be deleted.',
   },
   revoke: {
     body: 'Everyone signed in through this client has to sign in again, and services using client credentials have to request a new token. Tokens issued afterwards work normally.',

@@ -14,6 +14,7 @@ Provedor de identidade (IdP) com login único, no estilo do Keycloak. Os usuári
 - **DPoP**, revogação e introspecção de tokens.
 - **Rotação** automática e manual das chaves de assinatura.
 - **Console de administração** para realms, clients, usuários, papéis, sessões e chaves.
+- **Tela da conta** para cada usuário trocar a senha, configurar a verificação em duas etapas e encerrar sessões.
 
 ## Rodar com Docker
 
@@ -33,6 +34,7 @@ docker compose up -d --build
 | Endereço | O que é |
 |---|---|
 | http://localhost:8080 | Console de administração |
+| http://localhost:8080/account/{realm} | Conta do usuário, aberta a qualquer pessoa do realm |
 | http://localhost:9000 | Gatehouse |
 | http://localhost:8025 | Mailpit, que mostra os emails enviados em desenvolvimento |
 

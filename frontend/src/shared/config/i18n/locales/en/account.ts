@@ -1,0 +1,58 @@
+import type { Messages } from '../../resources/resources.ts'
+
+export const account: Messages['account'] = {
+  title: 'Your account',
+  documentTitle: 'Your account · Gatehouse',
+  loading: 'Loading your account…',
+  loadFailed: 'Your account could not be loaded.',
+  password: {
+    title: 'Password',
+    description: 'Changing the password signs you out of every other device.',
+    current: 'Current password',
+    new: 'New password',
+    newHint: 'At least {{min, number}} characters.',
+    repeat: 'Repeat the new password',
+    submit: 'Change password',
+    changed: 'Password changed.',
+    failed: 'The password could not be changed.',
+  },
+  mfa: {
+    title: 'Two-step verification',
+    description: 'A code from your phone, on top of the password, to sign in.',
+    authenticator: 'Authenticator app',
+    on: 'On',
+    off: 'Off',
+    onBody: 'Sign-in asks for a code from the app or one of your recovery codes.',
+    offBody: 'Sign-in asks only for the password.',
+    required: 'It is required here.',
+    turnOn: 'Turn on',
+    turnOff: 'Turn off',
+    turnOnIntro:
+      'You will need an authenticator app, such as Google Authenticator, Authy or 1Password. First, confirm your password.',
+    turnOffIntro:
+      'Sign-in goes back to asking only for the password, and the recovery codes stop working. Confirm your password.',
+    continue: 'Continue',
+    turnOnFailed: 'The verification could not be turned on.',
+    turnOffFailed: 'The verification could not be turned off.',
+    scan: 'Scan the QR code with the authenticator app and enter the 6-digit code it shows.',
+    qrCode: 'QR code for the authenticator app',
+    typeSecret: 'Cannot scan it? Type this key into the app:',
+    copySecret: 'Copy the key',
+    code: 'App code',
+    codesTitle: 'Save the recovery codes',
+    codesBody:
+      'They are shown only now. Each one works once and replaces the app code if you lose your phone.',
+    copyCodes: 'Copy the codes',
+    codesSaved: 'I saved the codes',
+  },
+  sessions: {
+    title: 'Sessions',
+    description: 'Where your account is signed in. End the ones you do not recognize.',
+    current: 'This device',
+    apps: 'Apps: {{clients}}',
+    noApps: 'No app used this session yet',
+    endQuestion: 'End this session?',
+    endOthers: 'End the others',
+    endOthersQuestion: 'Sign out of every other device?',
+  },
+}

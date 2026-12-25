@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { MailNotConfiguredError } from '../../../../shared/application/mail/mail-not-configured.error.js';
 import { MailSender } from '../../../../shared/application/mail/mail-sender.js';
 import { TransactionManager } from '../../../../shared/application/persistence/transaction-manager.js';
+import { AccountConsoleProvisioner } from '../../../account/application/services/account-console-provisioner.js';
 import type { Realm } from '../../../realms/domain/entities/realm.entity.js';
 import { LoginIdentifier } from '../../../realms/domain/login-identifier.js';
 import {
@@ -39,6 +40,7 @@ export class CreateRealmUseCase {
     private readonly userRegistrar: UserRegistrar,
     private readonly adminRoles: AdminRoleProvisioner,
     private readonly signingKeyProvisioner: SigningKeyProvisioner,
+    private readonly accountConsole: AccountConsoleProvisioner,
     private readonly transactions: TransactionManager,
     private readonly mail: MailSender,
   ) {}
@@ -83,6 +85,7 @@ export class CreateRealmUseCase {
         await this.adminRoles.grantAdmin(realm.id, admin.id);
       }
       await this.signingKeyProvisioner.ensureActive(realm.id);
+      await this.accountConsole.ensureClient(realm);
       return { realm, admin };
     });
   }

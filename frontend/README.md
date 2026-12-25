@@ -13,6 +13,8 @@ npm run dev
 
 O console abre em http://localhost:5173. O backend cria o client `admin-console` com o endereço de `GATEHOUSE_ADMIN_CONSOLE_URL` quando ele ainda não existe. Se o seu já existe com outro endereço, ajuste a redirect URI e a web origin dele.
 
+A tela da conta fica no mesmo app, em `/account/{realm}`, e entra pelo client `account-console` daquele realm. O endereço decide, ao carregar a página, qual das duas áreas abre; passar de uma para a outra recarrega o app, porque cada uma tem a sua sessão.
+
 A URL do Gatehouse vem de `VITE_GATEHOUSE_ISSUER` e é fixada no build. Em desenvolvimento, ela está em `.env.development`; no Docker, é um argumento de build.
 
 ## Comandos

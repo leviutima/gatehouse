@@ -62,6 +62,14 @@ describe('removing clients and realms', () => {
     ).rejects.toBeInstanceOf(ProtectedClientError);
   });
 
+  it('keeps the account console client of every realm', async () => {
+    await addClient(shop.id, 'account-console');
+
+    await expect(
+      deleteClient.execute({ realmName: 'shop', clientId: 'account-console' }),
+    ).rejects.toBeInstanceOf(ProtectedClientError);
+  });
+
   it('lets other realms delete a client named like the console', async () => {
     await addClient(shop.id, 'admin-console');
 

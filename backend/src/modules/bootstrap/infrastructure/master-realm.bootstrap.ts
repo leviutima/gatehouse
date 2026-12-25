@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../../../shared/infrastructure/config/env.schema.js';
+import { EnsureAccountConsolesUseCase } from '../../account/application/use-cases/ensure-account-consoles.use-case.js';
 import {
   BootstrapMasterRealmUseCase,
   InitialAdmin,
@@ -14,6 +15,7 @@ export class MasterRealmBootstrap implements OnApplicationBootstrap {
   constructor(
     private readonly bootstrapMasterRealm: BootstrapMasterRealmUseCase,
     private readonly ensureAdminConsoleClient: EnsureAdminConsoleClientUseCase,
+    private readonly ensureAccountConsoles: EnsureAccountConsolesUseCase,
     private readonly config: ConfigService<Env, true>,
   ) {}
 
@@ -38,6 +40,13 @@ export class MasterRealmBootstrap implements OnApplicationBootstrap {
       (await this.ensureAdminConsoleClient.execute(consoleUrl)) === 'created'
     ) {
       this.logger.log(`Created the admin console client for ${consoleUrl}`);
+    }
+
+    const realms = await this.ensureAccountConsoles.execute();
+    if (realms.length > 0) {
+      this.logger.log(
+        `Created the account console client in: ${realms.join(', ')}`,
+      );
     }
   }
 

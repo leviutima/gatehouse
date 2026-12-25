@@ -1,0 +1,87 @@
+import { ZodError } from 'zod'
+import { describe, expect, it } from 'vitest'
+import { adminHttp } from '@/shared/api'
+import { fakeAdapter } from '@/shared/api/testing/fake-adapter.ts'
+import type { FakeResponse } from '@/shared/api/testing/fake-adapter.ts'
+import {
+  changeOwnPassword,
+  confirmOtpSetup,
+  getAccount,
+  removeOwnOtp,
+  startOtpSetup,
+} from './account-api.ts'
+
+const ana = {
+  realmDisplayName: 'Shop',
+  username: 'ana',
+  email: 'ana@shop.example',
+  emailVerified: true,
+  otpConfigured: false,
+  otpRequired: false,
+  passwordMinLength: 8,
+}
+
+function answer(response: FakeResponse) {
+  const requests: [string, unknown][] = []
+  adminHttp.defaults.adapter = fakeAdapter((config) => {
+    requests.push([
+      `${config.method?.toUpperCase()} ${config.url}`,
+      config.data === undefined ? undefined : JSON.parse(config.data as string),
+    ])
+    return response
+  })
+  return requests
+}
+
+describe('account API', () => {
+  it('reads the account of the realm', async () => {
+    const requests = answer({ status: 200, data: ana })
+
+    await expect(getAccount('shop')).resolves.toEqual(ana)
+    expect(requests).toEqual([['GET /realms/shop/account', undefined]])
+  })
+
+  it('rejects an account missing what the page shows', async () => {
+    answer({ status: 200, data: { ...ana, otpConfigured: undefined } })
+
+    await expect(getAccount('shop')).rejects.toBeInstanceOf(ZodError)
+  })
+
+  it('changes the password', async () => {
+    const requests = answer({ status: 204 })
+    const passwords = { currentPassword: 'old', newPassword: 'new' }
+
+    await changeOwnPassword('shop', passwords)
+
+    expect(requests).toEqual([['PUT /realms/shop/account/password', passwords]])
+  })
+
+  it('starts the authenticator setup', async () => {
+    const setup = {
+      setupToken: 'token',
+      secret: 'ABC',
+      otpauthUri: 'otpauth://totp/Shop:ana',
+      qrCode: { size: 33, path: 'M4 4h1v1h-1z' },
+    }
+    const requests = answer({ status: 200, data: setup })
+
+    await expect(startOtpSetup('shop', 'old')).resolves.toEqual(setup)
+    expect(requests).toEqual([['POST /realms/shop/account/otp/setup', { currentPassword: 'old' }]])
+  })
+
+  it('confirms the setup and reads the recovery codes', async () => {
+    const requests = answer({ status: 200, data: { recoveryCodes: ['a', 'b'] } })
+    const confirmation = { setupToken: 'token', code: '123456' }
+
+    await expect(confirmOtpSetup('shop', confirmation)).resolves.toEqual(['a', 'b'])
+    expect(requests).toEqual([['POST /realms/shop/account/otp/confirm', confirmation]])
+  })
+
+  it('removes the authenticator', async () => {
+    const requests = answer({ status: 204 })
+
+    await removeOwnOtp('shop', 'old')
+
+    expect(requests).toEqual([['POST /realms/shop/account/otp/remove', { currentPassword: 'old' }]])
+  })
+})
