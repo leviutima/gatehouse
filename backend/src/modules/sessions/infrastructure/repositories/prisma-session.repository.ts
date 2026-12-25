@@ -3,6 +3,7 @@ import { PrismaService } from '../../../../shared/infrastructure/prisma/prisma.s
 import type { Session } from '../../domain/entities/session.entity.js';
 import {
   CreateSessionData,
+  RenewSessionData,
   SessionRepository,
   UserSession,
 } from '../../domain/repositories/session.repository.js';
@@ -48,6 +49,14 @@ export class PrismaSessionRepository extends SessionRepository {
       data: { ...data, amr: [...data.amr] },
     });
     return SessionMapper.toDomain(row);
+  }
+
+  async renew(id: string, data: RenewSessionData): Promise<Session | null> {
+    const [row] = await this.prisma.db.session.updateManyAndReturn({
+      where: { id },
+      data: { ...data, amr: [...data.amr] },
+    });
+    return row ? SessionMapper.toDomain(row) : null;
   }
 
   async touch(id: string, lastSeenAt: Date): Promise<void> {

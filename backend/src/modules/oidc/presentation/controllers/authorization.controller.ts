@@ -8,10 +8,15 @@ import { LOGIN_CHALLENGE_LIFETIME_SECONDS } from '../../../mfa/application/servi
 import type { OtpSetup } from '../../../mfa/application/services/second-factor.js';
 import type { Realm } from '../../../realms/domain/entities/realm.entity.js';
 import { AuthorizeUseCase } from '../../application/use-cases/authorize.use-case.js';
+import {
+  EMAIL_VERIFICATION_LIFETIME_HOURS,
+  SendEmailVerificationUseCase,
+} from '../../application/use-cases/send-email-verification.use-case.js';
 import { SignInUseCase } from '../../application/use-cases/sign-in.use-case.js';
 import { VerifySecondFactorUseCase } from '../../application/use-cases/verify-second-factor.use-case.js';
 import { PasswordResetMailer } from '../../application/password-reset-mailer.js';
 import type { RejectionReason } from '../../application/rejection-reason.js';
+import type { User } from '../../../users/domain/entities/user.entity.js';
 import { LoginCookies } from '../http/login-cookies.js';
 import { pageLocale } from '../http/page-locale.js';
 import { sendPage } from '../http/pages.js';
@@ -44,6 +49,7 @@ export class AuthorizationController {
     private readonly authorizeUseCase: AuthorizeUseCase,
     private readonly signInUseCase: SignInUseCase,
     private readonly verifySecondFactorUseCase: VerifySecondFactorUseCase,
+    private readonly sendEmailVerification: SendEmailVerificationUseCase,
     private readonly cookies: LoginCookies,
     private readonly theme: LoginTheme,
     private readonly secretGenerator: SecretGenerator,
@@ -97,6 +103,7 @@ export class AuthorizationController {
         password: typeof body.password === 'string' ? body.password : '',
       },
       device: requestDevice(request),
+      sessionToken: this.cookies.sessionToken(request),
     });
 
     switch (outcome.kind) {
@@ -126,6 +133,8 @@ export class AuthorizationController {
               false,
             )
           : this.sendOtp(request, response, outcome.realm, false);
+      case 'email_unverified':
+        return this.askToVerifyEmail(request, response, outcome);
       case 'signed_in':
         return this.signedIn(response, outcome);
     }
@@ -148,6 +157,7 @@ export class AuthorizationController {
       challengeToken: this.cookies.challengeToken(request),
       code: typeof body.code === 'string' ? body.code : '',
       device: requestDevice(request),
+      sessionToken: this.cookies.sessionToken(request),
     });
 
     switch (outcome.kind) {
@@ -184,6 +194,9 @@ export class AuthorizationController {
             codes: outcome.codes,
           }),
         );
+      case 'email_unverified':
+        this.cookies.clearChallenge(response, outcome.realm.name);
+        return this.askToVerifyEmail(request, response, outcome);
       case 'signed_in':
         this.cookies.clearChallenge(response, outcome.realm.name);
         return this.signedIn(response, outcome);
@@ -198,6 +211,32 @@ export class AuthorizationController {
       outcome.realm.sessionMaxLifespan,
     );
     response.redirect(303, outcome.location);
+  }
+
+  private async askToVerifyEmail(
+    request: Request,
+    response: Response,
+    { realm, user }: { realm: Realm; user: User },
+  ): Promise<void> {
+    const signInUrl = authAction(request.originalUrl);
+    const locale = pageLocale(request);
+    await this.sendEmailVerification.execute({
+      realm,
+      user,
+      returnTo: signInUrl,
+      locale,
+    });
+    sendPage(
+      response,
+      200,
+      this.theme.emailUnverifiedPage({
+        locale,
+        realmDisplayName: realm.displayName,
+        email: user.email,
+        lifetimeHours: EMAIL_VERIFICATION_LIFETIME_HOURS,
+        signInUrl,
+      }),
+    );
   }
 
   private sendLogin(

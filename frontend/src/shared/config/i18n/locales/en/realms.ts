@@ -111,6 +111,12 @@ export const realms: Messages['realms'] = {
     otpRequired: 'Require for everyone',
     otpRequiredHelp:
       'Users without an authenticator app set one up at their next sign-in, right after the password. Open sessions last until they expire.',
+    emailVerificationTitle: 'Email verification',
+    emailVerificationDescription:
+      'Confirms that the email belongs to the user before their first access. Gatehouse sends a link that works for 24 hours.',
+    emailVerificationRequired: 'Require a verified email',
+    emailVerificationRequiredHelp:
+      'Users without a verified email get the link when they try to sign in. Open sessions last until they expire.',
     tokensTitle: 'Tokens and sessions',
     tokensDescription:
       'Durations in seconds. Shorter is safer; longer asks users to sign in less often.',

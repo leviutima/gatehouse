@@ -111,6 +111,12 @@ export const realms = {
     otpRequired: 'Exigir para todos',
     otpRequiredHelp:
       'Quem ainda não tem um app autenticador configura no próximo login, logo depois da senha. Sessões abertas continuam até expirar.',
+    emailVerificationTitle: 'Verificação de e-mail',
+    emailVerificationDescription:
+      'Confirma que o e-mail pertence ao usuário antes do primeiro acesso. O Gatehouse envia um link, que vale por 24 horas.',
+    emailVerificationRequired: 'Exigir e-mail verificado',
+    emailVerificationRequiredHelp:
+      'Quem ainda não tem o e-mail verificado recebe o link ao tentar entrar. Sessões abertas continuam até expirar.',
     tokensTitle: 'Tokens e sessões',
     tokensDescription:
       'Durações em segundos. Mais curto é mais seguro; mais longo pede login com menos frequência.',

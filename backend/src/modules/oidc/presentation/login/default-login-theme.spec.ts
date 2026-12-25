@@ -300,4 +300,53 @@ describe('DefaultLoginTheme', () => {
       expect(email.html).not.toContain('<Shop>');
     });
   });
+
+  describe('email verification', () => {
+    it('says where the link was sent and links back to sign in', () => {
+      const html = theme.emailUnverifiedPage({
+        locale: 'en',
+        realmDisplayName: 'Shop',
+        email: '<ana>@shop.example',
+        lifetimeHours: 24,
+        signInUrl: '/auth?a=1&b=2',
+      });
+
+      expect(html).toContain('We sent a link to &lt;ana&gt;@shop.example.');
+      expect(html).toContain('It works for 24 hours.');
+      expect(html).toContain('href="/auth?a=1&amp;b=2"');
+    });
+
+    it('confirms with a CSRF-protected form that carries the token', () => {
+      const html = theme.verifyEmailPage({
+        locale: 'pt-BR',
+        realmDisplayName: 'Shop',
+        formAction: '/verify-email',
+        csrfToken: 'csrf-1',
+        token: 'token-"1"',
+        email: 'ana@shop.example',
+      });
+
+      expect(html).toContain('<form method="post" action="/verify-email">');
+      expect(html).toContain('name="csrf_token" value="csrf-1"');
+      expect(html).toContain('name="token" value="token-&quot;1&quot;"');
+      expect(html).toContain('Confirme que ana@shop.example é o e-mail');
+    });
+
+    it('writes the email as text and as escaped HTML', () => {
+      const email = theme.emailVerificationEmail({
+        locale: 'en',
+        realmDisplayName: '<Shop>',
+        username: 'ana',
+        link: 'https://auth.example.com/verify-email?token=a&b',
+        lifetimeHours: 24,
+      });
+
+      expect(email.subject).toBe('Confirm your email for <Shop>');
+      expect(email.text).toContain(
+        'Confirm email: https://auth.example.com/verify-email?token=a&b',
+      );
+      expect(email.html).toContain('sign in to &lt;Shop&gt;.');
+      expect(email.html).not.toContain('<Shop>');
+    });
+  });
 });

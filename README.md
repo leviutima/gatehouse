@@ -10,7 +10,7 @@ Provedor de identidade (IdP) com login único, no estilo do Keycloak. Os usuári
 - **Refresh token** com rotação e detecção de reuso.
 - **Verificação em duas etapas** (TOTP) com códigos de recuperação.
 - **Bloqueio temporário** depois de várias senhas erradas.
-- **Redefinição de senha** por email.
+- **Redefinição de senha** e **verificação de email** por link.
 - **DPoP**, revogação e introspecção de tokens.
 - **Rotação** automática e manual das chaves de assinatura.
 - **Console de administração** para realms, clients, usuários, papéis, sessões e chaves.
@@ -51,7 +51,7 @@ Uma API que recebe tokens pode validá-los de duas formas:
 
 - Sirva o Gatehouse por HTTPS e use a URL pública em `GATEHOUSE_ISSUER`. Ela vai na claim `iss` de todos os tokens.
 - Atrás de um proxy, configure `GATEHOUSE_TRUST_PROXY` para as sessões guardarem o IP real.
-- Configure `GATEHOUSE_SMTP_URL` e `GATEHOUSE_MAIL_FROM` com um servidor de email real. Sem elas, o Gatehouse não mostra o link "Esqueci minha senha", mas o `compose.yaml` usa o Mailpit no lugar.
+- Configure `GATEHOUSE_SMTP_URL` e `GATEHOUSE_MAIL_FROM` com um servidor de email real. Sem elas, o Gatehouse não mostra o link "Esqueci minha senha" nem verifica emails, mas o `compose.yaml` usa o Mailpit no lugar.
 - Não exponha o Mailpit (portas 1025 e 8025): ele não pede senha e mostra os links de redefinição de todos os usuários.
 - O bloqueio de login é por usuário. Limite de requisições por IP fica a cargo do proxy ou gateway.
 - Rode as migrations antes de subir uma versão nova. O serviço `migrate` do compose faz isso.

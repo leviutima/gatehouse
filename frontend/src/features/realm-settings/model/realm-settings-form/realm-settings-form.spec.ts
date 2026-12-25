@@ -21,6 +21,7 @@ const shop: Realm = {
   maxLoginFailures: 5,
   lockoutDuration: 900,
   otpRequired: false,
+  emailVerificationRequired: false,
   keyRotationDays: 90,
 }
 
@@ -102,8 +103,15 @@ describe('toRealmSettings', () => {
       maxLoginFailures: 5,
       lockoutDuration: 1800,
       otpRequired: false,
+      emailVerificationRequired: false,
       keyRotationDays: 90,
     })
+  })
+
+  it('sends whether the realm requires a verified email', () => {
+    expect(
+      toRealmSettings({ ...valid, emailVerificationRequired: true }).emailVerificationRequired,
+    ).toBe(true)
   })
 
   it('sends whether the realm requires MFA', () => {

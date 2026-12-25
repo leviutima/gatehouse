@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { MailNotConfiguredError } from '../../../../shared/application/mail/mail-not-configured.error.js';
+import { MailSender } from '../../../../shared/application/mail/mail-sender.js';
 import { TransactionManager } from '../../../../shared/application/persistence/transaction-manager.js';
 import type { Realm } from '../../../realms/domain/entities/realm.entity.js';
 import { LoginIdentifier } from '../../../realms/domain/login-identifier.js';
@@ -21,6 +23,7 @@ export interface CreateRealmInput extends RealmSettings {
   loginIdentifier?: LoginIdentifier;
   bruteForceProtected?: boolean;
   otpRequired?: boolean;
+  emailVerificationRequired?: boolean;
   admin?: RegisterUserInput;
 }
 
@@ -37,9 +40,10 @@ export class CreateRealmUseCase {
     private readonly adminRoles: AdminRoleProvisioner,
     private readonly signingKeyProvisioner: SigningKeyProvisioner,
     private readonly transactions: TransactionManager,
+    private readonly mail: MailSender,
   ) {}
 
-  execute(input: CreateRealmInput): Promise<CreateRealmResult> {
+  async execute(input: CreateRealmInput): Promise<CreateRealmResult> {
     const sessionIdleTimeout =
       input.sessionIdleTimeout ?? DEFAULT_SESSION_IDLE_TIMEOUT;
     const sessionMaxLifespan =
@@ -49,6 +53,10 @@ export class CreateRealmUseCase {
       sessionIdleTimeout,
       sessionMaxLifespan,
     });
+
+    if (input.emailVerificationRequired && !this.mail.enabled) {
+      throw new MailNotConfiguredError();
+    }
 
     return this.transactions.run(async () => {
       const realm = await this.realms.create({
@@ -64,6 +72,7 @@ export class CreateRealmUseCase {
         maxLoginFailures: input.maxLoginFailures,
         lockoutDuration: input.lockoutDuration,
         otpRequired: input.otpRequired,
+        emailVerificationRequired: input.emailVerificationRequired,
         keyRotationDays: input.keyRotationDays,
       });
       await this.adminRoles.ensureAdminRole(realm.id);

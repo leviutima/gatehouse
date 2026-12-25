@@ -102,6 +102,39 @@ describe('AuthorizationRequestValidator', () => {
     });
   });
 
+  it('has no prompt or max_age unless the request asks for them', async () => {
+    await expect(validator.validate('shop', params())).resolves.toMatchObject({
+      request: { prompts: [], maxAge: null },
+    });
+  });
+
+  it('reads the prompt values and max_age', async () => {
+    await expect(
+      validator.validate(
+        'shop',
+        params({ prompt: 'login select_account', max_age: '0' }),
+      ),
+    ).resolves.toMatchObject({
+      request: { prompts: ['login', 'select_account'], maxAge: 0 },
+    });
+  });
+
+  it.each([
+    [{ prompt: 'none login' }],
+    [{ prompt: 'consent' }],
+    [{ prompt: 'LOGIN' }],
+    [{ max_age: '-1' }],
+    [{ max_age: '1.5' }],
+    [{ max_age: 'soon' }],
+  ])('returns invalid_request for %o', async (overrides) => {
+    await expect(
+      validator.validate('shop', params(overrides)),
+    ).resolves.toMatchObject({
+      kind: 'redirect_error',
+      error: 'invalid_request',
+    });
+  });
+
   it('removes repeated scope values', async () => {
     await expect(
       validator.validate('shop', params({ scope: 'openid  openid email' })),

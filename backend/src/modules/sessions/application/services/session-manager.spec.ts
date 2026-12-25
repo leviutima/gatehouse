@@ -143,6 +143,76 @@ describe('SessionManager', () => {
     await expect(manager.resume(shop, token)).resolves.toBeNull();
   });
 
+  describe('signing in again in the same browser', () => {
+    it('renews the session of the same user under a new token', async () => {
+      const first = await manager.start(shop, ana, ['pwd'], UNKNOWN_DEVICE);
+      clock.advance(600);
+
+      const again = await manager.start(
+        shop,
+        ana,
+        ['pwd', 'otp'],
+        UNKNOWN_DEVICE,
+        first.token,
+      );
+
+      expect(sessions.sessions).toEqual([again.session]);
+      expect(again.session).toMatchObject({
+        id: first.session.id,
+        authTime: clock.now(),
+        expiresAt: new Date(clock.now().getTime() + 7200 * 1000),
+        amr: ['pwd', 'otp'],
+      });
+      await expect(manager.resume(shop, first.token)).resolves.toBeNull();
+      await expect(manager.resume(shop, again.token)).resolves.not.toBeNull();
+    });
+
+    it('ends the session of the previous user when another one signs in', async () => {
+      const bob = await users.create({
+        realmId: shop.id,
+        username: 'bob',
+        email: 'bob@shop.example',
+        emailVerified: false,
+        passwordHash: 'hash',
+      });
+      const first = await manager.start(shop, ana, ['pwd'], UNKNOWN_DEVICE);
+
+      const { session } = await manager.start(
+        shop,
+        bob,
+        ['pwd'],
+        UNKNOWN_DEVICE,
+        first.token,
+      );
+
+      expect(sessions.sessions).toEqual([session]);
+      expect(session.userId).toBe(bob.id);
+    });
+
+    it('starts a new session when the current one is over or unknown', async () => {
+      const first = await manager.start(shop, ana, ['pwd'], UNKNOWN_DEVICE);
+      clock.advance(1800);
+
+      const later = await manager.start(
+        shop,
+        ana,
+        ['pwd'],
+        UNKNOWN_DEVICE,
+        first.token,
+      );
+      const forged = await manager.start(
+        shop,
+        ana,
+        ['pwd'],
+        UNKNOWN_DEVICE,
+        'forged',
+      );
+
+      expect(later.session.id).not.toBe(first.session.id);
+      expect(forged.session.id).not.toBe(later.session.id);
+    });
+  });
+
   it('resumes a session by id under the same rules', async () => {
     const { session } = await manager.start(shop, ana, ['pwd'], UNKNOWN_DEVICE);
     clock.advance(600);

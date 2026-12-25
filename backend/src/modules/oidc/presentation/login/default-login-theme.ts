@@ -5,6 +5,10 @@ import { escapeHtml } from './html.js';
 import { LOGIN_MESSAGES } from './login-messages.js';
 import {
   EmailContent,
+  EmailUnverifiedPageModel,
+  EmailVerificationEmailModel,
+  EmailVerificationInvalidPageModel,
+  EmailVerifiedPageModel,
   ErrorPageModel,
   ForgotPasswordPageModel,
   ForgotPasswordSentPageModel,
@@ -19,6 +23,7 @@ import {
   RecoveryCodesPageModel,
   ResetPasswordPageModel,
   SignedOutPageModel,
+  VerifyEmailPageModel,
 } from './login-theme.js';
 import { qrCodeSvg } from './qr-code.js';
 
@@ -182,7 +187,7 @@ export class DefaultLoginTheme extends LoginTheme {
     return page(
       model.locale,
       t.errorTitle,
-      `<div class="realm"><div class="avatar" aria-hidden="true">!</div><div><h1>${t.errorHeading}</h1><p class="subtitle">${t.rejections[model.reason]}</p></div></div>`,
+      problem(t.errorHeading, t.rejections[model.reason]),
     );
   }
 
@@ -259,37 +264,80 @@ export class DefaultLoginTheme extends LoginTheme {
     return page(
       model.locale,
       t.resetInvalidTitle,
-      `<div class="realm"><div class="avatar" aria-hidden="true">!</div><div><h1>${t.resetInvalidTitle}</h1><p class="subtitle">${t.resetInvalidBody}</p></div></div>`,
+      problem(t.resetInvalidTitle, t.resetInvalidBody),
     );
   }
 
   passwordResetEmail(model: PasswordResetEmailModel): EmailContent {
     const t = LOGIN_MESSAGES[model.locale];
-    const realm = model.realmDisplayName;
-    const text = [
-      t.emailGreeting(model.username),
-      '',
-      t.emailIntro(realm),
-      '',
-      `${t.emailAction}: ${model.link}`,
-      '',
-      t.emailExpiry(model.lifetimeMinutes),
-      t.emailIgnore,
-    ].join('\n');
-    return {
-      subject: t.emailSubject(realm),
-      text,
-      html: emailHtml(model.locale, {
-        greeting: escapeHtml(t.emailGreeting(model.username)),
-        intro: escapeHtml(t.emailIntro(realm)),
-        action: escapeHtml(t.emailAction),
-        link: escapeHtml(model.link),
-        notes: [
-          escapeHtml(t.emailExpiry(model.lifetimeMinutes)),
-          escapeHtml(t.emailIgnore),
-        ],
-      }),
-    };
+    return linkEmail(model.locale, t.emailSubject(model.realmDisplayName), {
+      greeting: t.emailGreeting(model.username),
+      intro: t.emailIntro(model.realmDisplayName),
+      action: t.emailAction,
+      link: model.link,
+      notes: [t.emailExpiry(model.lifetimeMinutes), t.emailIgnore],
+    });
+  }
+
+  emailUnverifiedPage(model: EmailUnverifiedPageModel): string {
+    const t = LOGIN_MESSAGES[model.locale];
+    return page(
+      model.locale,
+      t.unverifiedTitle,
+      `${realmHeader(model.realmDisplayName, t.unverifiedTitle, t.unverifiedBody(escapeHtml(model.email), model.lifetimeHours))}
+      <a class="button" href="${escapeHtml(model.signInUrl)}">${t.unverifiedButton}</a>
+      <p class="hint">${t.unverifiedHint}</p>`,
+    );
+  }
+
+  verifyEmailPage(model: VerifyEmailPageModel): string {
+    const t = LOGIN_MESSAGES[model.locale];
+    return page(
+      model.locale,
+      t.verifyTitle,
+      `${realmHeader(model.realmDisplayName, t.verifyTitle, t.verifyBody(escapeHtml(model.email), escapeHtml(model.realmDisplayName)))}
+      <form method="post" action="${escapeHtml(model.formAction)}">
+        <input type="hidden" name="csrf_token" value="${escapeHtml(model.csrfToken)}">
+        <input type="hidden" name="token" value="${escapeHtml(model.token)}">
+        <button type="submit">${t.verifyButton}</button>
+      </form>`,
+    );
+  }
+
+  emailVerifiedPage(model: EmailVerifiedPageModel): string {
+    const t = LOGIN_MESSAGES[model.locale];
+    return page(
+      model.locale,
+      t.verifiedTitle,
+      `${realmHeader(model.realmDisplayName, t.verifiedTitle, t.verifiedBody)}
+      <a class="button" href="${escapeHtml(model.signInUrl)}">${t.signInButton}</a>`,
+    );
+  }
+
+  emailVerificationInvalidPage(
+    model: EmailVerificationInvalidPageModel,
+  ): string {
+    const t = LOGIN_MESSAGES[model.locale];
+    return page(
+      model.locale,
+      t.verifyInvalidTitle,
+      problem(t.verifyInvalidTitle, t.verifyInvalidBody),
+    );
+  }
+
+  emailVerificationEmail(model: EmailVerificationEmailModel): EmailContent {
+    const t = LOGIN_MESSAGES[model.locale];
+    return linkEmail(
+      model.locale,
+      t.verifyEmailSubject(model.realmDisplayName),
+      {
+        greeting: t.emailGreeting(model.username),
+        intro: t.verifyEmailIntro(model.realmDisplayName),
+        action: t.verifyEmailAction,
+        link: model.link,
+        notes: [t.verifyEmailExpiry(model.lifetimeHours), t.verifyEmailIgnore],
+      },
+    );
   }
 }
 
@@ -299,6 +347,32 @@ interface EmailParts {
   action: string;
   link: string;
   notes: readonly string[];
+}
+
+function linkEmail(
+  locale: UiLocale,
+  subject: string,
+  parts: EmailParts,
+): EmailContent {
+  return {
+    subject,
+    text: [
+      parts.greeting,
+      '',
+      parts.intro,
+      '',
+      `${parts.action}: ${parts.link}`,
+      '',
+      ...parts.notes,
+    ].join('\n'),
+    html: emailHtml(locale, {
+      greeting: escapeHtml(parts.greeting),
+      intro: escapeHtml(parts.intro),
+      action: escapeHtml(parts.action),
+      link: escapeHtml(parts.link),
+      notes: parts.notes.map((note) => escapeHtml(note)),
+    }),
+  };
 }
 
 function emailHtml(locale: UiLocale, parts: EmailParts): string {
@@ -321,6 +395,10 @@ function emailHtml(locale: UiLocale, parts: EmailParts): string {
   </td></tr></table>
 </body>
 </html>`;
+}
+
+function problem(title: string, body: string): string {
+  return `<div class="realm"><div class="avatar" aria-hidden="true">!</div><div><h1>${title}</h1><p class="subtitle">${body}</p></div></div>`;
 }
 
 function backLink(href: string, label: string): string {

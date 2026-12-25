@@ -13,6 +13,7 @@ import { ResetPasswordUseCase } from '../../application/use-cases/reset-password
 import { LoginCookies } from '../http/login-cookies.js';
 import { pageLocale } from '../http/page-locale.js';
 import { sendPage } from '../http/pages.js';
+import { single, withLocale } from '../http/request-values.js';
 import { LoginTheme, type ResetPasswordError } from '../login/login-theme.js';
 
 export const FORGOT_PASSWORD_PATH_SUFFIX = '/forgot-password';
@@ -229,10 +230,6 @@ export class PasswordResetController {
   }
 }
 
-function single(value: unknown): string {
-  return typeof value === 'string' ? value : '';
-}
-
 function signInUrl(originalUrl: string): string {
   const separator = originalUrl.indexOf('?');
   const path = separator < 0 ? originalUrl : originalUrl.slice(0, separator);
@@ -240,13 +237,4 @@ function signInUrl(originalUrl: string): string {
   return path.endsWith(FORGOT_PASSWORD_PATH_SUFFIX)
     ? `${path.slice(0, -FORGOT_PASSWORD_PATH_SUFFIX.length)}${query}`
     : originalUrl;
-}
-
-function withLocale(request: Request, url: string): string {
-  const uiLocales = single(request.query.ui_locales);
-  if (!uiLocales) {
-    return url;
-  }
-  const separator = url.includes('?') ? '&' : '?';
-  return `${url}${separator}ui_locales=${encodeURIComponent(uiLocales)}`;
 }

@@ -35,6 +35,8 @@ export const tips: Messages['tips'] = {
       'How long the account stays locked, in minutes. Longer locks slow attackers down more, but legitimate users wait longer; an admin can unlock a user early from their user page.',
     otpRequired:
       'Makes every user of the realm use an authenticator app (TOTP) such as Google Authenticator, Authy or 1Password. Even with a leaked password, nobody gets in without the user’s phone. At the first sign-in the user scans a QR code and gets 10 single-use recovery codes.',
+    emailVerificationRequired:
+      'Only lets in users who confirmed their email. Needs an SMTP server configured in Gatehouse. Before turning it on, check the email of the other realm admins: anyone who cannot open the link is locked out until someone marks their email as verified on the user page.',
     accessTokenLifespan:
       'How many seconds APIs accept an access token. Short lifespans (5 to 15 minutes) limit the damage of a leaked token and make role changes apply sooner; refresh tokens keep users signed in meanwhile.',
     sessionIdleTimeout:
