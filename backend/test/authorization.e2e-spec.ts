@@ -237,6 +237,59 @@ describe('Authorization endpoint (e2e)', () => {
     expect(location.searchParams.get('state')).toBe('state-2');
   });
 
+  it('signs in again for prompt=login, keeping the same session', async () => {
+    const first = await signIn('ana', password, 303);
+    const sessionCookie = cookiePair(cookie(first, 'GATEHOUSE_SESSION'));
+    const sessionsOfAna = () =>
+      prisma.session.findMany({
+        where: { user: { username: 'ana', realm: { name: realmName } } },
+        orderBy: { id: 'asc' },
+      });
+    const before = await sessionsOfAna();
+    const params = query({ prompt: 'login' });
+
+    const page = await http()
+      .get(`${authPath}?${params}`)
+      .set('Cookie', sessionCookie)
+      .expect(200);
+    const again = await http()
+      .post(`${authPath}?${params}`)
+      .set('Cookie', [
+        sessionCookie,
+        cookiePair(cookie(page, 'GATEHOUSE_LOGIN_CSRF')),
+      ])
+      .type('form')
+      .send({
+        csrf_token: /name="csrf_token" value="([^"]+)"/.exec(page.text)![1],
+        identifier: 'ana',
+        password,
+      })
+      .expect(303);
+
+    expect(
+      new URL(again.headers.location as string).searchParams.get('code'),
+    ).toBeTruthy();
+    const after = await sessionsOfAna();
+    expect(after.map(({ id }) => id)).toEqual(before.map(({ id }) => id));
+    expect(after.at(-1)!.authTime.getTime()).toBeGreaterThan(
+      before.at(-1)!.authTime.getTime(),
+    );
+    expect(cookiePair(cookie(again, 'GATEHOUSE_SESSION'))).not.toBe(
+      sessionCookie,
+    );
+  });
+
+  it('never shows a page for prompt=none', async () => {
+    const response = await http()
+      .get(`${authPath}?${query({ prompt: 'none' })}`)
+      .expect(302);
+
+    const location = new URL(response.headers.location as string);
+    expect(location.searchParams.get('error')).toBe('login_required');
+    expect(location.searchParams.get('state')).toBe('state-1');
+    expect(location.searchParams.get('iss')).toBe(issuer);
+  });
+
   it('asks for a login again once the user is disabled', async () => {
     const signedIn = await signIn('ana', password, 303);
     const sessionCookie = cookiePair(cookie(signedIn, 'GATEHOUSE_SESSION'));
