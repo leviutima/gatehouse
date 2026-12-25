@@ -18,6 +18,10 @@ export const apiErrors = {
   realm_already_exists: 'Já existe um realm com este nome.',
   client_already_exists: 'Este realm já tem um client com este client ID.',
   role_already_exists: 'Já existe uma role com este nome.',
+  mail_not_configured:
+    'O Gatehouse não tem um servidor de e-mail configurado, então não consegue enviar o link de verificação.',
+  own_email_not_verified:
+    'O seu próprio e-mail ainda não foi verificado, e você perderia o acesso a este realm. Marque-o como verificado na sua página de usuário antes.',
   last_realm_admin: 'Esta alteração deixaria o realm sem nenhum admin habilitado.',
   realm_status_requires_global_admin:
     'Apenas um admin do realm master pode habilitar ou desabilitar um realm.',

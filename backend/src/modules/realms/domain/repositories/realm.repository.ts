@@ -13,6 +13,7 @@ export interface CreateRealmData {
   maxLoginFailures?: number;
   lockoutDuration?: number;
   otpRequired?: boolean;
+  emailVerificationRequired?: boolean;
   keyRotationDays?: number | null;
 }
 
@@ -27,6 +28,7 @@ export interface UpdateRealmData {
   maxLoginFailures?: number;
   lockoutDuration?: number;
   otpRequired?: boolean;
+  emailVerificationRequired?: boolean;
   keyRotationDays?: number | null;
 }
 

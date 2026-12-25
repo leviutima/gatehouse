@@ -3,13 +3,14 @@ import { SessionManager } from '../../../sessions/application/services/session-m
 import type { SessionDevice } from '../../../sessions/domain/session-device.js';
 import { LoginAttempts } from '../../../users/application/services/login-attempts.js';
 import type { User } from '../../../users/domain/entities/user.entity.js';
+import type { Realm } from '../../../realms/domain/entities/realm.entity.js';
+import { EmailVerificationMailer } from '../email-verification-mailer.js';
 import { AuthorizationCompleter } from './authorization-completer.js';
 import type { ValidAuthorizationRequest } from './authorization-request-validator.js';
 
-export interface FinishedLogin {
-  location: string;
-  sessionToken: string;
-}
+export type LoginResult =
+  | { kind: 'email_unverified'; realm: Realm; user: User }
+  | { kind: 'signed_in'; realm: Realm; location: string; sessionToken: string };
 
 @Injectable()
 export class LoginFinisher {
@@ -17,6 +18,7 @@ export class LoginFinisher {
     private readonly loginAttempts: LoginAttempts,
     private readonly sessions: SessionManager,
     private readonly completer: AuthorizationCompleter,
+    private readonly verificationMailer: EmailVerificationMailer,
   ) {}
 
   async finish(
@@ -25,16 +27,26 @@ export class LoginFinisher {
     amr: readonly string[],
     device: SessionDevice,
     currentSessionToken?: string,
-  ): Promise<FinishedLogin> {
+  ): Promise<LoginResult> {
     await this.loginAttempts.succeeded(user);
+    const { realm } = request;
+    if (
+      realm.emailVerificationRequired &&
+      !user.emailVerified &&
+      this.verificationMailer.enabled
+    ) {
+      return { kind: 'email_unverified', realm, user };
+    }
     const { session, token } = await this.sessions.start(
-      request.realm,
+      realm,
       user,
       amr,
       device,
       currentSessionToken,
     );
     return {
+      kind: 'signed_in',
+      realm,
       location: await this.completer.complete(request, session),
       sessionToken: token,
     };

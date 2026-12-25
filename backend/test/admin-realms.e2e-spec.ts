@@ -116,6 +116,7 @@ describe('Admin realms API (e2e)', () => {
         maxLoginFailures: 5,
         lockoutDuration: 900,
         otpRequired: false,
+        emailVerificationRequired: false,
         keyRotationDays: 90,
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
@@ -367,6 +368,12 @@ describe('Admin realms API (e2e)', () => {
       return patch(shop, tokens.shopAdmin, { otpRequired: true })
         .expect(200)
         .expect(({ body }) => expect(body.otpRequired).toBe(true));
+    });
+
+    it('refuses to require a verified email without an SMTP server', () => {
+      return patch(shop, tokens.shopAdmin, { emailVerificationRequired: true })
+        .expect(409)
+        .expect(({ body }) => expect(body.error).toBe('mail_not_configured'));
     });
 
     it('rejects a lockout shorter than one minute', () => {

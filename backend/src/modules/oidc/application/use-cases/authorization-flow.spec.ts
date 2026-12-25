@@ -25,6 +25,7 @@ import { PasswordAuthenticator } from '../../../users/application/services/passw
 import { InMemoryUserRepository } from '../../../users/testing/in-memory-user.repository.js';
 import { ConfigRealmIssuer } from '../../infrastructure/config-realm-issuer.js';
 import { InMemoryAuthorizationCodeRepository } from '../../testing/in-memory-authorization-code.repository.js';
+import { FakeEmailVerificationMailer } from '../../testing/fake-email-verification-mailer.js';
 import { AuthorizationCodeIssuer } from '../services/authorization-code-issuer.js';
 import { AuthorizationCompleter } from '../services/authorization-completer.js';
 import { AuthorizationRequestValidator } from '../services/authorization-request-validator.js';
@@ -45,6 +46,7 @@ describe('Authorization flow', () => {
   let authorize: AuthorizeUseCase;
   let signIn: SignInUseCase;
   let verify: VerifySecondFactorUseCase;
+  let verificationMailer: FakeEmailVerificationMailer;
   const encryptor = new FakeKeyEncryptor();
 
   const params = {
@@ -67,6 +69,7 @@ describe('Authorization flow', () => {
     const secrets = new SequentialSecretGenerator();
     const hasher = new FakeSecretHasher();
     clock = new ManualClock();
+    verificationMailer = new FakeEmailVerificationMailer();
 
     await clients.create({
       realmId: 'shop-id',
@@ -127,6 +130,7 @@ describe('Authorization flow', () => {
       loginAttempts,
       sessionManager,
       completer,
+      verificationMailer,
     );
     signIn = new SignInUseCase(
       validator,
@@ -241,6 +245,41 @@ describe('Authorization flow', () => {
     );
     expect(location.searchParams.get('error')).toBe('invalid_request');
     expect(location.searchParams.get('state')).toBe('state-1');
+  });
+
+  describe('email verification', () => {
+    const attempt = () =>
+      signIn.execute({
+        device: UNKNOWN_DEVICE,
+        realmName: 'shop',
+        params,
+        credentials,
+      });
+
+    beforeEach(() =>
+      realms.update('shop-id', { emailVerificationRequired: true }),
+    );
+
+    it('holds users with an unverified email without starting a session', async () => {
+      await expect(attempt()).resolves.toMatchObject({
+        kind: 'email_unverified',
+        user: { email: 'ana@shop.example' },
+      });
+      expect(sessions.sessions).toHaveLength(0);
+      expect(codes.codes).toHaveLength(0);
+    });
+
+    it('lets in users with a verified email', async () => {
+      await users.update('user-1', { emailVerified: true });
+
+      await expect(attempt()).resolves.toMatchObject({ kind: 'signed_in' });
+    });
+
+    it('holds nobody when mail is not configured', async () => {
+      verificationMailer.enabled = false;
+
+      await expect(attempt()).resolves.toMatchObject({ kind: 'signed_in' });
+    });
   });
 
   describe('prompt and max_age', () => {

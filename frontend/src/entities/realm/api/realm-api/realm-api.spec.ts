@@ -19,6 +19,7 @@ const master = {
   maxLoginFailures: 5,
   lockoutDuration: 900,
   otpRequired: false,
+  emailVerificationRequired: false,
   keyRotationDays: 90,
 }
 

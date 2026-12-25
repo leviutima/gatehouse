@@ -36,6 +36,22 @@ export interface LoginMessages {
   emailAction: string;
   emailExpiry: (minutes: number) => string;
   emailIgnore: string;
+  unverifiedTitle: string;
+  unverifiedBody: (email: string, hours: number) => string;
+  unverifiedHint: string;
+  unverifiedButton: string;
+  verifyTitle: string;
+  verifyBody: (email: string, realm: string) => string;
+  verifyButton: string;
+  verifiedTitle: string;
+  verifiedBody: string;
+  verifyInvalidTitle: string;
+  verifyInvalidBody: string;
+  verifyEmailSubject: (realm: string) => string;
+  verifyEmailIntro: (realm: string) => string;
+  verifyEmailAction: string;
+  verifyEmailExpiry: (hours: number) => string;
+  verifyEmailIgnore: string;
   otpTitle: string;
   otpSubtitle: string;
   otpLabel: string;
@@ -114,6 +130,28 @@ export const LOGIN_MESSAGES: Record<UiLocale, LoginMessages> = {
       `O link vale por ${minutes} minutos e só pode ser usado uma vez.`,
     emailIgnore:
       'Se não foi você, ignore este e-mail: sua senha continua a mesma.',
+    unverifiedTitle: 'Confirme seu e-mail',
+    unverifiedBody: (email, hours) =>
+      `Enviamos um link para ${email}. Abra-o para confirmar que o e-mail é seu. Ele vale por ${hours} horas.`,
+    unverifiedHint:
+      'Não chegou? Olhe a caixa de spam ou, depois de um minuto, entre de novo para receber outro link.',
+    unverifiedButton: 'Já confirmei, entrar',
+    verifyTitle: 'Confirme seu e-mail',
+    verifyBody: (email, realm) =>
+      `Confirme que ${email} é o e-mail da sua conta em ${realm}.`,
+    verifyButton: 'Confirmar e-mail',
+    verifiedTitle: 'E-mail confirmado',
+    verifiedBody: 'Agora você já pode entrar.',
+    verifyInvalidTitle: 'Link inválido',
+    verifyInvalidBody:
+      'Este link para confirmar o e-mail expirou ou já foi usado. Entre de novo para receber outro, se ainda for preciso.',
+    verifyEmailSubject: (realm) => `Confirme seu e-mail em ${realm}`,
+    verifyEmailIntro: (realm) =>
+      `Falta só confirmar que este e-mail é seu para entrar em ${realm}.`,
+    verifyEmailAction: 'Confirmar e-mail',
+    verifyEmailExpiry: (hours) =>
+      `O link vale por ${hours} horas e só pode ser usado uma vez.`,
+    verifyEmailIgnore: 'Se você não tentou entrar, ignore este e-mail.',
     otpTitle: 'Verificação em duas etapas',
     otpSubtitle: 'Digite o código de 6 dígitos do seu app autenticador.',
     otpLabel: 'Código',
@@ -199,6 +237,28 @@ export const LOGIN_MESSAGES: Record<UiLocale, LoginMessages> = {
       `The link works for ${minutes} minutes and only once.`,
     emailIgnore:
       'If this was not you, ignore this email: your password stays the same.',
+    unverifiedTitle: 'Confirm your email',
+    unverifiedBody: (email, hours) =>
+      `We sent a link to ${email}. Open it to confirm the address is yours. It works for ${hours} hours.`,
+    unverifiedHint:
+      'Nothing arrived? Check your spam folder or, after a minute, sign in again to get another link.',
+    unverifiedButton: 'I confirmed it, sign in',
+    verifyTitle: 'Confirm your email',
+    verifyBody: (email, realm) =>
+      `Confirm that ${email} is the email of your ${realm} account.`,
+    verifyButton: 'Confirm email',
+    verifiedTitle: 'Email confirmed',
+    verifiedBody: 'You can sign in now.',
+    verifyInvalidTitle: 'Invalid link',
+    verifyInvalidBody:
+      'This confirmation link expired or was already used. Sign in again to get another one if you still need it.',
+    verifyEmailSubject: (realm) => `Confirm your email for ${realm}`,
+    verifyEmailIntro: (realm) =>
+      `Confirm that this address is yours to sign in to ${realm}.`,
+    verifyEmailAction: 'Confirm email',
+    verifyEmailExpiry: (hours) =>
+      `The link works for ${hours} hours and only once.`,
+    verifyEmailIgnore: 'If you did not try to sign in, ignore this email.',
     otpTitle: 'Two-step verification',
     otpSubtitle: 'Enter the 6-digit code from your authenticator app.',
     otpLabel: 'Code',

@@ -295,6 +295,7 @@ O header `Cache-Control: public, max-age=300` desse endpoint permite que os serv
 | **Código de recuperação** | Um dos 10 códigos de uso único entregues ao configurar o TOTP, para entrar sem o aplicativo. Só o hash é guardado. |
 | **`amr`** | Authentication Methods References: a claim do `id_token` que diz como o usuário se autenticou. |
 | **Redefinição de senha** | O link "Esqueci minha senha" envia um email com um link de uso único, válido por 15 minutos. Trocar a senha encerra todas as sessões e remove o bloqueio, mas o MFA continua sendo pedido. A resposta é igual quando a conta não existe. Cada usuário recebe no máximo um email por minuto; dentro desse intervalo, o link anterior continua valendo. |
+| **Verificação de email** | Com `emailVerificationRequired`, o realm só deixa entrar quem confirmou o email. Quem ainda não confirmou recebe, ao digitar a senha, um link de uso único válido por 24 horas, no máximo um por minuto. Precisa de SMTP: se ele for retirado depois, o Gatehouse deixa de exigir a verificação, em vez de trancar todos para fora. |
 | **Anonimizar** | Trocar os dados pessoais do usuário por valores sem significado e remover sessões, tokens, MFA e papéis. O registro continua existindo, mas não pode mais ser alterado. |
 | **Excluir** | Apagar o registro de vez. |
 
@@ -353,6 +354,8 @@ Respondem no formato `{ "statusCode": ..., "error": "...", "message": "..." }`.
 | **`unsupported_response_type`** | redirect | O `/auth` recebeu um `response_type` diferente de `code`. |
 | **`invalid_scope`** | redirect | O `/auth` recebeu um escopo fora de `openid`, `profile` e `email`. |
 | **`last_realm_admin`** | 409 | Desabilitar o usuário ou tirar o papel `admin` dele deixaria o realm sem nenhum admin habilitado. |
+| **`mail_not_configured`** | 409 | Tentativa de exigir a verificação de email sem um servidor SMTP. |
+| **`own_email_not_verified`** | 409 | Um admin tentou exigir a verificação de email no próprio realm sem ter o email verificado, e ficaria sem acesso. |
 | **`cannot_remove_yourself`** | 409 | Um admin tentou excluir ou anonimizar a própria conta. |
 | **`user_anonymized`** | 409 | O usuário foi anonimizado e não pode mais ser alterado. |
 | **`session_not_found`** | 404 | A sessão não existe para esse usuário. |
@@ -416,5 +419,4 @@ Termos que já aparecem em decisões, mas cujo fluxo ainda não existe.
 
 | Sigla / termo | O que é |
 |---|---|
-| **Verificação de email** | Enviar um link para confirmar que o email pertence ao usuário. |
 | **Console da conta** | Uma tela para o próprio usuário trocar a senha, configurar o MFA e encerrar sessões. |
