@@ -29,6 +29,12 @@ export const account = {
       'Você vai precisar de um app autenticador, como Google Authenticator, Authy ou 1Password. Primeiro, confirme a sua senha.',
     turnOffIntro:
       'O login volta a pedir só a senha, e os códigos de recuperação deixam de valer. Confirme a sua senha.',
+    codesLeft_zero: 'Você não tem mais códigos de recuperação.',
+    codesLeft_one: 'Resta {{count, number}} código de recuperação.',
+    codesLeft_other: 'Restam {{count, number}} códigos de recuperação.',
+    renew: 'Gerar novos códigos',
+    renewIntro: 'Os códigos de recuperação atuais deixam de valer na hora. Confirme a sua senha.',
+    renewFailed: 'Não foi possível gerar novos códigos.',
     continue: 'Continuar',
     turnOnFailed: 'Não foi possível ativar a verificação.',
     turnOffFailed: 'Não foi possível desativar a verificação.',

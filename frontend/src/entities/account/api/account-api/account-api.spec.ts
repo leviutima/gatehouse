@@ -8,6 +8,7 @@ import {
   confirmOtpSetup,
   getAccount,
   removeOwnOtp,
+  renewRecoveryCodes,
   startOtpSetup,
 } from './account-api.ts'
 
@@ -18,6 +19,7 @@ const ana = {
   emailVerified: true,
   otpConfigured: false,
   otpRequired: false,
+  recoveryCodesLeft: 0,
   passwordMinLength: 8,
 }
 
@@ -75,6 +77,15 @@ describe('account API', () => {
 
     await expect(confirmOtpSetup('shop', confirmation)).resolves.toEqual(['a', 'b'])
     expect(requests).toEqual([['POST /realms/shop/account/otp/confirm', confirmation]])
+  })
+
+  it('replaces the recovery codes', async () => {
+    const requests = answer({ status: 200, data: { recoveryCodes: ['c'] } })
+
+    await expect(renewRecoveryCodes('shop', 'old')).resolves.toEqual(['c'])
+    expect(requests).toEqual([
+      ['POST /realms/shop/account/otp/recovery-codes', { currentPassword: 'old' }],
+    ])
   })
 
   it('removes the authenticator', async () => {

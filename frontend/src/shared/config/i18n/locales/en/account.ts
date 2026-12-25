@@ -31,6 +31,12 @@ export const account: Messages['account'] = {
       'You will need an authenticator app, such as Google Authenticator, Authy or 1Password. First, confirm your password.',
     turnOffIntro:
       'Sign-in goes back to asking only for the password, and the recovery codes stop working. Confirm your password.',
+    codesLeft_zero: 'You have no recovery codes left.',
+    codesLeft_one: '{{count, number}} recovery code left.',
+    codesLeft_other: '{{count, number}} recovery codes left.',
+    renew: 'Get new codes',
+    renewIntro: 'The current recovery codes stop working at once. Confirm your password.',
+    renewFailed: 'New codes could not be created.',
     continue: 'Continue',
     turnOnFailed: 'The verification could not be turned on.',
     turnOffFailed: 'The verification could not be turned off.',

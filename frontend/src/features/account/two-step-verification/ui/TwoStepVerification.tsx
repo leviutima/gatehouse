@@ -3,7 +3,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import { ShieldCheck, ShieldOff } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { accountQueryKey, removeOwnOtp, startOtpSetup } from '@/entities/account'
+import {
+  accountQueryKey,
+  removeOwnOtp,
+  renewRecoveryCodes,
+  startOtpSetup,
+} from '@/entities/account'
 import type { Account, OtpSetup } from '@/entities/account'
 import { ConfirmCodeForm } from './ConfirmCodeForm.tsx'
 import { CurrentPasswordForm } from './CurrentPasswordForm.tsx'
@@ -13,6 +18,7 @@ type Step =
   | { kind: 'idle' }
   | { kind: 'turning_on' }
   | { kind: 'turning_off' }
+  | { kind: 'renewing_codes' }
   | { kind: 'scanning'; setup: OtpSetup }
   | { kind: 'saving_codes'; codes: string[] }
 
@@ -35,6 +41,7 @@ export function TwoStepVerification({ realm, account }: TwoStepVerificationProps
           account={account}
           onTurnOn={() => setStep({ kind: 'turning_on' })}
           onTurnOff={() => setStep({ kind: 'turning_off' })}
+          onRenewCodes={() => setStep({ kind: 'renewing_codes' })}
         />
       )
     case 'turning_on':
@@ -65,6 +72,23 @@ export function TwoStepVerification({ realm, account }: TwoStepVerificationProps
           }}
         />
       )
+    case 'renewing_codes':
+      return (
+        <CurrentPasswordForm
+          username={account.username}
+          intro={t('account.mfa.renewIntro')}
+          submitLabel={t('account.mfa.renew')}
+          failure={t('account.mfa.renewFailed')}
+          onCancel={cancel}
+          onSubmit={async (currentPassword) => {
+            setStep({
+              kind: 'saving_codes',
+              codes: await renewRecoveryCodes(realm, currentPassword),
+            })
+            void refresh()
+          }}
+        />
+      )
     case 'scanning':
       return (
         <ConfirmCodeForm
@@ -86,11 +110,12 @@ interface StatusProps {
   account: Account
   onTurnOn(): void
   onTurnOff(): void
+  onRenewCodes(): void
 }
 
-function Status({ account, onTurnOn, onTurnOff }: StatusProps) {
+function Status({ account, onTurnOn, onTurnOff, onRenewCodes }: StatusProps) {
   const { t } = useTranslation()
-  const { otpConfigured, otpRequired } = account
+  const { otpConfigured, otpRequired, recoveryCodesLeft } = account
   const Icon = otpConfigured ? ShieldCheck : ShieldOff
 
   return (
@@ -108,6 +133,11 @@ function Status({ account, onTurnOn, onTurnOff }: StatusProps) {
             {otpConfigured ? t('account.mfa.onBody') : t('account.mfa.offBody')}
             {otpRequired && ` ${t('account.mfa.required')}`}
           </p>
+          {otpConfigured && (
+            <p className="text-muted-foreground">
+              {t('account.mfa.codesLeft', { count: recoveryCodesLeft })}
+            </p>
+          )}
         </div>
       </div>
       {!otpConfigured && (
@@ -115,10 +145,17 @@ function Status({ account, onTurnOn, onTurnOff }: StatusProps) {
           {t('account.mfa.turnOn')}
         </Button>
       )}
-      {otpConfigured && !otpRequired && (
-        <Button variant="secondary" size="sm" onClick={onTurnOff}>
-          {t('account.mfa.turnOff')}
-        </Button>
+      {otpConfigured && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={onRenewCodes}>
+            {t('account.mfa.renew')}
+          </Button>
+          {!otpRequired && (
+            <Button variant="secondary" size="sm" onClick={onTurnOff}>
+              {t('account.mfa.turnOff')}
+            </Button>
+          )}
+        </div>
       )}
     </div>
   )
