@@ -34,18 +34,33 @@ export class SessionManager {
     user: User,
     amr: readonly string[],
     device: SessionDevice,
+    currentToken?: string,
   ): Promise<StartedSession> {
     const token = this.secretGenerator.generate();
     const now = this.clock.now();
-    const session = await this.sessions.create({
-      realmId: realm.id,
-      userId: user.id,
+    const data = {
       tokenHash: this.secretHasher.hash(token),
       authTime: now,
       lastSeenAt: now,
       expiresAt: new Date(now.getTime() + realm.sessionMaxLifespan * 1000),
       amr,
       ...device,
+    };
+    const current = await this.findCurrent(realm, currentToken);
+    const renewed =
+      current?.userId === user.id
+        ? await this.sessions.renew(current.id, data)
+        : null;
+    if (renewed) {
+      return { session: renewed, token };
+    }
+    if (current) {
+      await this.sessions.delete(current.id);
+    }
+    const session = await this.sessions.create({
+      realmId: realm.id,
+      userId: user.id,
+      ...data,
     });
     return { session, token };
   }
@@ -76,6 +91,22 @@ export class SessionManager {
     sessionId: string,
   ): Promise<ResumedSession | null> {
     return this.keepAlive(realm, await this.sessions.findById(sessionId));
+  }
+
+  private async findCurrent(
+    realm: Realm,
+    token: string | undefined,
+  ): Promise<Session | null> {
+    if (!token) {
+      return null;
+    }
+    const session = await this.sessions.findByTokenHash(
+      this.secretHasher.hash(token),
+    );
+    return session?.realmId === realm.id &&
+      session.isActiveAt(this.clock.now(), realm.sessionIdleTimeout)
+      ? session
+      : null;
   }
 
   private async keepAlive(

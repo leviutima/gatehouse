@@ -24,6 +24,7 @@ export class LoginFinisher {
     user: User,
     amr: readonly string[],
     device: SessionDevice,
+    currentSessionToken?: string,
   ): Promise<FinishedLogin> {
     await this.loginAttempts.succeeded(user);
     const { session, token } = await this.sessions.start(
@@ -31,6 +32,7 @@ export class LoginFinisher {
       user,
       amr,
       device,
+      currentSessionToken,
     );
     return {
       location: await this.completer.complete(request, session),

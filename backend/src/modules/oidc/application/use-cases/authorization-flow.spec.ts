@@ -101,7 +101,12 @@ describe('Authorization flow', () => {
         }),
       ),
     );
-    authorize = new AuthorizeUseCase(validator, sessionManager, completer);
+    authorize = new AuthorizeUseCase(
+      validator,
+      sessionManager,
+      completer,
+      clock,
+    );
     const loginAttempts = new LoginAttempts(users, clock);
     const secondFactor = new SecondFactor(
       users,
@@ -236,6 +241,87 @@ describe('Authorization flow', () => {
     );
     expect(location.searchParams.get('error')).toBe('invalid_request');
     expect(location.searchParams.get('state')).toBe('state-1');
+  });
+
+  describe('prompt and max_age', () => {
+    async function signedInToken(sessionToken?: string) {
+      const outcome = await signIn.execute({
+        device: UNKNOWN_DEVICE,
+        realmName: 'shop',
+        params,
+        credentials,
+        sessionToken,
+      });
+      return (outcome as Extract<typeof outcome, { kind: 'signed_in' }>)
+        .sessionToken;
+    }
+
+    const ask = (extra: Record<string, string>, sessionToken?: string) =>
+      authorize.execute({
+        realmName: 'shop',
+        params: { ...params, ...extra },
+        sessionToken,
+      });
+
+    async function answerTo(
+      extra: Record<string, string>,
+      sessionToken?: string,
+    ) {
+      const outcome = await ask(extra, sessionToken);
+      expect(outcome.kind).toBe('redirect');
+      return new URL((outcome as { location: string }).location).searchParams;
+    }
+
+    it.each(['login', 'select_account'])(
+      'shows the login page for prompt=%s even with a session',
+      async (prompt) => {
+        const token = await signedInToken();
+
+        expect((await ask({ prompt }, token)).kind).toBe('login_required');
+      },
+    );
+
+    it('answers prompt=none with a code when there is a session', async () => {
+      const token = await signedInToken();
+
+      expect((await answerTo({ prompt: 'none' }, token)).has('code')).toBe(
+        true,
+      );
+    });
+
+    it('answers prompt=none with login_required instead of a page', async () => {
+      const answer = await answerTo({ prompt: 'none' });
+
+      expect(answer.get('error')).toBe('login_required');
+      expect(answer.get('state')).toBe('state-1');
+      expect(answer.get('iss')).toBe(issuer);
+    });
+
+    it('asks for a login again once the last one is older than max_age', async () => {
+      const token = await signedInToken();
+      clock.advance(59);
+      expect((await ask({ max_age: '60' }, token)).kind).toBe('redirect');
+
+      clock.advance(1);
+      expect((await ask({ max_age: '60' }, token)).kind).toBe('login_required');
+      expect(
+        (await answerTo({ max_age: '60', prompt: 'none' }, token)).get('error'),
+      ).toBe('login_required');
+    });
+
+    it('renews the same session when the user signs in again', async () => {
+      const token = await signedInToken();
+      const [{ id }] = sessions.sessions;
+      clock.advance(60);
+
+      const renewed = await signedInToken(token);
+
+      expect(sessions.sessions).toEqual([
+        expect.objectContaining({ id, authTime: clock.now() }),
+      ]);
+      expect((await ask({ max_age: '60' }, renewed)).kind).toBe('redirect');
+      expect((await ask({}, token)).kind).toBe('login_required');
+    });
   });
 
   describe('second factor', () => {

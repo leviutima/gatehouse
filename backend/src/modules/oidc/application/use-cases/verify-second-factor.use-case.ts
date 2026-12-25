@@ -26,6 +26,7 @@ export interface VerifySecondFactorInput {
   challengeToken: string | undefined;
   code: string;
   device: SessionDevice;
+  sessionToken?: string;
 }
 
 export type VerifySecondFactorOutcome =
@@ -59,6 +60,7 @@ export class VerifySecondFactorUseCase {
     challengeToken,
     code,
     device,
+    sessionToken,
   }: VerifySecondFactorInput): Promise<VerifySecondFactorOutcome> {
     const outcome = await this.validator.validate(realmName, params);
     if (outcome.kind === 'rejected') {
@@ -84,7 +86,7 @@ export class VerifySecondFactorUseCase {
     }
 
     if (challenge.verifiedAt) {
-      return this.finish(request, challenge, user, device);
+      return this.finish(request, challenge, user, device, sessionToken);
     }
     if (challenge.pendingOtpSecret !== null) {
       return this.enroll(
@@ -96,7 +98,7 @@ export class VerifySecondFactorUseCase {
       );
     }
     if (await this.secondFactor.verify(realm, user, code)) {
-      return this.finish(request, challenge, user, device);
+      return this.finish(request, challenge, user, device, sessionToken);
     }
     return (await this.challenges.failedAttempt(challenge))
       ? { kind: 'otp_failed', realm }
@@ -134,12 +136,19 @@ export class VerifySecondFactorUseCase {
     challenge: LoginChallenge,
     user: User,
     device: SessionDevice,
+    sessionToken: string | undefined,
   ): Promise<VerifySecondFactorOutcome> {
     await this.challenges.end(challenge);
     return {
       kind: 'signed_in',
       realm: request.realm,
-      ...(await this.finisher.finish(request, user, SECOND_FACTOR_AMR, device)),
+      ...(await this.finisher.finish(
+        request,
+        user,
+        SECOND_FACTOR_AMR,
+        device,
+        sessionToken,
+      )),
     };
   }
 }
