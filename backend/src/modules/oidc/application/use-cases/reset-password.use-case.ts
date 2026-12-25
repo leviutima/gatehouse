@@ -11,12 +11,15 @@ import { RealmRepository } from '../../../realms/domain/repositories/realm.repos
 import { SessionRepository } from '../../../sessions/domain/repositories/session.repository.js';
 import type { User } from '../../../users/domain/entities/user.entity.js';
 import { UserRepository } from '../../../users/domain/repositories/user.repository.js';
+import type { SessionDevice } from '../../../sessions/domain/session-device.js';
+import { AccessAudit } from '../services/access-audit.js';
 
 export interface ResetPasswordInput {
   realmName: string;
   token: string;
   password: string;
   confirmation: string;
+  device: SessionDevice;
 }
 
 export type ResetPasswordCheck =
@@ -45,6 +48,7 @@ export class ResetPasswordUseCase {
     private readonly secretHasher: SecretHasher,
     private readonly transactions: TransactionManager,
     private readonly clock: Clock,
+    private readonly audit: AccessAudit,
   ) {}
 
   async check(realmName: string, token: string): Promise<ResetPasswordCheck> {
@@ -57,6 +61,7 @@ export class ResetPasswordUseCase {
     token,
     password,
     confirmation,
+    device,
   }: ResetPasswordInput): Promise<ResetPasswordOutcome> {
     const valid = await this.find(realmName, token);
     if (!valid) {
@@ -86,9 +91,11 @@ export class ResetPasswordUseCase {
       await this.sessions.deleteAllForUser(realm.id, user.id);
       return true;
     });
-    return consumed
-      ? { kind: 'done', realm, returnTo: reset.returnTo }
-      : { kind: 'invalid' };
+    if (!consumed) {
+      return { kind: 'invalid' };
+    }
+    await this.audit.record('password_reset', { realm, device }, user);
+    return { kind: 'done', realm, returnTo: reset.returnTo };
   }
 
   private async find(

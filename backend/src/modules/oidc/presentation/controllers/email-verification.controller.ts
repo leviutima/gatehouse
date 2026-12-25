@@ -1,6 +1,7 @@
 import { Controller, Get, Param, Post, Req, Res } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
+import { requestDevice } from '../../../sessions/presentation/http/request-device.js';
 import { SecretGenerator } from '../../../../shared/application/crypto/secret-generator.js';
 import { Public } from '../../../../shared/presentation/decorators/public.decorator.js';
 import { VerifyEmailUseCase } from '../../application/use-cases/verify-email.use-case.js';
@@ -71,6 +72,7 @@ export class EmailVerificationController {
       realmName,
       token,
       locale: pageLocale(request),
+      device: requestDevice(request),
     });
     if (outcome.kind === 'invalid') {
       return this.sendInvalid(request, response);

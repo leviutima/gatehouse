@@ -51,8 +51,13 @@ const params = {
   code_challenge_method: 'S256',
 };
 const newPassword = 'a-brand-new-password';
+import { UNKNOWN_DEVICE } from '../../../sessions/domain/session-device.js';
+import { AuditRecorder } from '../../../audit/application/services/audit-recorder.js';
+import { InMemoryAuditEventRepository } from '../../../audit/testing/in-memory-audit-event.repository.js';
+import { AccessAudit } from '../services/access-audit.js';
 
 describe('Password reset', () => {
+  let audit: InMemoryAuditEventRepository;
   let realms: InMemoryRealmRepository;
   let users: InMemoryUserRepository;
   let tokens: InMemoryPasswordResetTokenRepository;
@@ -119,6 +124,12 @@ describe('Password reset', () => {
       hasher,
       clock,
     );
+    audit = new InMemoryAuditEventRepository();
+    const accessAudit = new AccessAudit(
+      new AuditRecorder(audit, clock),
+      users,
+      clock,
+    );
     resetPassword = new ResetPasswordUseCase(
       realms,
       users,
@@ -128,6 +139,7 @@ describe('Password reset', () => {
       hasher,
       new FakeTransactionManager(),
       clock,
+      accessAudit,
     );
   });
 
@@ -259,6 +271,7 @@ describe('Password reset', () => {
         token: 'token-1',
         password,
         confirmation,
+        device: UNKNOWN_DEVICE,
       });
     }
 

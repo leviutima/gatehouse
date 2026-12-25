@@ -11,6 +11,8 @@ import { UserAlreadyExistsError } from '../../../users/domain/errors/user-alread
 import { UserRepository } from '../../../users/domain/repositories/user.repository.js';
 import { EmailVerificationMailer } from '../email-verification-mailer.js';
 import type { UiLocale } from '../ui-locales.js';
+import type { SessionDevice } from '../../../sessions/domain/session-device.js';
+import { AccessAudit } from '../services/access-audit.js';
 
 export interface VerifyEmailInput {
   realmName: string;
@@ -19,6 +21,7 @@ export interface VerifyEmailInput {
 
 export interface ConfirmEmailInput extends VerifyEmailInput {
   locale: UiLocale;
+  device: SessionDevice;
 }
 
 interface ValidVerification {
@@ -46,6 +49,7 @@ export class VerifyEmailUseCase {
     private readonly secretHasher: SecretHasher,
     private readonly transactions: TransactionManager,
     private readonly clock: Clock,
+    private readonly audit: AccessAudit,
   ) {}
 
   async check({
@@ -62,16 +66,22 @@ export class VerifyEmailUseCase {
     realmName,
     token,
     locale,
+    device,
   }: ConfirmEmailInput): Promise<VerifyEmailOutcome> {
     const valid = await this.find(realmName, token);
     if (!valid) {
       return { kind: 'invalid' };
     }
-    const { realm, verification } = valid;
+    const { realm, user, verification } = valid;
     if (!(await this.apply(valid))) {
       return { kind: 'invalid' };
     }
     const changed = verification.replacesEmail !== null;
+    await this.audit.record(
+      changed ? 'email_changed' : 'email_verified',
+      { realm, device },
+      user,
+    );
     if (changed) {
       this.notifyPreviousEmail(valid, locale);
     }
