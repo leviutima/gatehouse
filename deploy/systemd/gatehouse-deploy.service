@@ -1,0 +1,10 @@
+[Unit]
+Description=Install the Gatehouse version published from main
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=levi-utima
+ExecStart=/opt/gatehouse/auto-deploy.sh
+TimeoutStartSec=15min

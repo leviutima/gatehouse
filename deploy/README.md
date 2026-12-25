@@ -27,9 +27,34 @@ Durante a troca, `/health/ready` pode responder 503 por até um segundo: é a ve
 
 A tag é o commit da `main`. O workflow `Images` publica uma imagem para cada commit em `ghcr.io`.
 
+## Deploy automático
+
+Quando as três imagens da `main` ficam prontas, o workflow `Images` aponta a tag `production` para elas. O `gatehouse-deploy.timer` olha essa tag a cada minuto e roda o `deploy.sh` quando ela muda. É o servidor que busca a versão: o GitHub não tem acesso a ele.
+
+Uma versão que falhou não é tentada de novo, e uma volta manual de versão vale até a próxima subida na `main`.
+
+As mudanças nesta pasta não chegam sozinhas ao servidor. Copie os arquivos que mudaram.
+
+## Alertas no celular
+
+Os alertas usam o aplicativo [ntfy](https://ntfy.sh). Crie `alerts.env` com `NTFY_TOPIC=` e um nome longo e aleatório, rode `chmod 600 alerts.env` e assine esse nome no aplicativo. Quem souber o nome lê os alertas, então trate-o como senha.
+
+O `gatehouse-watch.timer` checa a cada minuto se o login e o console respondem e se o disco tem espaço, e avisa depois de três falhas seguidas. A cada 10 minutos ele adia um alerta de "servidor sem sinal". Se o servidor cair ou ficar sem internet, ninguém adia, e o alerta chega em até 25 minutos.
+
+## Instalar os serviços
+
+```
+chmod +x *.sh
+sudo cp systemd/* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now gatehouse-deploy.timer gatehouse-watch.timer
+```
+
+Os serviços rodam como `levi-utima` em `/opt/gatehouse`. Mude os arquivos se o usuário ou a pasta forem outros. Para outro serviço avisar quando falhar, ponha `OnFailure=gatehouse-alert@%n.service` nele.
+
 ## Voltar uma versão
 
-Rode `./deploy.sh` com a tag anterior. A tag no ar fica em `.tag`. O banco não volta atrás, por isso vale a regra abaixo.
+Rode `./deploy.sh` com a tag anterior, no servidor. A tag no ar fica em `.tag`. O banco não volta atrás, por isso vale a regra abaixo.
 
 ## Regra das migrations
 
