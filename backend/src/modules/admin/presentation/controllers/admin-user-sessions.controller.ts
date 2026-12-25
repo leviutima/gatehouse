@@ -21,7 +21,7 @@ import {
   sessionIdSchema,
   sessionListResponseSchema,
   toSessionResponse,
-} from '../schemas/session.schemas.js';
+} from '../../../sessions/presentation/schemas/session.schemas.js';
 import { userIdSchema } from '../schemas/user.schemas.js';
 
 const errorResponse = { schema: openApiSchema(errorResponseSchema) };
