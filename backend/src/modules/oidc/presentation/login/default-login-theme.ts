@@ -4,13 +4,20 @@ import type { UiLocale } from '../../application/ui-locales.js';
 import { escapeHtml } from './html.js';
 import { LOGIN_MESSAGES } from './login-messages.js';
 import {
+  EmailContent,
   ErrorPageModel,
+  ForgotPasswordPageModel,
+  ForgotPasswordSentPageModel,
   LoginPageModel,
   LoginTheme,
   LogoutConfirmPageModel,
   OtpPageModel,
   OtpSetupPageModel,
+  PasswordResetDonePageModel,
+  PasswordResetEmailModel,
+  PasswordResetInvalidPageModel,
   RecoveryCodesPageModel,
+  ResetPasswordPageModel,
   SignedOutPageModel,
 } from './login-theme.js';
 import { qrCodeSvg } from './qr-code.js';
@@ -46,6 +53,13 @@ const STYLES = `
   .secret { display: block; margin: 4px 0 20px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--subtle); letter-spacing: 0.04em; overflow-wrap: anywhere; user-select: all; }
   ol.codes { display: grid; grid-template-columns: repeat(2, max-content); justify-content: space-around; gap: 6px 12px; margin: 0 0 12px; padding: 12px; font-size: 12px; list-style: none; border: 1px solid var(--border); border-radius: 8px; background: var(--subtle); user-select: all; }
   input.code { letter-spacing: 0.12em; font-variant-numeric: tabular-nums; }
+  a { color: var(--foreground); text-underline-offset: 3px; }
+  a:hover { color: var(--hover); }
+  a:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; border-radius: 2px; }
+  p.aside { margin: 8px 0 0; text-align: right; font-size: 13px; }
+  p.back { margin: 20px 0 0; text-align: center; font-size: 13px; }
+  a.button { display: flex; align-items: center; justify-content: center; height: 40px; margin-top: 24px; border-radius: 8px; background: var(--foreground); color: var(--background); font-weight: 600; text-decoration: none; transition: background-color 120ms; }
+  a.button:hover { background: var(--hover); color: var(--background); }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 `;
 
@@ -77,6 +91,7 @@ export class DefaultLoginTheme extends LoginTheme {
         <input id="identifier" name="identifier" type="${inputType}" value="${escapeHtml(model.identifier)}" autocomplete="username" required autofocus>
         <label for="password">${t.passwordLabel}</label>
         <input id="password" name="password" type="password" autocomplete="current-password" required>
+        ${model.forgotPasswordUrl ? `<p class="aside"><a href="${escapeHtml(model.forgotPasswordUrl)}">${t.forgotPasswordLink}</a></p>` : ''}
         <button type="submit">${t.signInButton}</button>
       </form>`,
     );
@@ -170,6 +185,146 @@ export class DefaultLoginTheme extends LoginTheme {
       `<div class="realm"><div class="avatar" aria-hidden="true">!</div><div><h1>${t.errorHeading}</h1><p class="subtitle">${t.rejections[model.reason]}</p></div></div>`,
     );
   }
+
+  forgotPasswordPage(model: ForgotPasswordPageModel): string {
+    const t = LOGIN_MESSAGES[model.locale];
+    const inputType =
+      model.loginIdentifier === LoginIdentifier.EMAIL ? 'email' : 'text';
+    return page(
+      model.locale,
+      t.forgotTitle,
+      `${realmHeader(model.realmDisplayName, t.forgotTitle, t.forgotSubtitle)}
+      <form method="post" action="${escapeHtml(model.formAction)}">
+        <input type="hidden" name="csrf_token" value="${escapeHtml(model.csrfToken)}">
+        <label for="identifier">${t.identifierLabels[model.loginIdentifier]}</label>
+        <input id="identifier" name="identifier" type="${inputType}" autocomplete="username" required autofocus>
+        <button type="submit">${t.forgotButton}</button>
+      </form>
+      ${backLink(model.signInUrl, t.backToSignIn)}`,
+    );
+  }
+
+  forgotPasswordSentPage(model: ForgotPasswordSentPageModel): string {
+    const t = LOGIN_MESSAGES[model.locale];
+    return page(
+      model.locale,
+      t.sentTitle,
+      `${realmHeader(model.realmDisplayName, t.sentTitle, t.sentBody(model.lifetimeMinutes))}
+      ${backLink(model.signInUrl, t.backToSignIn)}`,
+    );
+  }
+
+  resetPasswordPage(model: ResetPasswordPageModel): string {
+    const t = LOGIN_MESSAGES[model.locale];
+    const error =
+      model.error === 'mismatch'
+        ? alert(t.resetMismatch)
+        : model.error === 'weak_password'
+          ? alert(t.resetWeak(model.minLength, model.maxLength))
+          : '';
+    return page(
+      model.locale,
+      t.resetTitle,
+      `${realmHeader(model.realmDisplayName, t.resetTitle, t.resetSubtitle(escapeHtml(model.realmDisplayName)))}
+      ${error}
+      <form method="post" action="${escapeHtml(model.formAction)}">
+        <input type="hidden" name="csrf_token" value="${escapeHtml(model.csrfToken)}">
+        <input type="hidden" name="token" value="${escapeHtml(model.token)}">
+        <label for="password">${t.newPasswordLabel}</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" minlength="${model.minLength}" maxlength="${model.maxLength}" required autofocus>
+        <p class="hint">${t.passwordHint(model.minLength)}</p>
+        <label for="confirmation">${t.confirmPasswordLabel}</label>
+        <input id="confirmation" name="confirmation" type="password" autocomplete="new-password" required>
+        <button type="submit">${t.resetButton}</button>
+      </form>`,
+    );
+  }
+
+  passwordResetDonePage(model: PasswordResetDonePageModel): string {
+    const t = LOGIN_MESSAGES[model.locale];
+    return page(
+      model.locale,
+      t.resetDoneTitle,
+      `${realmHeader(model.realmDisplayName, t.resetDoneTitle, t.resetDoneBody)}
+      ${
+        model.signInUrl
+          ? `<a class="button" href="${escapeHtml(model.signInUrl)}">${t.signInButton}</a>`
+          : `<p class="hint">${t.resetDoneClose}</p>`
+      }`,
+    );
+  }
+
+  passwordResetInvalidPage(model: PasswordResetInvalidPageModel): string {
+    const t = LOGIN_MESSAGES[model.locale];
+    return page(
+      model.locale,
+      t.resetInvalidTitle,
+      `<div class="realm"><div class="avatar" aria-hidden="true">!</div><div><h1>${t.resetInvalidTitle}</h1><p class="subtitle">${t.resetInvalidBody}</p></div></div>`,
+    );
+  }
+
+  passwordResetEmail(model: PasswordResetEmailModel): EmailContent {
+    const t = LOGIN_MESSAGES[model.locale];
+    const realm = model.realmDisplayName;
+    const text = [
+      t.emailGreeting(model.username),
+      '',
+      t.emailIntro(realm),
+      '',
+      `${t.emailAction}: ${model.link}`,
+      '',
+      t.emailExpiry(model.lifetimeMinutes),
+      t.emailIgnore,
+    ].join('\n');
+    return {
+      subject: t.emailSubject(realm),
+      text,
+      html: emailHtml(model.locale, {
+        greeting: escapeHtml(t.emailGreeting(model.username)),
+        intro: escapeHtml(t.emailIntro(realm)),
+        action: escapeHtml(t.emailAction),
+        link: escapeHtml(model.link),
+        notes: [
+          escapeHtml(t.emailExpiry(model.lifetimeMinutes)),
+          escapeHtml(t.emailIgnore),
+        ],
+      }),
+    };
+  }
+}
+
+interface EmailParts {
+  greeting: string;
+  intro: string;
+  action: string;
+  link: string;
+  notes: readonly string[];
+}
+
+function emailHtml(locale: UiLocale, parts: EmailParts): string {
+  const muted = 'margin:0 0 8px;color:#6b6a66;font-size:13px;line-height:1.5';
+  const notes = parts.notes
+    .map((note) => `<p style="${muted}">${note}</p>`)
+    .join('');
+  return `<!doctype html>
+<html lang="${locale}">
+<body style="margin:0;padding:32px 16px;background:#fafaf9;color:#1f1e1c;font:14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border:1px solid #e2e1de;border-radius:12px"><tr><td style="padding:32px 28px">
+      <p style="margin:0 0 24px;font-size:15px;font-weight:600">Gatehouse</p>
+      <p style="margin:0 0 12px">${parts.greeting}</p>
+      <p style="margin:0 0 24px">${parts.intro}</p>
+      <p style="margin:0 0 24px"><a href="${parts.link}" style="display:inline-block;padding:10px 18px;border-radius:8px;background:#1f1e1c;color:#ffffff;font-weight:600;text-decoration:none">${parts.action}</a></p>
+      ${notes}
+      <p style="margin:16px 0 0;color:#6b6a66;font-size:12px;word-break:break-all">${parts.link}</p>
+    </td></tr></table>
+  </td></tr></table>
+</body>
+</html>`;
+}
+
+function backLink(href: string, label: string): string {
+  return `<p class="back"><a href="${escapeHtml(href)}">${label}</a></p>`;
 }
 
 function alert(message: string): string {

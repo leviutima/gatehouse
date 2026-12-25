@@ -6,6 +6,13 @@ const ADMIN_KEYS = [
   'GATEHOUSE_ADMIN_PASSWORD',
 ] as const;
 
+const MAIL_KEYS = ['GATEHOUSE_SMTP_URL', 'GATEHOUSE_MAIL_FROM'] as const;
+
+const KEY_GROUPS = [
+  { keys: ADMIN_KEYS, name: 'GATEHOUSE_ADMIN_*' },
+  { keys: MAIL_KEYS, name: 'GATEHOUSE_SMTP_URL / GATEHOUSE_MAIL_FROM' },
+] as const;
+
 export const envSchema = z
   .object({
     NODE_ENV: z
@@ -31,18 +38,22 @@ export const envSchema = z
         value === '' ? false : /^[0-9]+$/.test(value) ? Number(value) : value,
       )
       .optional(),
+    GATEHOUSE_SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
+    GATEHOUSE_MAIL_FROM: z.string().trim().min(1).optional(),
   })
   .superRefine((env, ctx) => {
-    const missing = ADMIN_KEYS.filter((key) => env[key] === undefined);
-    if (missing.length === 0 || missing.length === ADMIN_KEYS.length) {
-      return;
-    }
-    for (const key of missing) {
-      ctx.addIssue({
-        code: 'custom',
-        path: [key],
-        message: 'required when any GATEHOUSE_ADMIN_* variable is set',
-      });
+    for (const group of KEY_GROUPS) {
+      const missing = group.keys.filter((key) => env[key] === undefined);
+      if (missing.length === 0 || missing.length === group.keys.length) {
+        continue;
+      }
+      for (const key of missing) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: `required when any ${group.name} variable is set`,
+        });
+      }
     }
   });
 

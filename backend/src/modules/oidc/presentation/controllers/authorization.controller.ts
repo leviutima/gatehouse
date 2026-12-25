@@ -10,11 +10,13 @@ import type { Realm } from '../../../realms/domain/entities/realm.entity.js';
 import { AuthorizeUseCase } from '../../application/use-cases/authorize.use-case.js';
 import { SignInUseCase } from '../../application/use-cases/sign-in.use-case.js';
 import { VerifySecondFactorUseCase } from '../../application/use-cases/verify-second-factor.use-case.js';
+import { PasswordResetMailer } from '../../application/password-reset-mailer.js';
 import type { RejectionReason } from '../../application/rejection-reason.js';
 import { LoginCookies } from '../http/login-cookies.js';
 import { pageLocale } from '../http/page-locale.js';
 import { sendPage } from '../http/pages.js';
 import { LoginTheme } from '../login/login-theme.js';
+import { FORGOT_PASSWORD_PATH_SUFFIX } from './password-reset.controller.js';
 
 const OTP_PATH_SUFFIX = '/otp';
 
@@ -45,6 +47,7 @@ export class AuthorizationController {
     private readonly cookies: LoginCookies,
     private readonly theme: LoginTheme,
     private readonly secretGenerator: SecretGenerator,
+    private readonly passwordResetMailer: PasswordResetMailer,
   ) {}
 
   @Get('auth')
@@ -215,6 +218,9 @@ export class AuthorizationController {
         identifier,
         failed,
         expired,
+        forgotPasswordUrl: this.passwordResetMailer.enabled
+          ? forgotPasswordAction(request.originalUrl)
+          : null,
       }),
     );
   }
@@ -303,4 +309,9 @@ function otpAction(originalUrl: string): string {
   return path.endsWith(OTP_PATH_SUFFIX)
     ? originalUrl
     : `${path}${OTP_PATH_SUFFIX}${query}`;
+}
+
+function forgotPasswordAction(originalUrl: string): string {
+  const [path, query] = splitUrl(authAction(originalUrl));
+  return `${path}${FORGOT_PASSWORD_PATH_SUFFIX}${query}`;
 }
