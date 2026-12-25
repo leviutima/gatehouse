@@ -5,6 +5,21 @@ export const account: Messages['account'] = {
   documentTitle: 'Your account · Gatehouse',
   loading: 'Loading your account…',
   loadFailed: 'Your account could not be loaded.',
+  email: {
+    title: 'Email',
+    description: 'Used to reach you and to reset your password.',
+    unavailable: 'To change the email, talk to the administrator.',
+    change: 'Change email',
+    changeOrVerify: 'Confirm or change',
+    intro: 'We will send a link to the new address. The email only changes after you open the link.',
+    introUnverified:
+      'We will send a link to the address below. Keep the current one to confirm it, or type another to change it.',
+    new: 'New email',
+    submit: 'Send link',
+    failed: 'The link could not be sent.',
+    sentTitle: 'Check your inbox',
+    sentBody: 'We sent a link to {{email}}. It works for 24 hours, and nothing changes until you confirm.',
+  },
   password: {
     title: 'Password',
     description: 'Changing the password signs you out of every other device.',

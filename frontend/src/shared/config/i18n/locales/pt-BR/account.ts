@@ -3,6 +3,21 @@ export const account = {
   documentTitle: 'Sua conta · Gatehouse',
   loading: 'Carregando a sua conta…',
   loadFailed: 'Não foi possível carregar a sua conta.',
+  email: {
+    title: 'E-mail',
+    description: 'Usado para falar com você e para redefinir a sua senha.',
+    unavailable: 'Para trocar o e-mail, fale com o administrador.',
+    change: 'Trocar e-mail',
+    changeOrVerify: 'Confirmar ou trocar',
+    intro: 'Vamos enviar um link para o novo endereço. O e-mail só muda depois que você abrir o link.',
+    introUnverified:
+      'Vamos enviar um link para o endereço abaixo. Mantenha o atual para confirmá-lo ou digite outro para trocar.',
+    new: 'Novo e-mail',
+    submit: 'Enviar link',
+    failed: 'Não foi possível enviar o link.',
+    sentTitle: 'Confira a sua caixa de entrada',
+    sentBody: 'Enviamos um link para {{email}}. Ele vale por 24 horas, e nada muda até você confirmar.',
+  },
   password: {
     title: 'Senha',
     description: 'Ao trocar a senha, você sai de todos os outros dispositivos.',

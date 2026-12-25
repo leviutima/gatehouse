@@ -22,6 +22,13 @@ export async function changeOwnPassword(
   await adminHttp.put(`${accountPath(realm)}/password`, passwords)
 }
 
+export async function requestEmailChange(
+  realm: string,
+  change: { currentPassword: string; newEmail: string; locale: string },
+): Promise<void> {
+  await adminHttp.post(`${accountPath(realm)}/email`, change)
+}
+
 export async function startOtpSetup(realm: string, currentPassword: string): Promise<OtpSetup> {
   const response = await adminHttp.post<unknown>(`${accountPath(realm)}/otp/setup`, {
     currentPassword,

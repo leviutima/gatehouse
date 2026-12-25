@@ -5,6 +5,7 @@ export const accountSchema = z.object({
   username: z.string(),
   email: z.string(),
   emailVerified: z.boolean(),
+  canChangeEmail: z.boolean(),
   otpConfigured: z.boolean(),
   otpRequired: z.boolean(),
   recoveryCodesLeft: z.number(),
