@@ -27,6 +27,7 @@ import {
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { z } from 'zod';
+import { Audited } from '../../../audit/presentation/decorators/audited.decorator.js';
 import type { Principal } from '../../../../shared/application/auth/principal.js';
 import { CurrentUser } from '../../../../shared/presentation/decorators/current-user.decorator.js';
 import { errorResponseSchema } from '../../../../shared/presentation/openapi/error-response.schema.js';
@@ -113,6 +114,7 @@ export class AdminUsersController {
   }
 
   @Post()
+  @Audited('user_created')
   @ApiOperation({ summary: 'Create a user' })
   @ApiBody({ schema: openApiSchema(createUserSchema, 'input') })
   @ApiCreatedResponse({ schema: openApiSchema(userResponseSchema) })
@@ -140,6 +142,7 @@ export class AdminUsersController {
   }
 
   @Patch(':userId')
+  @Audited('user_updated')
   @ApiOperation({
     summary: 'Enable, disable or mark the email of a user as verified',
     description:
@@ -163,6 +166,7 @@ export class AdminUsersController {
   }
 
   @Put(':userId/password')
+  @Audited('user_password_set')
   @HttpCode(204)
   @ApiOperation({ summary: 'Set a new password for a user' })
   @ApiBody({ schema: openApiSchema(resetPasswordSchema, 'input') })
@@ -182,6 +186,7 @@ export class AdminUsersController {
   }
 
   @Delete(':userId/lockout')
+  @Audited('user_unlocked')
   @HttpCode(204)
   @ApiOperation({
     summary: 'Unlock a user locked out by the brute force protection',
@@ -196,6 +201,7 @@ export class AdminUsersController {
   }
 
   @Delete(':userId/otp')
+  @Audited('user_mfa_removed')
   @HttpCode(204)
   @ApiOperation({
     summary: "Remove a user's authenticator app",
@@ -211,6 +217,7 @@ export class AdminUsersController {
   }
 
   @Post(':userId/anonymize')
+  @Audited('user_anonymized')
   @HttpCode(200)
   @ApiOperation({
     summary: 'Anonymize a user',
@@ -230,6 +237,7 @@ export class AdminUsersController {
   }
 
   @Delete(':userId')
+  @Audited('user_deleted')
   @HttpCode(204)
   @ApiOperation({
     summary: 'Delete a user',

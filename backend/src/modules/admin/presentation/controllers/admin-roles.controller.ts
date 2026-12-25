@@ -20,6 +20,7 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { z } from 'zod';
+import { Audited } from '../../../audit/presentation/decorators/audited.decorator.js';
 import { errorResponseSchema } from '../../../../shared/presentation/openapi/error-response.schema.js';
 import { openApiSchema } from '../../../../shared/presentation/openapi/openapi-schema.js';
 import { ZodValidationPipe } from '../../../../shared/presentation/pipes/zod-validation.pipe.js';
@@ -60,6 +61,7 @@ export class AdminRolesController {
   }
 
   @Post()
+  @Audited('role_created')
   @ApiOperation({ summary: 'Create a role' })
   @ApiBody({ schema: openApiSchema(createRoleSchema, 'input') })
   @ApiCreatedResponse({ schema: openApiSchema(roleResponseSchema) })
@@ -75,6 +77,7 @@ export class AdminRolesController {
   }
 
   @Delete(':roleName')
+  @Audited('role_deleted')
   @HttpCode(204)
   @ApiOperation({
     summary: 'Delete a role and its assignments',

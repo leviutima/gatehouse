@@ -16,6 +16,14 @@ export const common: Messages['common'] = {
   moreAbout: 'More about {{label}}',
   filtered: '{{shown, number}} of {{total}}',
   clearFilter: 'Clear filter',
+  pager: {
+    label: 'Pages',
+    first: 'First',
+    previous: 'Previous',
+    next: 'Next',
+    last: 'Last',
+    pageOf: 'Page {{page, number}} of {{pages, number}}',
+  },
   secret: {
     title: 'Copy the secret now',
     body: 'Gatehouse keeps only its hash, so it cannot show this secret again.',

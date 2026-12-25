@@ -10,6 +10,7 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import { Audited } from '../../../audit/presentation/decorators/audited.decorator.js';
 import { errorResponseSchema } from '../../../../shared/presentation/openapi/error-response.schema.js';
 import { openApiSchema } from '../../../../shared/presentation/openapi/openapi-schema.js';
 import { ZodValidationPipe } from '../../../../shared/presentation/pipes/zod-validation.pipe.js';
@@ -72,6 +73,7 @@ export class AccountController {
   }
 
   @Put('password')
+  @Audited('password_changed')
   @HttpCode(204)
   @ApiOperation({
     summary: 'Change the own password',
@@ -91,6 +93,7 @@ export class AccountController {
   }
 
   @Post('email')
+  @Audited('email_change_requested')
   @HttpCode(202)
   @ApiOperation({
     summary: 'Ask to change the own email',
@@ -130,6 +133,7 @@ export class AccountController {
   }
 
   @Post('otp/confirm')
+  @Audited('mfa_enabled')
   @HttpCode(200)
   @ApiOperation({
     summary: 'Turn two-step verification on with the first code',
@@ -146,6 +150,7 @@ export class AccountController {
   }
 
   @Post('otp/recovery-codes')
+  @Audited('recovery_codes_renewed')
   @HttpCode(200)
   @ApiOperation({
     summary: 'Replace the recovery codes',
@@ -169,6 +174,7 @@ export class AccountController {
   }
 
   @Post('otp/remove')
+  @Audited('mfa_disabled')
   @HttpCode(204)
   @ApiOperation({
     summary: 'Turn two-step verification off',

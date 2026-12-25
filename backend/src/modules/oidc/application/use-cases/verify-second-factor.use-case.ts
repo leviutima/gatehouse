@@ -9,6 +9,7 @@ import type { LoginChallenge } from '../../../mfa/domain/entities/login-challeng
 import type { Realm } from '../../../realms/domain/entities/realm.entity.js';
 import type { User } from '../../../users/domain/entities/user.entity.js';
 import { UserRepository } from '../../../users/domain/repositories/user.repository.js';
+import { AccessAudit, type AccessContext } from '../services/access-audit.js';
 import { AuthorizationCompleter } from '../services/authorization-completer.js';
 import {
   AuthorizationParams,
@@ -47,6 +48,7 @@ export class VerifySecondFactorUseCase {
     private readonly users: UserRepository,
     private readonly finisher: LoginFinisher,
     private readonly completer: AuthorizationCompleter,
+    private readonly audit: AccessAudit,
   ) {}
 
   async execute({
@@ -90,11 +92,18 @@ export class VerifySecondFactorUseCase {
         challenge.pendingOtpSecret,
         user,
         code,
+        { realm, device, clientId: request.client.clientId },
       );
     }
     if (await this.secondFactor.verify(realm, user, code)) {
       return this.finish(request, challenge, user, device, sessionToken);
     }
+    await this.audit.record(
+      'sign_in_failed',
+      { realm, device, clientId: request.client.clientId },
+      user,
+      ['wrong_code'],
+    );
     return (await this.challenges.failedAttempt(challenge))
       ? { kind: 'otp_failed', realm }
       : { kind: 'expired', realm };
@@ -106,6 +115,7 @@ export class VerifySecondFactorUseCase {
     pendingOtpSecret: string,
     user: User,
     code: string,
+    access: AccessContext,
   ): Promise<VerifySecondFactorOutcome> {
     const codes = await this.secondFactor.enroll(
       realm,
@@ -115,6 +125,7 @@ export class VerifySecondFactorUseCase {
     );
     if (codes) {
       await this.challenges.markVerified(challenge);
+      await this.audit.record('mfa_enabled', access, user);
       return { kind: 'recovery_codes', realm, codes };
     }
     return (await this.challenges.failedAttempt(challenge))

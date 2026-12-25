@@ -14,6 +14,14 @@ export const common = {
   moreAbout: 'Mais sobre {{label}}',
   filtered: '{{shown, number}} de {{total}}',
   clearFilter: 'Limpar filtro',
+  pager: {
+    label: 'Páginas',
+    first: 'Primeira',
+    previous: 'Anterior',
+    next: 'Próxima',
+    last: 'Última',
+    pageOf: 'Página {{page, number}} de {{pages, number}}',
+  },
   secret: {
     title: 'Copie o secret agora',
     body: 'O Gatehouse guarda apenas o hash, então não consegue mostrar este secret de novo.',

@@ -1,6 +1,7 @@
 import { Controller, Get, Param, Post, Req, Res } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
+import { requestDevice } from '../../../sessions/presentation/http/request-device.js';
 import { SecretGenerator } from '../../../../shared/application/crypto/secret-generator.js';
 import { Public } from '../../../../shared/presentation/decorators/public.decorator.js';
 import {
@@ -34,6 +35,7 @@ export class LogoutController {
       params: request.query,
       sessionToken: this.cookies.sessionToken(request),
       confirmed: false,
+      device: requestDevice(request),
     });
     this.respond(request, response, outcome, 302);
   }
@@ -53,6 +55,7 @@ export class LogoutController {
       params: request.query,
       sessionToken: this.cookies.sessionToken(request),
       confirmed: true,
+      device: requestDevice(request),
     });
     this.respond(request, response, outcome, 303);
   }
