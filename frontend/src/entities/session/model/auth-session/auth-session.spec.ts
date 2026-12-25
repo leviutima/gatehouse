@@ -7,6 +7,7 @@ import { memoryStorage } from '@/shared/lib/oidc/testing/memory-storage.ts'
 import { stubOidcHttp } from '@/shared/lib/oidc/testing/stub-oidc-http.ts'
 import { AuthSession, SessionExpiredError } from './auth-session.ts'
 import type { AuthBrowser } from './auth-session.ts'
+import { accountOidcConfig } from '../../config/account-oidc-config/account-oidc-config.ts'
 import { consoleOidcConfig } from '../../config/console-oidc-config/console-oidc-config.ts'
 
 const config = consoleOidcConfig('http://id.test', 'http://console.test')
@@ -158,6 +159,36 @@ describe('AuthSession', () => {
     await new AuthSession(config, browser).start()
 
     expect(browser.replacePath).toHaveBeenLastCalledWith('/')
+  })
+
+  it.each([
+    ['/account/shop', '/account/shop'],
+    ['/realms/shop', '/account/shop'],
+  ])('completes the sign-in of the account page started at %s', async (returnTo, landing) => {
+    const account = accountOidcConfig('http://id.test', 'http://console.test', 'shop')
+    const search = new URLSearchParams({ code: 'code-1', state: 'state-1', iss: account.issuer })
+    const browser = fakeBrowser('/account/shop/callback', search.toString())
+    saveLoginTransaction(browser.storage, { ...transaction, returnTo })
+    const idToken = fakeJwt({
+      iss: account.issuer,
+      aud: 'account-console',
+      sub: 'user-1',
+      nonce: 'nonce-1',
+      preferred_username: 'ana',
+    })
+    stubOidcHttp((request) => ({
+      status: 200,
+      data:
+        request.url === providerMetadata.token_endpoint
+          ? { ...(loginTokens.data as object), id_token: idToken }
+          : { ...providerMetadata, issuer: account.issuer },
+    }))
+
+    await expect(new AuthSession(account, browser).start()).resolves.toEqual({
+      kind: 'signed_in',
+      user: { username: 'ana' },
+    })
+    expect(browser.replacePath).toHaveBeenLastCalledWith(landing)
   })
 
   it('refuses a callback whose state it did not start', async () => {

@@ -20,22 +20,8 @@ import type {
   TransactionStorage,
 } from '@/shared/lib/oidc'
 
-const CALLBACK_PATH = '/callback'
-const START_PATH = '/'
 const PATH_BASE = 'http://console.invalid'
 const EXPIRY_MARGIN_MS = 30_000
-
-function consolePath(path: string): string {
-  try {
-    const url = new URL(path, PATH_BASE)
-    if (url.origin !== PATH_BASE || url.pathname === CALLBACK_PATH) {
-      return START_PATH
-    }
-    return `${url.pathname}${url.search}${url.hash}`
-  } catch {
-    return START_PATH
-  }
-}
 
 export interface AuthBrowser {
   storage: TransactionStorage
@@ -63,6 +49,8 @@ export class SessionExpiredError extends Error {
 export class AuthSession {
   private readonly config: OidcConfig
   private readonly browser: AuthBrowser
+  private readonly callbackPath: string
+  private readonly startPath: string
   private metadata: Promise<ProviderMetadata> | null = null
   private started: Promise<SessionStart> | null = null
   private refreshing: Promise<string> | null = null
@@ -76,6 +64,8 @@ export class AuthSession {
   constructor(config: OidcConfig, browser: AuthBrowser) {
     this.config = config
     this.browser = browser
+    this.callbackPath = new URL(config.redirectUri).pathname
+    this.startPath = new URL(config.postLogoutRedirectUri).pathname
   }
 
   start(): Promise<SessionStart> {
@@ -110,7 +100,7 @@ export class AuthSession {
       state: randomToken(),
       nonce: randomToken(),
       codeVerifier: randomToken(),
-      returnTo: consolePath(`${pathname}${search}${hash}`),
+      returnTo: this.safeReturnPath(`${pathname}${search}${hash}`),
     }
     const [metadata, challenge] = await Promise.all([
       this.providerMetadata(),
@@ -132,7 +122,7 @@ export class AuthSession {
 
   private async begin(): Promise<SessionStart> {
     const { pathname, search } = this.browser.location()
-    if (pathname === CALLBACK_PATH) {
+    if (pathname === this.callbackPath) {
       return this.completeLogin(new URLSearchParams(search))
     }
     await this.redirectToLogin()
@@ -141,7 +131,7 @@ export class AuthSession {
 
   private async completeLogin(params: URLSearchParams): Promise<SessionStart> {
     const transaction = takeLoginTransaction(this.browser.storage)
-    this.browser.replacePath(START_PATH)
+    this.browser.replacePath(this.startPath)
     if (!transaction) {
       throw new OidcError(
         'state_mismatch',
@@ -167,10 +157,26 @@ export class AuthSession {
       transaction.nonce,
     )
     this.store(tokens)
-    this.browser.replacePath(consolePath(transaction.returnTo))
+    this.browser.replacePath(this.safeReturnPath(transaction.returnTo))
     return {
       kind: 'signed_in',
       user: { username: claims.preferred_username ?? claims.email ?? claims.sub },
+    }
+  }
+
+  private safeReturnPath(path: string): string {
+    try {
+      const url = new URL(path, PATH_BASE)
+      if (
+        url.origin !== PATH_BASE ||
+        url.pathname === this.callbackPath ||
+        !url.pathname.startsWith(this.startPath)
+      ) {
+        return this.startPath
+      }
+      return `${url.pathname}${url.search}${url.hash}`
+    } catch {
+      return this.startPath
     }
   }
 

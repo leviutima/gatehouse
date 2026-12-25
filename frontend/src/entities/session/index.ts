@@ -1,5 +1,11 @@
 export { installSessionInterceptors } from './api/session-interceptors/session-interceptors.ts'
 export {
+  accountOidcConfig,
+  accountPath,
+  accountRealmOf,
+  isAccountClient,
+} from './config/account-oidc-config/account-oidc-config.ts'
+export {
   consoleOidcConfig,
   isConsoleClient,
 } from './config/console-oidc-config/console-oidc-config.ts'
