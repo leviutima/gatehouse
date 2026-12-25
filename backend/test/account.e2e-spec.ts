@@ -114,6 +114,7 @@ describe('Account console API (e2e)', () => {
       emailVerified: false,
       otpConfigured: false,
       otpRequired: false,
+      recoveryCodesLeft: 0,
       passwordMinLength: expect.any(Number) as number,
     });
   });
@@ -162,14 +163,25 @@ describe('Account console API (e2e)', () => {
       setupToken,
       code: totpCode(base32Decode(secret), totpStep(new Date())),
     }).expect(200);
-    expect(
-      (confirmed as { recoveryCodes: string[] }).recoveryCodes.length,
-    ).toBeGreaterThan(1);
-    expect((await get()).body).toMatchObject({ otpConfigured: true });
+    const { recoveryCodes } = confirmed as { recoveryCodes: string[] };
+    expect((await get()).body).toMatchObject({
+      otpConfigured: true,
+      recoveryCodesLeft: recoveryCodes.length,
+    });
+
+    const { body: renewed } = await post('/otp/recovery-codes', {
+      currentPassword: password,
+    }).expect(200);
+    const { recoveryCodes: newCodes } = renewed as { recoveryCodes: string[] };
+    expect(newCodes).toHaveLength(recoveryCodes.length);
+    expect(newCodes).not.toEqual(expect.arrayContaining([recoveryCodes[0]]));
 
     await post('/otp/setup', { currentPassword: password }).expect(409);
     await post('/otp/remove', { currentPassword: password }).expect(204);
     expect((await get()).body).toMatchObject({ otpConfigured: false });
+    await post('/otp/recovery-codes', { currentPassword: password }).expect(
+      409,
+    );
   });
 
   it('refuses a tampered setup token', async () => {

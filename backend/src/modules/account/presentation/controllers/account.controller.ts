@@ -17,6 +17,7 @@ import { ChangeOwnPasswordUseCase } from '../../application/use-cases/change-own
 import { ConfirmOtpSetupUseCase } from '../../application/use-cases/confirm-otp-setup.use-case.js';
 import { GetAccountUseCase } from '../../application/use-cases/get-account.use-case.js';
 import { RemoveOwnOtpUseCase } from '../../application/use-cases/remove-own-otp.use-case.js';
+import { RenewRecoveryCodesUseCase } from '../../application/use-cases/renew-recovery-codes.use-case.js';
 import { StartOtpSetupUseCase } from '../../application/use-cases/start-otp-setup.use-case.js';
 import { AccountAccess } from '../decorators/account-access.decorator.js';
 import { CurrentAccount } from '../decorators/current-account.decorator.js';
@@ -52,6 +53,7 @@ export class AccountController {
     private readonly startOtpSetup: StartOtpSetupUseCase,
     private readonly confirmOtpSetup: ConfirmOtpSetupUseCase,
     private readonly removeOwnOtp: RemoveOwnOtpUseCase,
+    private readonly renewRecoveryCodes: RenewRecoveryCodesUseCase,
   ) {}
 
   @Get()
@@ -116,6 +118,29 @@ export class AccountController {
     @Body(new ZodValidationPipe(confirmOtpSchema)) body: ConfirmOtpRequest,
   ): Promise<RecoveryCodesResponse> {
     return { recoveryCodes: await this.confirmOtpSetup.execute(holder, body) };
+  }
+
+  @Post('otp/recovery-codes')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Replace the recovery codes',
+    description: 'The previous codes stop working at once.',
+  })
+  @ApiBody({ schema: openApiSchema(currentPasswordSchema, 'input') })
+  @ApiOkResponse({ schema: openApiSchema(recoveryCodesResponseSchema) })
+  @ApiConflictResponse(errorResponse)
+  @ApiUnprocessableEntityResponse(errorResponse)
+  async renewCodes(
+    @CurrentAccount() holder: AccountHolder,
+    @Body(new ZodValidationPipe(currentPasswordSchema))
+    { currentPassword }: CurrentPasswordRequest,
+  ): Promise<RecoveryCodesResponse> {
+    return {
+      recoveryCodes: await this.renewRecoveryCodes.execute(
+        holder,
+        currentPassword,
+      ),
+    };
   }
 
   @Post('otp/remove')
