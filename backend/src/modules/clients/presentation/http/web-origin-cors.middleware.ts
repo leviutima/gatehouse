@@ -3,8 +3,8 @@ import type { NextFunction, Request, Response } from 'express';
 import { MASTER_REALM_NAME } from '../../../realms/domain/entities/realm.entity.js';
 import { WebOriginPolicy } from '../../application/services/web-origin-policy.js';
 
-const PROTOCOL_PATH =
-  /^\/realms\/([^/]+)\/(?:protocol\/openid-connect\/(?:token|revoke|userinfo|certs)|\.well-known\/openid-configuration)$/;
+const REALM_PATH =
+  /^\/realms\/([^/]+)\/(?:protocol\/openid-connect\/(?:token|revoke|userinfo|certs)|\.well-known\/openid-configuration|account(?:\/.*)?)$/;
 const ADMIN_PATH = /^\/admin(?:\/realms\/([^/]+))?(?:\/|$)/;
 const ALLOWED_METHODS = 'GET, POST, PUT, PATCH, DELETE';
 const ALLOWED_HEADERS = 'Authorization, Content-Type, DPoP';
@@ -55,9 +55,9 @@ export class WebOriginCorsMiddleware implements NestMiddleware {
 }
 
 function realmsFor(path: string): string[] {
-  const protocol = PROTOCOL_PATH.exec(path);
-  if (protocol) {
-    return decoded(protocol[1]);
+  const realm = REALM_PATH.exec(path);
+  if (realm) {
+    return decoded(realm[1]);
   }
   const admin = ADMIN_PATH.exec(path);
   if (admin) {

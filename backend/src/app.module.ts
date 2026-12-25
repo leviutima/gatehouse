@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { AccountModule } from './modules/account/account.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { BootstrapModule } from './modules/bootstrap/bootstrap.module.js';
 import { ClientsModule } from './modules/clients/clients.module.js';
@@ -26,6 +27,7 @@ import { AccessTokenGuard } from './shared/presentation/guards/access-token.guar
     CryptoModule,
     TimeModule,
     MailModule,
+    AccountModule,
     AdminModule,
     BootstrapModule,
     ClientsModule,
