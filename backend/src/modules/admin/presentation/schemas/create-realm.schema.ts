@@ -32,6 +32,10 @@ export const createRealmSchema = z.object({
     description:
       'Users must sign in with a code from an authenticator app. Users without one set it up at their next sign-in.',
   }),
+  emailVerificationRequired: z.boolean().optional().meta({
+    description:
+      'Users with an unverified email must open a link sent to it before they can sign in. Needs an SMTP server.',
+  }),
   admin: z
     .object({
       username: z.string().optional(),

@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common';
+import { Clock } from '../../../../shared/application/time/clock.js';
 import type { Realm } from '../../../realms/domain/entities/realm.entity.js';
 import { SessionManager } from '../../../sessions/application/services/session-manager.js';
+import type { Session } from '../../../sessions/domain/entities/session.entity.js';
 import { AuthorizationCompleter } from '../services/authorization-completer.js';
 import {
   AuthorizationParams,
   AuthorizationRequestValidator,
+  ValidAuthorizationRequest,
 } from '../services/authorization-request-validator.js';
 import type { RejectionReason } from '../rejection-reason.js';
 
@@ -25,6 +28,7 @@ export class AuthorizeUseCase {
     private readonly validator: AuthorizationRequestValidator,
     private readonly sessions: SessionManager,
     private readonly completer: AuthorizationCompleter,
+    private readonly clock: Clock,
   ) {}
 
   async execute({
@@ -44,13 +48,46 @@ export class AuthorizeUseCase {
     }
 
     const { request } = outcome;
-    const resumed = await this.sessions.resume(request.realm, sessionToken);
-    if (!resumed) {
-      return { kind: 'login_required', realm: request.realm };
+    const session = await this.usableSession(request, sessionToken);
+    if (session) {
+      return {
+        kind: 'redirect',
+        location: await this.completer.complete(request, session),
+      };
     }
-    return {
-      kind: 'redirect',
-      location: await this.completer.complete(request, resumed.session),
-    };
+    if (request.prompts.includes('none')) {
+      return {
+        kind: 'redirect',
+        location: this.completer.errorRedirect(
+          {
+            kind: 'redirect_error',
+            redirectUri: request.redirectUri,
+            state: request.state,
+            error: 'login_required',
+            description: 'The user must sign in',
+          },
+          realmName,
+        ),
+      };
+    }
+    return { kind: 'login_required', realm: request.realm };
+  }
+
+  private async usableSession(
+    { realm, prompts, maxAge }: ValidAuthorizationRequest,
+    sessionToken: string | undefined,
+  ): Promise<Session | null> {
+    if (prompts.includes('login') || prompts.includes('select_account')) {
+      return null;
+    }
+    const resumed = await this.sessions.resume(realm, sessionToken);
+    if (
+      !resumed ||
+      (maxAge !== null &&
+        resumed.session.isAuthenticationOlderThan(maxAge, this.clock.now()))
+    ) {
+      return null;
+    }
+    return resumed.session;
   }
 }

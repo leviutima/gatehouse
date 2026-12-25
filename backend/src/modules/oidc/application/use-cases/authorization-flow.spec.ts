@@ -25,6 +25,7 @@ import { PasswordAuthenticator } from '../../../users/application/services/passw
 import { InMemoryUserRepository } from '../../../users/testing/in-memory-user.repository.js';
 import { ConfigRealmIssuer } from '../../infrastructure/config-realm-issuer.js';
 import { InMemoryAuthorizationCodeRepository } from '../../testing/in-memory-authorization-code.repository.js';
+import { FakeEmailVerificationMailer } from '../../testing/fake-email-verification-mailer.js';
 import { AuthorizationCodeIssuer } from '../services/authorization-code-issuer.js';
 import { AuthorizationCompleter } from '../services/authorization-completer.js';
 import { AuthorizationRequestValidator } from '../services/authorization-request-validator.js';
@@ -45,6 +46,7 @@ describe('Authorization flow', () => {
   let authorize: AuthorizeUseCase;
   let signIn: SignInUseCase;
   let verify: VerifySecondFactorUseCase;
+  let verificationMailer: FakeEmailVerificationMailer;
   const encryptor = new FakeKeyEncryptor();
 
   const params = {
@@ -67,6 +69,7 @@ describe('Authorization flow', () => {
     const secrets = new SequentialSecretGenerator();
     const hasher = new FakeSecretHasher();
     clock = new ManualClock();
+    verificationMailer = new FakeEmailVerificationMailer();
 
     await clients.create({
       realmId: 'shop-id',
@@ -101,7 +104,12 @@ describe('Authorization flow', () => {
         }),
       ),
     );
-    authorize = new AuthorizeUseCase(validator, sessionManager, completer);
+    authorize = new AuthorizeUseCase(
+      validator,
+      sessionManager,
+      completer,
+      clock,
+    );
     const loginAttempts = new LoginAttempts(users, clock);
     const secondFactor = new SecondFactor(
       users,
@@ -122,6 +130,7 @@ describe('Authorization flow', () => {
       loginAttempts,
       sessionManager,
       completer,
+      verificationMailer,
     );
     signIn = new SignInUseCase(
       validator,
@@ -236,6 +245,122 @@ describe('Authorization flow', () => {
     );
     expect(location.searchParams.get('error')).toBe('invalid_request');
     expect(location.searchParams.get('state')).toBe('state-1');
+  });
+
+  describe('email verification', () => {
+    const attempt = () =>
+      signIn.execute({
+        device: UNKNOWN_DEVICE,
+        realmName: 'shop',
+        params,
+        credentials,
+      });
+
+    beforeEach(() =>
+      realms.update('shop-id', { emailVerificationRequired: true }),
+    );
+
+    it('holds users with an unverified email without starting a session', async () => {
+      await expect(attempt()).resolves.toMatchObject({
+        kind: 'email_unverified',
+        user: { email: 'ana@shop.example' },
+      });
+      expect(sessions.sessions).toHaveLength(0);
+      expect(codes.codes).toHaveLength(0);
+    });
+
+    it('lets in users with a verified email', async () => {
+      await users.update('user-1', { emailVerified: true });
+
+      await expect(attempt()).resolves.toMatchObject({ kind: 'signed_in' });
+    });
+
+    it('holds nobody when mail is not configured', async () => {
+      verificationMailer.enabled = false;
+
+      await expect(attempt()).resolves.toMatchObject({ kind: 'signed_in' });
+    });
+  });
+
+  describe('prompt and max_age', () => {
+    async function signedInToken(sessionToken?: string) {
+      const outcome = await signIn.execute({
+        device: UNKNOWN_DEVICE,
+        realmName: 'shop',
+        params,
+        credentials,
+        sessionToken,
+      });
+      return (outcome as Extract<typeof outcome, { kind: 'signed_in' }>)
+        .sessionToken;
+    }
+
+    const ask = (extra: Record<string, string>, sessionToken?: string) =>
+      authorize.execute({
+        realmName: 'shop',
+        params: { ...params, ...extra },
+        sessionToken,
+      });
+
+    async function answerTo(
+      extra: Record<string, string>,
+      sessionToken?: string,
+    ) {
+      const outcome = await ask(extra, sessionToken);
+      expect(outcome.kind).toBe('redirect');
+      return new URL((outcome as { location: string }).location).searchParams;
+    }
+
+    it.each(['login', 'select_account'])(
+      'shows the login page for prompt=%s even with a session',
+      async (prompt) => {
+        const token = await signedInToken();
+
+        expect((await ask({ prompt }, token)).kind).toBe('login_required');
+      },
+    );
+
+    it('answers prompt=none with a code when there is a session', async () => {
+      const token = await signedInToken();
+
+      expect((await answerTo({ prompt: 'none' }, token)).has('code')).toBe(
+        true,
+      );
+    });
+
+    it('answers prompt=none with login_required instead of a page', async () => {
+      const answer = await answerTo({ prompt: 'none' });
+
+      expect(answer.get('error')).toBe('login_required');
+      expect(answer.get('state')).toBe('state-1');
+      expect(answer.get('iss')).toBe(issuer);
+    });
+
+    it('asks for a login again once the last one is older than max_age', async () => {
+      const token = await signedInToken();
+      clock.advance(59);
+      expect((await ask({ max_age: '60' }, token)).kind).toBe('redirect');
+
+      clock.advance(1);
+      expect((await ask({ max_age: '60' }, token)).kind).toBe('login_required');
+      expect(
+        (await answerTo({ max_age: '60', prompt: 'none' }, token)).get('error'),
+      ).toBe('login_required');
+    });
+
+    it('renews the same session when the user signs in again', async () => {
+      const token = await signedInToken();
+      const [{ id }] = sessions.sessions;
+      clock.advance(60);
+
+      const renewed = await signedInToken(token);
+
+      expect(sessions.sessions).toEqual([
+        expect.objectContaining({ id, authTime: clock.now() }),
+      ]);
+      expect((await ask({ max_age: '60' }, renewed)).kind).toBe('redirect');
+      expect((await ask({}, token)).kind).toBe('login_required');
+    });
   });
 
   describe('second factor', () => {

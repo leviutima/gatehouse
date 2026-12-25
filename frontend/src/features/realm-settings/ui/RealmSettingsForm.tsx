@@ -190,6 +190,25 @@ export function RealmSettingsForm({ realm }: RealmSettingsFormProps) {
         </div>
       </SettingsSection>
       <SettingsSection
+        title={t('realms.settings.emailVerificationTitle')}
+        description={t('realms.settings.emailVerificationDescription')}
+      >
+        <div className="max-w-xl">
+          <WithTip
+            label={t('realms.settings.emailVerificationRequired')}
+            tip={t('tips.realm.emailVerificationRequired')}
+          >
+            <Switch
+              {...register('emailVerificationRequired')}
+              label={t('realms.settings.emailVerificationRequired')}
+            />
+          </WithTip>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {t('realms.settings.emailVerificationRequiredHelp')}
+          </p>
+        </div>
+      </SettingsSection>
+      <SettingsSection
         title={t('realms.settings.tokensTitle')}
         description={t('realms.settings.tokensDescription')}
       >

@@ -15,7 +15,7 @@ import {
   AuthorizationParams,
   AuthorizationRequestValidator,
 } from '../services/authorization-request-validator.js';
-import { LoginFinisher } from '../services/login-finisher.js';
+import { LoginFinisher, type LoginResult } from '../services/login-finisher.js';
 import type { RejectionReason } from '../rejection-reason.js';
 
 export interface SignInInput {
@@ -23,6 +23,7 @@ export interface SignInInput {
   params: AuthorizationParams;
   credentials: PasswordCredentials;
   device: SessionDevice;
+  sessionToken?: string;
 }
 
 export type SignInOutcome =
@@ -35,12 +36,7 @@ export type SignInOutcome =
       challengeToken: string;
       setup: OtpSetup | null;
     }
-  | {
-      kind: 'signed_in';
-      location: string;
-      realm: Realm;
-      sessionToken: string;
-    };
+  | LoginResult;
 
 @Injectable()
 export class SignInUseCase {
@@ -58,6 +54,7 @@ export class SignInUseCase {
     params,
     credentials,
     device,
+    sessionToken,
   }: SignInInput): Promise<SignInOutcome> {
     const outcome = await this.validator.validate(realmName, params);
     if (outcome.kind === 'rejected') {
@@ -100,10 +97,6 @@ export class SignInUseCase {
       };
     }
 
-    return {
-      kind: 'signed_in',
-      realm,
-      ...(await this.finisher.finish(request, user, ['pwd'], device)),
-    };
+    return this.finisher.finish(request, user, ['pwd'], device, sessionToken);
   }
 }

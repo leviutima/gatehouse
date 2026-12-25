@@ -61,6 +61,41 @@ export interface PasswordResetEmailModel {
   lifetimeMinutes: number;
 }
 
+export interface EmailUnverifiedPageModel {
+  locale: UiLocale;
+  realmDisplayName: string;
+  email: string;
+  lifetimeHours: number;
+  signInUrl: string;
+}
+
+export interface VerifyEmailPageModel {
+  locale: UiLocale;
+  realmDisplayName: string;
+  formAction: string;
+  csrfToken: string;
+  token: string;
+  email: string;
+}
+
+export interface EmailVerifiedPageModel {
+  locale: UiLocale;
+  realmDisplayName: string;
+  signInUrl: string;
+}
+
+export interface EmailVerificationInvalidPageModel {
+  locale: UiLocale;
+}
+
+export interface EmailVerificationEmailModel {
+  locale: UiLocale;
+  realmDisplayName: string;
+  username: string;
+  link: string;
+  lifetimeHours: number;
+}
+
 export interface EmailContent {
   subject: string;
   text: string;
@@ -121,4 +156,13 @@ export abstract class LoginTheme {
     model: PasswordResetInvalidPageModel,
   ): string;
   abstract passwordResetEmail(model: PasswordResetEmailModel): EmailContent;
+  abstract emailUnverifiedPage(model: EmailUnverifiedPageModel): string;
+  abstract verifyEmailPage(model: VerifyEmailPageModel): string;
+  abstract emailVerifiedPage(model: EmailVerifiedPageModel): string;
+  abstract emailVerificationInvalidPage(
+    model: EmailVerificationInvalidPageModel,
+  ): string;
+  abstract emailVerificationEmail(
+    model: EmailVerificationEmailModel,
+  ): EmailContent;
 }

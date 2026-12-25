@@ -229,8 +229,12 @@ O header `Cache-Control: public, max-age=300` desse endpoint permite que os serv
 | **`nonce`** | Valor aleatório que o app envia e que vai voltar dentro do `id_token`, para impedir que um `id_token` antigo seja reaproveitado. |
 | **`code_challenge`** / **`code_verifier`** | As duas metades do PKCE. O app envia o `code_challenge` (o SHA-256 do `code_verifier`) no `/auth` e o `code_verifier` no `/token`. |
 | **`code_challenge_method=S256`** | Diz que o `code_challenge` é um SHA-256. É o único método aceito; o `plain` é recusado. |
+| **`prompt`** | Como o app quer tratar a tela de login. `login` e `select_account` pedem um novo login mesmo com sessão; `none` proíbe qualquer tela e devolve `login_required` se não houver sessão. Outros valores, como `consent`, dão `invalid_request`. |
+| **`max_age`** | Idade máxima do login, em segundos. Se a senha foi digitada há mais tempo que isso, o Gatehouse pede de novo. |
+| **`login_required`** | Erro devolvido ao app quando ele pediu `prompt=none`, mas o usuário precisa fazer login. |
 | **`iss` na resposta** | O issuer do realm, enviado junto com o código na volta para o app (RFC 9207). Permite ao app confirmar que a resposta veio do IdP certo. |
 | **Sessão SSO** | O login guardado no navegador pelo cookie `GATEHOUSE_SESSION`, que leva só um valor aleatório; o banco guarda o hash. Enquanto a sessão vale, outros apps do mesmo realm entram sem pedir a senha de novo. |
+| **Novo login na mesma sessão** | Se o usuário digita a senha de novo, a sessão continua a mesma, com `auth_time` e cookie novos, e os outros apps seguem conectados. Se quem entra é outro usuário, a sessão anterior é encerrada. |
 | **Sessão ociosa** / **validade máxima** | A sessão cai se ficar sem uso por `sessionIdleTimeout` (30 min por padrão) ou, mesmo em uso, depois de `sessionMaxLifespan` (10 h por padrão). Os dois são configurados por realm. |
 | **CSRF** | Cross-Site Request Forgery: um site malicioso fazer o navegador enviar um formulário em nome do usuário. O formulário de login leva um token que precisa bater com o do cookie `GATEHOUSE_LOGIN_CSRF`. |
 | **Redirecionador aberto** | Um servidor que redireciona para qualquer endereço recebido na URL, o que um atacante usa para dar credibilidade a links de phishing. O `/auth` mostra uma página de erro, em vez de redirecionar, sempre que o client ou a `redirect_uri` não são reconhecidos. |
@@ -291,6 +295,7 @@ O header `Cache-Control: public, max-age=300` desse endpoint permite que os serv
 | **Código de recuperação** | Um dos 10 códigos de uso único entregues ao configurar o TOTP, para entrar sem o aplicativo. Só o hash é guardado. |
 | **`amr`** | Authentication Methods References: a claim do `id_token` que diz como o usuário se autenticou. |
 | **Redefinição de senha** | O link "Esqueci minha senha" envia um email com um link de uso único, válido por 15 minutos. Trocar a senha encerra todas as sessões e remove o bloqueio, mas o MFA continua sendo pedido. A resposta é igual quando a conta não existe. Cada usuário recebe no máximo um email por minuto; dentro desse intervalo, o link anterior continua valendo. |
+| **Verificação de email** | Com `emailVerificationRequired`, o realm só deixa entrar quem confirmou o email. Quem ainda não confirmou recebe, ao digitar a senha, um link de uso único válido por 24 horas, no máximo um por minuto. Precisa de SMTP: se ele for retirado depois, o Gatehouse deixa de exigir a verificação, em vez de trancar todos para fora. |
 | **Anonimizar** | Trocar os dados pessoais do usuário por valores sem significado e remover sessões, tokens, MFA e papéis. O registro continua existindo, mas não pode mais ser alterado. |
 | **Excluir** | Apagar o registro de vez. |
 
@@ -349,6 +354,8 @@ Respondem no formato `{ "statusCode": ..., "error": "...", "message": "..." }`.
 | **`unsupported_response_type`** | redirect | O `/auth` recebeu um `response_type` diferente de `code`. |
 | **`invalid_scope`** | redirect | O `/auth` recebeu um escopo fora de `openid`, `profile` e `email`. |
 | **`last_realm_admin`** | 409 | Desabilitar o usuário ou tirar o papel `admin` dele deixaria o realm sem nenhum admin habilitado. |
+| **`mail_not_configured`** | 409 | Tentativa de exigir a verificação de email sem um servidor SMTP. |
+| **`own_email_not_verified`** | 409 | Um admin tentou exigir a verificação de email no próprio realm sem ter o email verificado, e ficaria sem acesso. |
 | **`cannot_remove_yourself`** | 409 | Um admin tentou excluir ou anonimizar a própria conta. |
 | **`user_anonymized`** | 409 | O usuário foi anonimizado e não pode mais ser alterado. |
 | **`session_not_found`** | 404 | A sessão não existe para esse usuário. |
@@ -412,6 +419,4 @@ Termos que já aparecem em decisões, mas cujo fluxo ainda não existe.
 
 | Sigla / termo | O que é |
 |---|---|
-| **`prompt`** / **`max_age`** | Parâmetros do `/auth` para forçar um novo login (`prompt=login`), proibir a tela (`prompt=none`) ou limitar a idade do login. |
-| **Verificação de email** | Enviar um link para confirmar que o email pertence ao usuário. |
 | **Console da conta** | Uma tela para o próprio usuário trocar a senha, configurar o MFA e encerrar sessões. |

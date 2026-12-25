@@ -5,19 +5,22 @@ import { ClientRepository } from '../../../clients/domain/repositories/client.re
 import type { Realm } from '../../../realms/domain/entities/realm.entity.js';
 import { RealmRepository } from '../../../realms/domain/repositories/realm.repository.js';
 import { parseScope } from '../../domain/scope.js';
+import { parsePrompts, type Prompt } from '../../domain/prompt.js';
 import type { RejectionReason } from '../rejection-reason.js';
 
 const CODE_CHALLENGE_METHOD = 'S256';
 const S256_CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const MAX_STATE_LENGTH = 512;
 const MAX_NONCE_LENGTH = 255;
+const MAX_AGE_PATTERN = /^\d{1,9}$/;
 const JWK_THUMBPRINT_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 export type AuthorizationErrorCode =
   | 'invalid_request'
   | 'unauthorized_client'
   | 'unsupported_response_type'
-  | 'invalid_scope';
+  | 'invalid_scope'
+  | 'login_required';
 
 export interface ValidAuthorizationRequest {
   realm: Realm;
@@ -28,6 +31,8 @@ export interface ValidAuthorizationRequest {
   codeChallenge: string;
   nonce: string | null;
   dpopJkt: string | null;
+  prompts: readonly Prompt[];
+  maxAge: number | null;
 }
 
 export type AuthorizationRequestOutcome =
@@ -138,6 +143,14 @@ export class AuthorizationRequestValidator {
         'dpop_jkt is not a SHA-256 JWK thumbprint',
       );
     }
+    const prompts = parsePrompts(single(params.prompt));
+    if (!prompts) {
+      return fail('invalid_request', 'The prompt value is not supported');
+    }
+    const maxAge = single(params.max_age) ?? null;
+    if (maxAge !== null && !MAX_AGE_PATTERN.test(maxAge)) {
+      return fail('invalid_request', 'max_age must be a number of seconds');
+    }
 
     return {
       kind: 'valid',
@@ -150,6 +163,8 @@ export class AuthorizationRequestValidator {
         codeChallenge,
         nonce,
         dpopJkt,
+        prompts,
+        maxAge: maxAge === null ? null : Number(maxAge),
       },
     };
   }

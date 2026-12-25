@@ -170,6 +170,8 @@ export class PrismaUserRepository extends UserRepository {
         refreshTokens: { deleteMany: {} },
         recoveryCodes: { deleteMany: {} },
         loginChallenges: { deleteMany: {} },
+        passwordResetTokens: { deleteMany: {} },
+        emailVerificationTokens: { deleteMany: {} },
         roles: { deleteMany: {} },
       },
     });

@@ -2,6 +2,7 @@ import { TEST_NOW } from '../../../shared/testing/test-clock.js';
 import { Session } from '../domain/entities/session.entity.js';
 import {
   CreateSessionData,
+  RenewSessionData,
   SessionRepository,
   UserSession,
 } from '../domain/repositories/session.repository.js';
@@ -44,6 +45,17 @@ export class InMemorySessionRepository extends SessionRepository {
     });
     this.sessions.push(session);
     return Promise.resolve(session);
+  }
+
+  renew(id: string, data: RenewSessionData): Promise<Session | null> {
+    const index = this.sessions.findIndex((session) => session.id === id);
+    if (index < 0) {
+      return Promise.resolve(null);
+    }
+    const { realmId, userId, createdAt } = this.sessions[index];
+    const renewed = new Session({ id, realmId, userId, createdAt, ...data });
+    this.sessions[index] = renewed;
+    return Promise.resolve(renewed);
   }
 
   touch(id: string, lastSeenAt: Date): Promise<void> {

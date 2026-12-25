@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Principal } from '../../../../shared/application/auth/principal.js';
+import { MailNotConfiguredError } from '../../../../shared/application/mail/mail-not-configured.error.js';
+import { MailSender } from '../../../../shared/application/mail/mail-sender.js';
 import type { Realm } from '../../../realms/domain/entities/realm.entity.js';
 import { MasterRealmCannotBeDisabledError } from '../../../realms/domain/errors/master-realm-cannot-be-disabled.error.js';
 import { assertValidRealmSettings } from '../../../realms/domain/realm-settings.js';
@@ -8,6 +10,8 @@ import {
   UpdateRealmData,
 } from '../../../realms/domain/repositories/realm.repository.js';
 import { AdminAuthorizer } from '../../../roles/application/services/admin-authorizer.js';
+import { UserRepository } from '../../../users/domain/repositories/user.repository.js';
+import { OwnEmailNotVerifiedError } from '../errors/own-email-not-verified.error.js';
 import { RealmStatusRequiresGlobalAdminError } from '../errors/realm-status-requires-global-admin.error.js';
 import { RealmResourceFinder } from '../services/realm-resource-finder.js';
 
@@ -23,6 +27,8 @@ export class UpdateRealmUseCase {
     private readonly finder: RealmResourceFinder,
     private readonly realms: RealmRepository,
     private readonly authorizer: AdminAuthorizer,
+    private readonly users: UserRepository,
+    private readonly mail: MailSender,
   ) {}
 
   async execute({
@@ -41,6 +47,10 @@ export class UpdateRealmUseCase {
       }
     }
 
+    if (changes.emailVerificationRequired && !realm.emailVerificationRequired) {
+      await this.assertCanRequireVerification(actor, realm);
+    }
+
     const displayName = changes.displayName?.trim();
     assertValidRealmSettings({
       name: realm.name,
@@ -57,5 +67,21 @@ export class UpdateRealmUseCase {
     });
 
     return this.realms.update(realm.id, { ...changes, displayName });
+  }
+
+  private async assertCanRequireVerification(
+    actor: Principal,
+    realm: Realm,
+  ): Promise<void> {
+    if (!this.mail.enabled) {
+      throw new MailNotConfiguredError();
+    }
+    if (actor.realm !== realm.name) {
+      return;
+    }
+    const user = await this.users.findById(realm.id, actor.subject);
+    if (user && !user.emailVerified) {
+      throw new OwnEmailNotVerifiedError();
+    }
   }
 }

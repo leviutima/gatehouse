@@ -18,6 +18,7 @@ export interface RealmProps {
   maxLoginFailures: number;
   lockoutDuration: number;
   otpRequired: boolean;
+  emailVerificationRequired: boolean;
   keyRotationDays: number | null;
   createdAt: Date;
   updatedAt: Date;
@@ -37,6 +38,7 @@ export class Realm {
   readonly maxLoginFailures: number;
   readonly lockoutDuration: number;
   readonly otpRequired: boolean;
+  readonly emailVerificationRequired: boolean;
   readonly keyRotationDays: number | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
@@ -55,6 +57,7 @@ export class Realm {
     this.maxLoginFailures = props.maxLoginFailures;
     this.lockoutDuration = props.lockoutDuration;
     this.otpRequired = props.otpRequired;
+    this.emailVerificationRequired = props.emailVerificationRequired;
     this.keyRotationDays = props.keyRotationDays;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;

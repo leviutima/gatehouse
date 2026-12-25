@@ -39,6 +39,10 @@ export class Session {
     this.createdAt = props.createdAt;
   }
 
+  isAuthenticationOlderThan(maxAgeSeconds: number, now: Date): boolean {
+    return now.getTime() - this.authTime.getTime() >= maxAgeSeconds * 1000;
+  }
+
   isActiveAt(now: Date, idleTimeoutSeconds: number): boolean {
     const idleDeadline = this.lastSeenAt.getTime() + idleTimeoutSeconds * 1000;
     return (

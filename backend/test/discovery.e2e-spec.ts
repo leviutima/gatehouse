@@ -44,6 +44,7 @@ describe('OpenID Provider configuration (e2e)', () => {
       code_challenge_methods_supported: ['S256'],
       dpop_signing_alg_values_supported: ['ES256'],
       id_token_signing_alg_values_supported: ['ES256'],
+      prompt_values_supported: ['none', 'login', 'select_account'],
       scopes_supported: ['openid', 'profile', 'email'],
       token_endpoint_auth_methods_supported: [
         'client_secret_basic',

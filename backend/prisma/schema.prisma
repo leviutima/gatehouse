@@ -32,22 +32,23 @@ enum SigningKeyStatus {
 }
 
 model Realm {
-  id                  String          @id @default(uuid(7)) @db.Uuid
-  name                String          @unique
-  displayName         String          @map("display_name")
-  enabled             Boolean         @default(true)
-  loginIdentifier     LoginIdentifier @default(USERNAME_OR_EMAIL) @map("login_identifier")
-  passwordMinLength   Int             @default(12) @map("password_min_length")
-  accessTokenLifespan Int             @default(300) @map("access_token_lifespan")
-  sessionIdleTimeout  Int             @default(1800) @map("session_idle_timeout")
-  sessionMaxLifespan  Int             @default(36000) @map("session_max_lifespan")
-  bruteForceProtected Boolean         @default(true) @map("brute_force_protected")
-  maxLoginFailures    Int             @default(5) @map("max_login_failures")
-  lockoutDuration     Int             @default(900) @map("lockout_duration")
-  otpRequired         Boolean         @default(false) @map("otp_required")
-  keyRotationDays     Int?            @default(90) @map("key_rotation_days")
-  createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt           DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+  id                        String          @id @default(uuid(7)) @db.Uuid
+  name                      String          @unique
+  displayName               String          @map("display_name")
+  enabled                   Boolean         @default(true)
+  loginIdentifier           LoginIdentifier @default(USERNAME_OR_EMAIL) @map("login_identifier")
+  passwordMinLength         Int             @default(12) @map("password_min_length")
+  accessTokenLifespan       Int             @default(300) @map("access_token_lifespan")
+  sessionIdleTimeout        Int             @default(1800) @map("session_idle_timeout")
+  sessionMaxLifespan        Int             @default(36000) @map("session_max_lifespan")
+  bruteForceProtected       Boolean         @default(true) @map("brute_force_protected")
+  maxLoginFailures          Int             @default(5) @map("max_login_failures")
+  lockoutDuration           Int             @default(900) @map("lockout_duration")
+  otpRequired               Boolean         @default(false) @map("otp_required")
+  emailVerificationRequired Boolean         @default(false) @map("email_verification_required")
+  keyRotationDays           Int?            @default(90) @map("key_rotation_days")
+  createdAt                 DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                 DateTime        @updatedAt @map("updated_at") @db.Timestamptz
 
   users               User[]
   clients             Client[]
@@ -76,14 +77,15 @@ model User {
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
-  realm               Realm                @relation(fields: [realmId], references: [id], onDelete: Cascade)
-  roles               UserRole[]
-  sessions            Session[]
-  authorizationCodes  AuthorizationCode[]
-  refreshTokens       RefreshToken[]
-  recoveryCodes       RecoveryCode[]
-  loginChallenges     LoginChallenge[]
-  passwordResetTokens PasswordResetToken[]
+  realm                   Realm                    @relation(fields: [realmId], references: [id], onDelete: Cascade)
+  roles                   UserRole[]
+  sessions                Session[]
+  authorizationCodes      AuthorizationCode[]
+  refreshTokens           RefreshToken[]
+  recoveryCodes           RecoveryCode[]
+  loginChallenges         LoginChallenge[]
+  passwordResetTokens     PasswordResetToken[]
+  emailVerificationTokens EmailVerificationToken[]
 
   @@unique([realmId, username])
   @@unique([realmId, email])
@@ -306,4 +308,20 @@ model PasswordResetToken {
 
   @@index([expiresAt])
   @@map("password_reset_tokens")
+}
+
+model EmailVerificationToken {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  realmId   String   @map("realm_id") @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  email     String   @db.Citext
+  tokenHash String   @unique @map("token_hash")
+  returnTo  String   @map("return_to")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [realmId, userId], references: [realmId, id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("email_verification_tokens")
 }
