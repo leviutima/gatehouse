@@ -26,12 +26,6 @@ export const users = {
     email: 'E-mail',
     status: 'Status',
     unverified: 'Não verificado',
-    pages: 'Páginas',
-    first: 'Primeira',
-    previous: 'Anterior',
-    next: 'Próxima',
-    last: 'Última',
-    pageOf: 'Página {{page, number}} de {{pages, number}}',
   },
   create: {
     title: 'Novo usuário',
@@ -42,6 +36,7 @@ export const users = {
     failed: 'Não foi possível criar o usuário.',
   },
   page: {
+    activity: 'Ver atividade',
     loading: 'Carregando usuário…',
     notFound: 'Este realm não tem esse usuário.',
     loadFailed: 'Não foi possível carregar o usuário.',

@@ -10,6 +10,7 @@ export const shell = {
     user: 'Usuário',
     settings: 'Configurações',
     keys: 'Chaves',
+    audit: 'Auditoria',
     allRealms: 'Todos os realms',
     realmNav: 'Realm',
     breadcrumb: 'Trilha de navegação',

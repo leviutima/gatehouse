@@ -11,6 +11,7 @@ import { ClientPage } from '@/pages/client'
 import { ClientsPage } from '@/pages/clients'
 import { NewClientPage } from '@/pages/new-client'
 import { NewUserPage } from '@/pages/new-user'
+import { RealmAuditPage } from '@/pages/realm-audit'
 import { RealmRolesPage } from '@/pages/realm-roles'
 import { RealmSettingsPage } from '@/pages/realm-settings'
 import { SigningKeysPage } from '@/pages/signing-keys'
@@ -94,6 +95,12 @@ export function UserRoute() {
 export function RealmSettingsRoute() {
   const { realm } = useParams({ from: '/realms/$realm/settings' })
   return <RealmSettingsPage realm={realm} />
+}
+
+export function RealmAuditRoute() {
+  const { realm } = useParams({ from: '/realms/$realm/audit' })
+  const { page, category, userId } = useSearch({ from: '/realms/$realm/audit' })
+  return <RealmAuditPage realm={realm} page={page ?? 1} category={category} userId={userId} />
 }
 
 export function SigningKeysRoute() {

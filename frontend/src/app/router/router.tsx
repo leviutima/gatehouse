@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
 import { z } from 'zod'
+import { auditCategories } from '@/entities/audit-event'
 import type { SessionUser } from '@/entities/session'
 import { NewRealmPage } from '@/pages/new-realm'
 import { RealmsPage } from '@/pages/realms'
@@ -16,6 +17,7 @@ import {
   NewClientRoute,
   NewUserRoute,
   NotFound,
+  RealmAuditRoute,
   RealmLayoutRoute,
   RealmRolesRoute,
   RealmSettingsRoute,
@@ -158,6 +160,20 @@ const signingKeysRoute = createRoute({
   component: SigningKeysRoute,
 })
 
+const auditSearchSchema = z.object({
+  page: z.number().int().min(1).optional().catch(undefined),
+  category: z.enum(auditCategories).optional().catch(undefined),
+  userId: z.uuid().optional().catch(undefined),
+})
+
+const realmAuditRoute = createRoute({
+  getParentRoute: () => realmRoute,
+  path: 'audit',
+  staticData: { crumb: (_params, t) => t('shell.nav.audit') },
+  validateSearch: (search) => auditSearchSchema.parse(search),
+  component: RealmAuditRoute,
+})
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   realmsRoute.addChildren([
@@ -169,6 +185,7 @@ const routeTree = rootRoute.addChildren([
       clientsRoute.addChildren([clientsIndexRoute, newClientRoute, clientRoute]),
       usersRoute.addChildren([usersIndexRoute, newUserRoute, userRoute]),
       signingKeysRoute,
+      realmAuditRoute,
       realmSettingsRoute,
     ]),
   ]),
