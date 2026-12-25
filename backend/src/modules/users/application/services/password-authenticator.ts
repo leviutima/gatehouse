@@ -38,15 +38,7 @@ export class PasswordAuthenticator {
       return null;
     }
 
-    const valid = await this.passwordHasher.verify(user.passwordHash, password);
-    if (this.attempts.isLocked(realm, user)) {
-      return null;
-    }
-    if (!valid) {
-      await this.attempts.failed(realm, user);
-      return null;
-    }
-    if (!user.enabled) {
+    if (!(await this.confirm(realm, user, password)) || !user.enabled) {
       return null;
     }
 
@@ -56,6 +48,20 @@ export class PasswordAuthenticator {
       });
     }
     return user;
+  }
+
+  async confirm(realm: Realm, user: User, password: string): Promise<boolean> {
+    if (Array.from(password).length > PASSWORD_MAX_LENGTH) {
+      return false;
+    }
+    const valid = await this.passwordHasher.verify(user.passwordHash, password);
+    if (this.attempts.isLocked(realm, user)) {
+      return false;
+    }
+    if (!valid) {
+      await this.attempts.failed(realm, user);
+    }
+    return valid;
   }
 
   private decoy(): Promise<string> {
