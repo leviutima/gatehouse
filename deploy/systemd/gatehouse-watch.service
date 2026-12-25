@@ -1,0 +1,10 @@
+[Unit]
+Description=Check Gatehouse and alert the phone
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=levi-utima
+ExecStart=/opt/gatehouse/watch.sh
+TimeoutStartSec=2min
