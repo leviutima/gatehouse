@@ -295,7 +295,8 @@ O header `Cache-Control: public, max-age=300` desse endpoint permite que os serv
 | **`amr`** | Authentication Methods References: a claim do `id_token` que diz como o usuário se autenticou. |
 | **Redefinição de senha** | O link "Esqueci minha senha" envia um email com um link de uso único, válido por 15 minutos. Trocar a senha encerra todas as sessões e remove o bloqueio, mas o MFA continua sendo pedido. A resposta é igual quando a conta não existe. Cada usuário recebe no máximo um email por minuto; dentro desse intervalo, o link anterior continua valendo. |
 | **Verificação de email** | Com `emailVerificationRequired`, o realm só deixa entrar quem confirmou o email. Quem ainda não confirmou recebe, ao digitar a senha, um link de uso único válido por 24 horas, no máximo um por minuto. Precisa de SMTP: se ele for retirado depois, o Gatehouse deixa de exigir a verificação, em vez de trancar todos para fora. |
-| **Console da conta** | A tela em `/account/{realm}`, no mesmo endereço do console, em que o próprio usuário troca a senha, ativa ou desativa o MFA, gera novos códigos de recuperação e encerra as suas sessões. Trocar a senha e mexer no MFA pedem a senha atual, e errá-la conta para o bloqueio. Trocar a senha encerra as outras sessões e mantém a atual. |
+| **Console da conta** | A tela em `/account/{realm}`, no mesmo endereço do console, em que o próprio usuário troca o email e a senha, ativa ou desativa o MFA, gera novos códigos de recuperação e encerra as suas sessões. Trocar o email ou a senha e mexer no MFA pedem a senha atual, e errá-la conta para o bloqueio. Trocar a senha encerra as outras sessões e mantém a atual. |
+| **Troca de email** | O usuário pede a troca na tela da conta, e o Gatehouse envia um link ao novo endereço. O email só muda quando o link é confirmado, em até 24 horas; o endereço antigo recebe um aviso, e links de redefinição de senha pendentes deixam de valer. Num realm que faz login por email, o nome de usuário muda junto. Se outra conta já usa o endereço, a resposta é a mesma, mas o link não funciona. Precisa de um servidor SMTP. |
 | **Client `account-console`** | O client público por onde a tela da conta faz login. Todo realm ganha o seu na criação ou quando o backend inicia, desde que `GATEHOUSE_ADMIN_CONSOLE_URL` esteja definida. Não pode ser excluído, mas desabilitá-lo desliga a tela naquele realm. |
 | **API da conta** | As rotas em `/realms/{realm}/account`. Só aceitam o token de um usuário daquele realm emitido para o `account-console`, e só alcançam a conta do próprio usuário. |
 | **Anonimizar** | Trocar os dados pessoais do usuário por valores sem significado e remover sessões, tokens, MFA e papéis. O registro continua existindo, mas não pode mais ser alterado. |
@@ -363,6 +364,8 @@ Respondem no formato `{ "statusCode": ..., "error": "...", "message": "..." }`.
 | **`session_not_found`** | 404 | A sessão não existe para esse usuário. |
 | **`protected_client`** | 409 | Tentativa de excluir o client `admin-console` do `master` ou o `account-console` de um realm, por onde o console e a tela da conta fazem login. |
 | **`wrong_password`** | 422 | A senha atual enviada à API da conta está errada. |
+| **`email_unchanged`** | 409 | O novo email é o que a conta já tem, e ele já está verificado. |
+| **`email_link_too_soon`** | 409 | Um link de verificação foi enviado a esse usuário há menos de um minuto. |
 | **`account_locked`** | 409 | A conta está bloqueada por excesso de tentativas, então a API da conta não aceita senha nem código. |
 | **`invalid_otp_code`** | 422 | O código do app autenticador não confere ao ativar o MFA. |
 | **`otp_setup_expired`** | 409 | A ativação do MFA passou de 10 minutos ou o `setupToken` não é válido. |

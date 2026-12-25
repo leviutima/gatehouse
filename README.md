@@ -14,7 +14,7 @@ Provedor de identidade (IdP) com login único, no estilo do Keycloak. Os usuári
 - **DPoP**, revogação e introspecção de tokens.
 - **Rotação** automática e manual das chaves de assinatura.
 - **Console de administração** para realms, clients, usuários, papéis, sessões e chaves.
-- **Tela da conta** para cada usuário trocar a senha, configurar a verificação em duas etapas e encerrar sessões.
+- **Tela da conta** para cada usuário trocar o email e a senha, configurar a verificação em duas etapas e encerrar sessões.
 
 ## Rodar com Docker
 
