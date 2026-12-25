@@ -8,6 +8,7 @@ export const EmailVerificationTokenMapper = {
       realmId: row.realmId,
       userId: row.userId,
       email: row.email,
+      replacesEmail: row.replacesEmail,
       tokenHash: row.tokenHash,
       returnTo: row.returnTo,
       expiresAt: row.expiresAt,
