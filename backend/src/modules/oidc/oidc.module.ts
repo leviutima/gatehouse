@@ -142,6 +142,6 @@ import { ThemedPasswordResetMailer } from './presentation/login/themed-password-
     GetDiscoveryDocumentUseCase,
     LoginCookies,
   ],
-  exports: [TokenVerifier],
+  exports: [TokenVerifier, SendEmailVerificationUseCase],
 })
 export class OidcModule {}

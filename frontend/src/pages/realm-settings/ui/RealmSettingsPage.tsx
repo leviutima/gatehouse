@@ -4,6 +4,7 @@ import { useRealmQuery } from '@/entities/realm'
 import { DeleteRealm } from '@/features/removal/delete-realm'
 import { RealmSettingsForm } from '@/features/realm-settings'
 import { PageHeader, SettingsSection } from '@/shared/ui'
+import { AccountAddress } from './AccountAddress.tsx'
 
 interface RealmSettingsPageProps {
   realm: string
@@ -23,6 +24,7 @@ export function RealmSettingsPage({ realm }: RealmSettingsPageProps) {
         description={t(`realms.settings.description.${data.loginIdentifier}`)}
       />
       <RealmSettingsForm key={data.id} realm={data} />
+      <AccountAddress realm={data.name} />
       <SettingsSection
         title={t('realms.delete.title')}
         description={t('realms.delete.description')}

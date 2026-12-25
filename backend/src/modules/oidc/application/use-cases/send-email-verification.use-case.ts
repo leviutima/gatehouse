@@ -20,6 +20,7 @@ export interface SendEmailVerificationInput {
   user: User;
   returnTo: string;
   locale: UiLocale;
+  requestedEmail?: string;
 }
 
 @Injectable()
@@ -40,7 +41,9 @@ export class SendEmailVerificationUseCase {
     user,
     returnTo,
     locale,
-  }: SendEmailVerificationInput): Promise<void> {
+    requestedEmail,
+  }: SendEmailVerificationInput): Promise<boolean> {
+    const email = requestedEmail ?? user.email;
     const now = this.clock.now();
     await this.tokens.deleteExpired(now);
 
@@ -49,7 +52,8 @@ export class SendEmailVerificationUseCase {
       {
         realmId: realm.id,
         userId: user.id,
-        email: user.email,
+        email,
+        replacesEmail: email === user.email ? null : user.email,
         tokenHash: this.secretHasher.hash(token),
         returnTo,
         createdAt: now,
@@ -60,18 +64,19 @@ export class SendEmailVerificationUseCase {
       new Date(now.getTime() - EMAIL_VERIFICATION_COOLDOWN_SECONDS * 1000),
     );
     if (!issued) {
-      return;
+      return false;
     }
 
     const query = new URLSearchParams({ token, ui_locales: locale });
     this.mailer
       .send({
-        to: user.email,
+        to: email,
         locale,
         realmDisplayName: realm.displayName,
         username: user.username,
         link: `${this.issuer.forRealm(realm.name)}${EMAIL_VERIFICATION_PATH}?${query.toString()}`,
         lifetimeHours: EMAIL_VERIFICATION_LIFETIME_HOURS,
+        requestedByUser: requestedEmail !== undefined,
       })
       .catch((error: unknown) => {
         this.logger.error(
@@ -79,5 +84,6 @@ export class SendEmailVerificationUseCase {
           error instanceof Error ? error.stack : String(error),
         );
       });
+    return true;
   }
 }

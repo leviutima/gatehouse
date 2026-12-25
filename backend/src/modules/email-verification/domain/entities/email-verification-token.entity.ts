@@ -3,6 +3,7 @@ export interface EmailVerificationTokenProps {
   realmId: string;
   userId: string;
   email: string;
+  replacesEmail: string | null;
   tokenHash: string;
   returnTo: string;
   expiresAt: Date;
@@ -14,6 +15,7 @@ export class EmailVerificationToken {
   readonly realmId: string;
   readonly userId: string;
   readonly email: string;
+  readonly replacesEmail: string | null;
   readonly tokenHash: string;
   readonly returnTo: string;
   readonly expiresAt: Date;
@@ -24,10 +26,16 @@ export class EmailVerificationToken {
     this.realmId = props.realmId;
     this.userId = props.userId;
     this.email = props.email;
+    this.replacesEmail = props.replacesEmail;
     this.tokenHash = props.tokenHash;
     this.returnTo = props.returnTo;
     this.expiresAt = props.expiresAt;
     this.createdAt = props.createdAt;
+  }
+
+  isFor(currentEmail: string): boolean {
+    const expected = this.replacesEmail ?? this.email;
+    return expected.toLowerCase() === currentEmail.toLowerCase();
   }
 
   isExpiredAt(now: Date): boolean {

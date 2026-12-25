@@ -24,10 +24,13 @@ export const apiErrors = {
     'O seu próprio e-mail ainda não foi verificado, e você perderia o acesso a este realm. Marque-o como verificado na sua página de usuário antes.',
   last_realm_admin: 'Esta alteração deixaria o realm sem nenhum admin habilitado.',
   wrong_password: 'A senha atual está errada.',
+  email_unchanged: 'Este já é o e-mail confirmado da sua conta.',
+  email_link_too_soon: 'Um link foi enviado há menos de um minuto. Espere um pouco e tente de novo.',
   account_locked: 'Muitas tentativas erradas seguidas. Espere alguns minutos e tente de novo.',
   invalid_otp_code: 'O código está errado ou expirou. Digite o que o app mostra agora.',
   otp_setup_expired: 'A ativação demorou demais. Cancele e comece de novo.',
   otp_already_configured: 'A conta já tem um app autenticador.',
+  otp_not_configured: 'A conta não tem um app autenticador.',
   otp_required_by_realm: 'A verificação em duas etapas é obrigatória aqui, então não pode ser desativada.',
   realm_status_requires_global_admin:
     'Apenas um admin do realm master pode habilitar ou desabilitar um realm.',

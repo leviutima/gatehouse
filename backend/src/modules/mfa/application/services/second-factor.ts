@@ -89,19 +89,19 @@ export class SecondFactor {
       return null;
     }
 
-    const codes = Array.from({ length: RECOVERY_CODE_COUNT }, () =>
-      recoveryCodeFromBytes(randomBytes(RECOVERY_CODE_BYTES)),
-    );
-    await this.transactions.run(async () => {
+    return this.transactions.run(async () => {
       await this.users.enrollOtp(user.id, encryptedSecret);
       await this.users.consumeOtpStep(user.id, step);
-      await this.recoveryCodes.replaceAll(
-        realm.id,
-        user.id,
-        codes.map((recoveryCode) => this.hashRecoveryCode(recoveryCode)),
-      );
+      return this.replaceRecoveryCodes(realm, user);
     });
-    return codes;
+  }
+
+  renewRecoveryCodes(realm: Realm, user: User): Promise<string[]> {
+    return this.transactions.run(() => this.replaceRecoveryCodes(realm, user));
+  }
+
+  recoveryCodesLeft(user: User): Promise<number> {
+    return this.recoveryCodes.countUnused(user.id);
   }
 
   async reset(user: User): Promise<void> {
@@ -109,6 +109,21 @@ export class SecondFactor {
       await this.users.removeOtp(user.id);
       await this.recoveryCodes.deleteAll(user.id);
     });
+  }
+
+  private async replaceRecoveryCodes(
+    realm: Realm,
+    user: User,
+  ): Promise<string[]> {
+    const codes = Array.from({ length: RECOVERY_CODE_COUNT }, () =>
+      recoveryCodeFromBytes(randomBytes(RECOVERY_CODE_BYTES)),
+    );
+    await this.recoveryCodes.replaceAll(
+      realm.id,
+      user.id,
+      codes.map((recoveryCode) => this.hashRecoveryCode(recoveryCode)),
+    );
+    return codes;
   }
 
   private async matchesOtp(user: User, code: string): Promise<boolean> {

@@ -67,7 +67,11 @@ export class EmailVerificationController {
       );
     }
 
-    const outcome = await this.verifyEmail.execute({ realmName, token });
+    const outcome = await this.verifyEmail.execute({
+      realmName,
+      token,
+      locale: pageLocale(request),
+    });
     if (outcome.kind === 'invalid') {
       return this.sendInvalid(request, response);
     }
@@ -78,6 +82,7 @@ export class EmailVerificationController {
         locale: pageLocale(request),
         realmDisplayName: outcome.realm.displayName,
         signInUrl: outcome.returnTo,
+        changed: outcome.changed,
       }),
     );
   }

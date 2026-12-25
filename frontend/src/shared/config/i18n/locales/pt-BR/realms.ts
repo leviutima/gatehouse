@@ -66,6 +66,12 @@ export const realms = {
     failed: 'Não foi possível excluir o realm.',
     master: 'O realm master guarda os admins do Gatehouse e não pode ser excluído.',
   },
+  accountPage: {
+    title: 'Tela da conta',
+    description: 'Onde cada usuário do realm cuida do próprio e-mail, da senha, do MFA e das sessões.',
+    copy: 'Copiar o endereço da tela da conta',
+    hint: 'Envie este endereço aos usuários. Para desligar a tela neste realm, desabilite o client account-console.',
+  },
   settings: {
     title: 'Configurações',
     description: {

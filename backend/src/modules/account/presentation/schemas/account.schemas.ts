@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { UI_LOCALES } from '../../../oidc/application/ui-locales.js';
 import { qrCodeShape } from '../../../../shared/presentation/qr/qr-code-shape.js';
-import type { Account } from '../../application/services/account-finder.js';
+import type { AccountDetails } from '../../application/use-cases/get-account.use-case.js';
 import type { StartedOtpSetup } from '../../application/use-cases/start-otp-setup.use-case.js';
 
 export const accountResponseSchema = z.object({
@@ -8,24 +9,37 @@ export const accountResponseSchema = z.object({
   username: z.string(),
   email: z.string(),
   emailVerified: z.boolean(),
+  canChangeEmail: z.boolean().meta({
+    description: 'False when Gatehouse has no SMTP server to send the link.',
+  }),
   otpConfigured: z.boolean(),
   otpRequired: z.boolean().meta({
     description:
       'Whether the realm requires two-step verification, so it cannot be turned off.',
+  }),
+  recoveryCodesLeft: z.number().int().meta({
+    description: 'Recovery codes that were not used yet.',
   }),
   passwordMinLength: z.number().int(),
 });
 
 export type AccountResponse = z.infer<typeof accountResponseSchema>;
 
-export function toAccountResponse({ realm, user }: Account): AccountResponse {
+export function toAccountResponse({
+  realm,
+  user,
+  recoveryCodesLeft,
+  canChangeEmail,
+}: AccountDetails): AccountResponse {
   return {
     realmDisplayName: realm.displayName,
     username: user.username,
     email: user.email,
     emailVerified: user.emailVerified,
+    canChangeEmail,
     otpConfigured: user.hasOtp,
     otpRequired: realm.otpRequired,
+    recoveryCodesLeft,
     passwordMinLength: realm.passwordPolicy.minLength,
   };
 }
@@ -36,6 +50,16 @@ export const changePasswordSchema = z.object({
 });
 
 export type ChangePasswordRequest = z.infer<typeof changePasswordSchema>;
+
+export const changeEmailSchema = z.object({
+  currentPassword: z.string().min(1),
+  newEmail: z.email(),
+  locale: z.enum(UI_LOCALES).optional().meta({
+    description: 'Language of the emails and pages of this change.',
+  }),
+});
+
+export type ChangeEmailRequest = z.infer<typeof changeEmailSchema>;
 
 export const currentPasswordSchema = z.object({
   currentPassword: z.string().min(1),

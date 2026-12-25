@@ -338,6 +338,7 @@ describe('DefaultLoginTheme', () => {
         realmDisplayName: '<Shop>',
         username: 'ana',
         link: 'https://auth.example.com/verify-email?token=a&b',
+        requestedByUser: false,
         lifetimeHours: 24,
       });
 
