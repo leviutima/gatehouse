@@ -33,6 +33,7 @@ export const realmSettingsFormSchema = z
     maxLoginFailures: numberInput,
     lockoutMinutes: numberInput,
     otpRequired: z.boolean(),
+    emailVerificationRequired: z.boolean(),
     keyRotationEnabled: z.boolean(),
     keyRotationDays: numberInput,
   })
@@ -84,6 +85,7 @@ export function realmSettingsFormValues(realm: Realm): RealmSettingsFormValues {
     maxLoginFailures: realm.maxLoginFailures,
     lockoutMinutes: secondsToMinutes(realm.lockoutDuration),
     otpRequired: realm.otpRequired,
+    emailVerificationRequired: realm.emailVerificationRequired,
     keyRotationEnabled: realm.keyRotationDays !== null,
     keyRotationDays: realm.keyRotationDays ?? DEFAULT_KEY_ROTATION_DAYS,
   }

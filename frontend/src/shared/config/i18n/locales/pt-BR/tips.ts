@@ -33,6 +33,8 @@ export const tips = {
       'Por quanto tempo a conta fica bloqueada, em minutos. Bloqueios longos atrasam mais o atacante, mas o usuário legítimo espera mais; um admin pode desbloquear antes pela página do usuário.',
     otpRequired:
       'Obriga todo usuário do realm a usar um app autenticador (TOTP), como Google Authenticator, Authy ou 1Password. Mesmo com a senha vazada, ninguém entra sem o celular do usuário. No primeiro login o usuário escaneia um QR code e recebe 10 códigos de recuperação de uso único.',
+    emailVerificationRequired:
+      'Só deixa entrar quem confirmou o e-mail. Precisa de um servidor SMTP configurado no Gatehouse. Antes de ligar, confira o e-mail dos outros admins do realm: quem não conseguir abrir o link fica sem acesso até alguém marcar o e-mail como verificado na página do usuário.',
     accessTokenLifespan:
       'Por quantos segundos as APIs aceitam um access token. Validades curtas (5 a 15 minutos) limitam o estrago de um token vazado e fazem mudanças de roles valerem antes; enquanto isso, o refresh token mantém o usuário conectado.',
     sessionIdleTimeout:

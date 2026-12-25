@@ -20,6 +20,10 @@ export const apiErrors: Messages['apiErrors'] = {
   realm_already_exists: 'There is already a realm with this name.',
   client_already_exists: 'This realm already has a client with this client ID.',
   role_already_exists: 'There is already a role with this name.',
+  mail_not_configured:
+    'Gatehouse has no email server configured, so it cannot send the verification link.',
+  own_email_not_verified:
+    'Your own email is not verified yet, and you would lose access to this realm. Mark it as verified on your user page first.',
   last_realm_admin: 'This change would leave the realm without an enabled admin.',
   realm_status_requires_global_admin:
     'Only an admin of the master realm can enable or disable a realm.',
