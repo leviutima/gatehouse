@@ -17,6 +17,7 @@ export const RealmMapper = {
       maxLoginFailures: row.maxLoginFailures,
       lockoutDuration: row.lockoutDuration,
       otpRequired: row.otpRequired,
+      emailVerificationRequired: row.emailVerificationRequired,
       keyRotationDays: row.keyRotationDays,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
