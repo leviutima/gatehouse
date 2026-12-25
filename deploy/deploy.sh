@@ -6,7 +6,7 @@ export TAG="${1:?usage: ./deploy.sh <image tag>}"
 BACKUPS_TO_KEEP=10
 
 exec 9>.deploy.lock
-flock -n 9 || { echo "Another deploy is running"; exit 1; }
+flock -n 9 || { echo "Another deploy is running"; exit 75; }
 
 is_running() {
   docker compose ps --status running --services | grep -qx "backend-$1"
