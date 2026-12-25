@@ -1,5 +1,8 @@
 .env
+alerts.env
 .active
 .tag
+.seen
 .deploy.lock
+.watch/
 backups/
