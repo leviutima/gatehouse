@@ -13,14 +13,23 @@ export class PrismaPasswordResetTokenRepository extends PasswordResetTokenReposi
     super();
   }
 
-  async issue(data: IssuePasswordResetTokenData): Promise<PasswordResetToken> {
+  async issue(
+    data: IssuePasswordResetTokenData,
+    replaceIfCreatedBy: Date,
+  ): Promise<boolean> {
     const { userId, ...rest } = data;
-    const row = await this.prisma.db.passwordResetToken.upsert({
-      where: { userId },
-      create: data,
-      update: { ...rest, createdAt: new Date() },
+    const replaced = await this.prisma.db.passwordResetToken.updateMany({
+      where: { userId, createdAt: { lte: replaceIfCreatedBy } },
+      data: rest,
     });
-    return PasswordResetTokenMapper.toDomain(row);
+    if (replaced.count > 0) {
+      return true;
+    }
+    const created = await this.prisma.db.passwordResetToken.createMany({
+      data: [data],
+      skipDuplicates: true,
+    });
+    return created.count > 0;
   }
 
   async findByTokenHash(tokenHash: string): Promise<PasswordResetToken | null> {

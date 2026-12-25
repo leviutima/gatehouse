@@ -128,7 +128,10 @@ describe('Password reset (e2e)', () => {
     }
   });
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    await prisma.passwordResetToken.deleteMany({
+      where: { user: { realm: { name: realmName } } },
+    });
     mail.sent.length = 0;
     mail.enabled = true;
   });
@@ -163,6 +166,27 @@ describe('Password reset (e2e)', () => {
     expect(mail.sent[0].text).toContain(
       `http://localhost:9000${resetPath}?token=`,
     );
+  });
+
+  it('sends one email for requests made together, and another after the cooldown', async () => {
+    const answers = await Promise.all(
+      Array.from({ length: 5 }, () => askForLink('ana')),
+    );
+
+    expect(new Set(answers.map((answer) => answer.text)).size).toBe(1);
+    expect(mail.sent).toHaveLength(1);
+    const first = linkOf(mail.sent[0].text);
+    await http().get(first).expect(200);
+
+    await prisma.passwordResetToken.updateMany({
+      where: { user: { username: 'ana', realm: { name: realmName } } },
+      data: { createdAt: new Date(Date.now() - 61_000) },
+    });
+    await askForLink('ana');
+
+    expect(mail.sent).toHaveLength(2);
+    await http().get(first).expect(400);
+    await http().get(linkOf(mail.sent[1].text)).expect(200);
   });
 
   it('changes the password, ends the old sessions and sends the user back to sign in', async () => {

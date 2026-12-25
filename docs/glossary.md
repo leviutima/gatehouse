@@ -12,6 +12,8 @@ Siglas e termos que aparecem no código, nos tokens e nas respostas HTTP do Gate
 - [Autenticação nas requisições HTTP](#autenticação-nas-requisições-http)
 - [Login no navegador](#login-no-navegador)
 - [Tokens do usuário, UserInfo, logout e discovery](#tokens-do-usuário-userinfo-logout-e-discovery)
+- [Revogação, introspecção e DPoP](#revogação-introspecção-e-dpop)
+- [Proteção da conta](#proteção-da-conta)
 - [Códigos de erro](#códigos-de-erro)
 - [Criptografia](#criptografia)
 - [Banco de dados e infraestrutura](#banco-de-dados-e-infraestrutura)
@@ -42,13 +44,19 @@ Siglas e termos que aparecem no código, nos tokens e nas respostas HTTP do Gate
 |---|---|---|
 | 6749 | OAuth 2.0 | Endpoint `/token`, *grants* e códigos de erro |
 | 6750 | Bearer Token | Cabeçalho `Authorization: Bearer ...` e o `WWW-Authenticate` de 401 |
+| 6238 | TOTP | Códigos da verificação em duas etapas |
+| 7009 | Revogação de tokens | Endpoint `/revoke` |
 | 7515 | JWS | Assinatura dos tokens |
 | 7517 | JWK | Chaves publicadas no JWKS |
 | 7518 | JWA | Algoritmo `ES256` |
 | 7519 | JWT | Formato e claims dos tokens |
 | 7617 | HTTP Basic | `client_secret_basic` |
+| 7636 | PKCE | `code_challenge` no `/auth` e `code_verifier` no `/token` |
+| 7662 | Introspecção de tokens | Endpoint `/token/introspect` |
 | 9068 | Perfil JWT para access tokens | `typ: at+jwt` e as claims obrigatórias do access token |
 | 9106 | Argon2 | Hash das senhas dos usuários |
+| 9207 | `iss` na resposta de autorização | Volta do `/auth` para o app |
+| 9449 | DPoP | Tokens presos a uma chave do client |
 | 9562 | UUID | IDs do banco, na versão 7 |
 
 ---
@@ -72,7 +80,7 @@ Siglas e termos que aparecem no código, nos tokens e nas respostas HTTP do Gate
 | **Chave de assinatura** | O par de chaves ES256 de um realm. A privada assina os tokens; a pública é publicada no JWKS. |
 | **`ACTIVE`** | A chave que assina os tokens novos. Cada realm tem exatamente uma, garantido por um índice único parcial no banco. |
 | **`PASSIVE`** | Uma chave que não assina mais, mas continua publicada e aceita, para que tokens emitidos antes de uma rotação de chave continuem válidos até expirar. |
-| **Rotação de chave** | Trocar a chave ativa por uma nova, mantendo a antiga como passiva por um tempo. |
+| **Rotação de chave** | Trocar a chave ativa por uma nova, mantendo a antiga como passiva até os tokens dela expirarem. Acontece sozinha a cada `keyRotationDays` (90 por padrão) ou pelo console. |
 | **Papel** (role) | Um rótulo de permissão atribuído a usuários do mesmo realm (tabelas `roles` e `user_roles`). Pode ser um papel de realm ou um papel de client. Para o Gatehouse, só o papel de realm `admin` tem significado. O banco recusa atribuir a um usuário um papel de outro realm. |
 | **Papel de realm** | Papel sem client (`roles.client_id` nulo), válido para o realm todo. Rotas em `/admin/realms/{realm}/roles` e `/users/{id}/roles`. |
 | **Papel de client** | Papel que pertence a um client (`roles.client_id` preenchido), para a aplicação definir as próprias permissões. O nome só precisa ser único dentro do client, então `viewer` pode existir no realm e em vários clients, e até `admin` é permitido sem dar poder nenhum no Gatehouse. Apagar o client apaga seus papéis. Rotas em `/admin/realms/{realm}/clients/{clientId}/roles` e `/users/{id}/client-roles/{clientId}`. |
@@ -118,7 +126,7 @@ Um access token do Gatehouse é um JWT com três partes separadas por ponto. Dec
 |---|---|---|
 | **`alg`** | Algorithm | Algoritmo da assinatura. Sempre `ES256`. Quem verifica fixa o algoritmo esperado e nunca confia no `alg` do token, o que barra ataques como `alg: none`. |
 | **`kid`** | Key ID | Qual chave assinou o token. É o `id` da chave no banco e aparece igual no JWKS, para quem verifica achar a chave pública certa. |
-| **`typ`** | Type | Tipo do token. `at+jwt` significa "access token em JWT" (RFC 9068). Serve para impedir que outro tipo de JWT, como um futuro `id_token`, seja aceito como access token. |
+| **`typ`** | Type | Tipo do token. `at+jwt` significa "access token em JWT" (RFC 9068). Serve para impedir que outro tipo de JWT, como um `id_token`, seja aceito como access token. |
 
 ### Claims do payload
 
@@ -127,12 +135,12 @@ Um access token do Gatehouse é um JWT com três partes separadas por ponto. Dec
 | Claim | Nome | Significado no Gatehouse |
 |---|---|---|
 | **`iss`** | Issuer | Quem emitiu: a URL do realm. O verificador usa essa claim para descobrir o realm e só aceita o valor exato que o Gatehouse geraria. |
-| **`sub`** | Subject | De quem é o token. No `client_credentials` é o `id` interno (UUID) do client. Quando houver login de usuário, será o `id` do usuário. |
+| **`sub`** | Subject | De quem é o token. No `client_credentials` é o `id` interno (UUID) do client. Nos tokens de usuário é o `id` do usuário. |
 | **`aud`** | Audience | Para quem o token foi feito. Por enquanto é o próprio issuer do realm. Quando as APIs forem cadastradas, passa a ser a API de destino. |
 | **`client_id`** | Client ID | Qual client pediu o token (RFC 9068). |
 | **`iat`** | Issued At | Quando o token foi emitido, em segundos desde 1970 (Unix time). |
 | **`exp`** | Expiration | Quando o token expira, também em Unix time. É sempre `iat + accessTokenLifespan` do realm e é obrigatória: token sem `exp` é rejeitado. |
-| **`jti`** | JWT ID | Identificador único do token: 32 bytes aleatórios em base64url. Vai servir para revogação e para detectar reuso. |
+| **`jti`** | JWT ID | Identificador único do token: 32 bytes aleatórios em base64url. É por ele que um token revogado é reconhecido. |
 | **`realm_access`** | Realm roles | Os papéis de realm do usuário, em `roles`. Só em tokens de usuário, e só quando há algum papel. |
 | **`resource_access`** | Client roles | Os papéis do usuário no client que pediu o token, indexados pelo `client_id`. Os papéis em outros clients ficam de fora, para um token não revelar o que o usuário pode fazer em outra aplicação. Só em tokens de usuário, e só quando há algum papel. |
 
@@ -181,14 +189,14 @@ O header `Cache-Control: public, max-age=300` desse endpoint permite que os serv
 | Termo | Significado |
 |---|---|
 | **`application/x-www-form-urlencoded`** | O formato de corpo exigido pelo OAuth, o mesmo de um formulário HTML (`a=1&b=2`). JSON é rejeitado com `invalid_request`. |
-| **`grant_type`** | Qual grant está sendo usado. Hoje só `client_credentials` é suportado. |
+| **`grant_type`** | Qual grant está sendo usado: `authorization_code`, `refresh_token` ou `client_credentials`. |
 | **`client_credentials`** | Grant de máquina para máquina: o client se autentica com o próprio `client_id` e `client_secret` e recebe um token em nome dele mesmo, sem usuário envolvido. Exclusivo de clients confidenciais. |
-| **`authorization_code`** | Grant do login de usuário: o navegador vai ao Gatehouse, o usuário faz login e o client troca o código recebido por tokens. Já pode ser cadastrado num client, mas o fluxo ainda não existe. |
-| **`refresh_token`** | Grant que troca um *refresh token* por um access token novo, sem novo login. Exige `authorization_code` no mesmo client. Também ainda não implementado. |
+| **`authorization_code`** | Grant do login de usuário: o navegador vai ao Gatehouse, o usuário faz login e o client troca o código recebido por tokens. Exige PKCE. |
+| **`refresh_token`** | Grant que troca um *refresh token* por um access token novo, sem novo login. Exige `authorization_code` no mesmo client. |
 | **`client_secret_basic`** | Autenticação do client pelo cabeçalho `Authorization: Basic base64(client_id:client_secret)` (RFC 7617). É o método preferido. |
 | **`client_secret_post`** | Autenticação do client enviando `client_id` e `client_secret` no corpo do formulário. Usar os dois métodos ao mesmo tempo dá `invalid_request`. |
 | **`access_token`** | O campo da resposta com o JWT. |
-| **`token_type`** | Sempre `Bearer`: quem apresenta o token tem o acesso. |
+| **`token_type`** | `Bearer`, em que quem apresenta o token tem o acesso, ou `DPoP`, em que é preciso provar também a posse da chave. |
 | **`expires_in`** | Em quantos segundos o token expira. |
 | **`Cache-Control: no-store`** / **`Pragma: no-cache`** | Cabeçalhos que proíbem navegadores e proxies de guardar a resposta, que contém um token. `Pragma` é a versão antiga, mantida para clientes HTTP/1.0. |
 
@@ -254,7 +262,37 @@ O header `Cache-Control: public, max-age=300` desse endpoint permite que os serv
 | **`id_token_hint`** | O `id_token` que o app recebeu, enviado no logout para provar de qual client e sessão é o pedido. É aceito mesmo expirado, mas a assinatura e o emissor são conferidos. Sem ele, o Gatehouse pede confirmação ao usuário. |
 | **`post_logout_redirect_uri`** | Para onde o navegador volta depois do logout. Precisa estar **exatamente** na lista `postLogoutRedirectUris` do client; senão aparece uma página de erro e não há redirect. |
 | **Discovery** (`/.well-known/openid-configuration`) | Documento público de cada realm com os endpoints, grants, escopos, algoritmos e métodos de PKCE suportados. As bibliotecas OIDC se configuram sozinhas a partir dele. |
-| **Revogação** | Invalidar antes do `exp`. Logout, reuso detectado ou usuário desabilitado derrubam a sessão e os refresh tokens na hora; um access token já emitido continua válido até expirar (5 min por padrão). |
+| **Revogação** | Invalidar antes do `exp`. Logout, reuso detectado, client ou usuário desabilitado e o `/revoke` valem na hora para o próprio Gatehouse e para a introspecção. Uma API que valida o token só pelo JWKS continua a aceitá-lo até ele expirar (5 min por padrão). |
+
+---
+
+## Revogação, introspecção e DPoP
+
+| Termo | O que é |
+|---|---|
+| **`/revoke`** | Endpoint em que o client descarta um token (RFC 7009). Revogar um refresh token derruba a família dele e os access tokens que ela gerou. Um token desconhecido ou de outro client também recebe 200, para não revelar nada. |
+| **`/token/introspect`** | Endpoint em que um client confidencial pergunta se um access token do realm ainda vale (RFC 7662). Responde `active: true` com as claims ou só `active: false`. |
+| **`notBefore`** | Data gravada no client pela ação "revogar todos os tokens" e pela troca do secret. Os tokens emitidos antes dela deixam de valer. |
+| **DPoP** | Demonstrating Proof of Possession (RFC 9449): prende o token a uma chave do client. Quem roubar o token não consegue usá-lo sem a chave privada. É opcional, e `requireDpop` o torna obrigatório num client. |
+| **Prova DPoP** | JWT assinado em `ES256`, enviado no cabeçalho `DPoP` a cada requisição. Vale para um método e uma URL, por cerca de um minuto, e só uma vez. |
+| **`cnf` / `jkt`** | A claim que guarda no token a impressão digital (*thumbprint*) da chave a que ele está preso. |
+| **`DPoP-Nonce`** | Valor que o Gatehouse envia e que a próxima prova precisa repetir. Mostra que a prova acabou de ser criada. |
+| **Web origins** | Origens de onde o navegador pode chamar os endpoints do client (CORS). São configuradas por client. |
+
+---
+
+## Proteção da conta
+
+| Termo | O que é |
+|---|---|
+| **Bloqueio por tentativas** | Trava o login do usuário por `lockoutDuration` (15 min por padrão) depois de `maxLoginFailures` senhas ou códigos errados (5 por padrão). A tela mostra a mesma mensagem de senha errada, para não revelar que a conta existe. Um admin pode desbloquear antes. |
+| **MFA** | Multi-Factor Authentication: pedir uma segunda prova além da senha. Com `otpRequired`, o realm obriga quem ainda não tem a configurá-la no próximo login. |
+| **TOTP** | Time-based One-Time Password (RFC 6238): o código de 6 dígitos do aplicativo autenticador, que muda a cada 30 segundos. Cada código só é aceito uma vez. |
+| **Código de recuperação** | Um dos 10 códigos de uso único entregues ao configurar o TOTP, para entrar sem o aplicativo. Só o hash é guardado. |
+| **`amr`** | Authentication Methods References: a claim do `id_token` que diz como o usuário se autenticou. |
+| **Redefinição de senha** | O link "Esqueci minha senha" envia um email com um link de uso único, válido por 15 minutos. Trocar a senha encerra todas as sessões e remove o bloqueio, mas o MFA continua sendo pedido. A resposta é igual quando a conta não existe. Cada usuário recebe no máximo um email por minuto; dentro desse intervalo, o link anterior continua valendo. |
+| **Anonimizar** | Trocar os dados pessoais do usuário por valores sem significado e remover sessões, tokens, MFA e papéis. O registro continua existindo, mas não pode mais ser alterado. |
+| **Excluir** | Apagar o registro de vez. |
 
 ---
 
@@ -270,6 +308,8 @@ Respondem no formato `{ "error": "...", "error_description": "..." }` da RFC 674
 | **`invalid_client`** | 401 | A autenticação do client falhou. Client inexistente, secret errado, client desabilitado e client público recebem **a mesma** resposta, para não revelar quais `client_id` existem. |
 | **`unauthorized_client`** | 400 | O client se autenticou, mas não tem permissão para usar esse grant. |
 | **`unsupported_grant_type`** | 400 | O Gatehouse não suporta o `grant_type` pedido. |
+| **`invalid_dpop_proof`** | 400 | A prova DPoP falta num client que a exige, é inválida, foi repetida ou é de outra chave. |
+| **`use_dpop_nonce`** | 400 | A prova veio sem o nonce atual. O client deve repetir com o valor do cabeçalho `DPoP-Nonce`. Nas rotas protegidas, o status é 401 e o código vem no `WWW-Authenticate`. |
 
 ### Do Bearer (rotas protegidas)
 
@@ -309,6 +349,13 @@ Respondem no formato `{ "statusCode": ..., "error": "...", "message": "..." }`.
 | **`unsupported_response_type`** | redirect | O `/auth` recebeu um `response_type` diferente de `code`. |
 | **`invalid_scope`** | redirect | O `/auth` recebeu um escopo fora de `openid`, `profile` e `email`. |
 | **`last_realm_admin`** | 409 | Desabilitar o usuário ou tirar o papel `admin` dele deixaria o realm sem nenhum admin habilitado. |
+| **`cannot_remove_yourself`** | 409 | Um admin tentou excluir ou anonimizar a própria conta. |
+| **`user_anonymized`** | 409 | O usuário foi anonimizado e não pode mais ser alterado. |
+| **`session_not_found`** | 404 | A sessão não existe para esse usuário. |
+| **`protected_client`** | 409 | Tentativa de excluir o client `admin-console` do `master`, por onde o console faz login. |
+| **`master_realm_cannot_be_deleted`** | 409 | Tentativa de excluir o realm `master`. |
+| **`signing_key_not_found`** | 404 | A chave de assinatura não existe neste realm. |
+| **`active_signing_key_cannot_be_revoked`** | 409 | Tentativa de revogar a chave ativa. É preciso rotacioná-la antes. |
 
 ---
 
@@ -354,6 +401,8 @@ Respondem no formato `{ "statusCode": ..., "error": "...", "message": "..." }`.
 | **E2E** | End-to-end: testes que sobem a aplicação de verdade e falam com o banco. Rodam no banco `gatehouse_test`. |
 | **CI** | Continuous Integration: o GitHub Actions, que roda lint, build e testes a cada push e pull request. |
 | **nginx** | Servidor web que entrega os arquivos estáticos do frontend no Docker. |
+| **SMTP** | O protocolo de envio de email. É configurado em `GATEHOUSE_SMTP_URL`; sem ele, a redefinição de senha fica desligada. |
+| **Mailpit** | Servidor de email de desenvolvimento, que captura as mensagens e as mostra em `http://localhost:8025`. |
 
 ---
 
@@ -363,6 +412,6 @@ Termos que já aparecem em decisões, mas cujo fluxo ainda não existe.
 
 | Sigla / termo | O que é |
 |---|---|
-| **Papéis de client** | Papéis que pertencem a um client específico, e os papéis indo para o token em `realm_access` e `resource_access`. |
 | **`prompt`** / **`max_age`** | Parâmetros do `/auth` para forçar um novo login (`prompt=login`), proibir a tela (`prompt=none`) ou limitar a idade do login. |
-| **Bloqueio por tentativas** | Travar temporariamente o login depois de várias senhas erradas. |
+| **Verificação de email** | Enviar um link para confirmar que o email pertence ao usuário. |
+| **Console da conta** | Uma tela para o próprio usuário trocar a senha, configurar o MFA e encerrar sessões. |

@@ -18,6 +18,8 @@ import type { UiLocale } from '../ui-locales.js';
 
 export const PASSWORD_RESET_LIFETIME_SECONDS = 900;
 
+export const PASSWORD_RESET_COOLDOWN_SECONDS = 60;
+
 export const PASSWORD_RESET_PATH = '/protocol/openid-connect/reset-password';
 
 export interface RequestPasswordResetInput {
@@ -96,15 +98,22 @@ export class RequestPasswordResetUseCase {
     }
 
     const token = this.secretGenerator.generate();
-    await this.tokens.issue({
-      realmId: realm.id,
-      userId: user.id,
-      tokenHash: this.secretHasher.hash(token),
-      returnTo,
-      expiresAt: new Date(
-        now.getTime() + PASSWORD_RESET_LIFETIME_SECONDS * 1000,
-      ),
-    });
+    const issued = await this.tokens.issue(
+      {
+        realmId: realm.id,
+        userId: user.id,
+        tokenHash: this.secretHasher.hash(token),
+        returnTo,
+        createdAt: now,
+        expiresAt: new Date(
+          now.getTime() + PASSWORD_RESET_LIFETIME_SECONDS * 1000,
+        ),
+      },
+      new Date(now.getTime() - PASSWORD_RESET_COOLDOWN_SECONDS * 1000),
+    );
+    if (!issued) {
+      return outcome;
+    }
 
     const link = `${this.issuer.forRealm(realm.name)}${PASSWORD_RESET_PATH}?${new URLSearchParams({ token, ui_locales: locale }).toString()}`;
     this.mailer

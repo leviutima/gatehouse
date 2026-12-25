@@ -5,13 +5,15 @@ export interface IssuePasswordResetTokenData {
   userId: string;
   tokenHash: string;
   returnTo: string | null;
+  createdAt: Date;
   expiresAt: Date;
 }
 
 export abstract class PasswordResetTokenRepository {
   abstract issue(
     data: IssuePasswordResetTokenData,
-  ): Promise<PasswordResetToken>;
+    replaceIfCreatedBy: Date,
+  ): Promise<boolean>;
   abstract findByTokenHash(
     tokenHash: string,
   ): Promise<PasswordResetToken | null>;
