@@ -17,6 +17,7 @@ import { EnsureAccountConsolesUseCase } from './application/use-cases/ensure-acc
 import { GetAccountUseCase } from './application/use-cases/get-account.use-case.js';
 import { ListOwnSessionsUseCase } from './application/use-cases/list-own-sessions.use-case.js';
 import { RemoveOwnOtpUseCase } from './application/use-cases/remove-own-otp.use-case.js';
+import { RenewRecoveryCodesUseCase } from './application/use-cases/renew-recovery-codes.use-case.js';
 import { StartOtpSetupUseCase } from './application/use-cases/start-otp-setup.use-case.js';
 import { ConfigAccountConsoleUrls } from './infrastructure/config-account-console-urls.js';
 import { AccountController } from './presentation/controllers/account.controller.js';
@@ -44,6 +45,7 @@ import { AccountGuard } from './presentation/guards/account.guard.js';
     StartOtpSetupUseCase,
     ConfirmOtpSetupUseCase,
     RemoveOwnOtpUseCase,
+    RenewRecoveryCodesUseCase,
     ListOwnSessionsUseCase,
     EndOwnSessionUseCase,
     EndOtherSessionsUseCase,

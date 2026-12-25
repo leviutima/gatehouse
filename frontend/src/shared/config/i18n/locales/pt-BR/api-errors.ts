@@ -28,6 +28,7 @@ export const apiErrors = {
   invalid_otp_code: 'O código está errado ou expirou. Digite o que o app mostra agora.',
   otp_setup_expired: 'A ativação demorou demais. Cancele e comece de novo.',
   otp_already_configured: 'A conta já tem um app autenticador.',
+  otp_not_configured: 'A conta não tem um app autenticador.',
   otp_required_by_realm: 'A verificação em duas etapas é obrigatória aqui, então não pode ser desativada.',
   realm_status_requires_global_admin:
     'Apenas um admin do realm master pode habilitar ou desabilitar um realm.',

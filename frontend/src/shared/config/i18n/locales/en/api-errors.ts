@@ -30,6 +30,7 @@ export const apiErrors: Messages['apiErrors'] = {
   invalid_otp_code: 'The code is wrong or has expired. Enter the one the app shows now.',
   otp_setup_expired: 'The setup took too long. Cancel and start again.',
   otp_already_configured: 'The account already has an authenticator app.',
+  otp_not_configured: 'The account has no authenticator app.',
   otp_required_by_realm: 'Two-step verification is required here, so it cannot be turned off.',
   realm_status_requires_global_admin:
     'Only an admin of the master realm can enable or disable a realm.',

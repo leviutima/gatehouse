@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { qrCodeShape } from '../../../../shared/presentation/qr/qr-code-shape.js';
-import type { Account } from '../../application/services/account-finder.js';
+import type { AccountDetails } from '../../application/use-cases/get-account.use-case.js';
 import type { StartedOtpSetup } from '../../application/use-cases/start-otp-setup.use-case.js';
 
 export const accountResponseSchema = z.object({
@@ -13,12 +13,19 @@ export const accountResponseSchema = z.object({
     description:
       'Whether the realm requires two-step verification, so it cannot be turned off.',
   }),
+  recoveryCodesLeft: z.number().int().meta({
+    description: 'Recovery codes that were not used yet.',
+  }),
   passwordMinLength: z.number().int(),
 });
 
 export type AccountResponse = z.infer<typeof accountResponseSchema>;
 
-export function toAccountResponse({ realm, user }: Account): AccountResponse {
+export function toAccountResponse({
+  realm,
+  user,
+  recoveryCodesLeft,
+}: AccountDetails): AccountResponse {
   return {
     realmDisplayName: realm.displayName,
     username: user.username,
@@ -26,6 +33,7 @@ export function toAccountResponse({ realm, user }: Account): AccountResponse {
     emailVerified: user.emailVerified,
     otpConfigured: user.hasOtp,
     otpRequired: realm.otpRequired,
+    recoveryCodesLeft,
     passwordMinLength: realm.passwordPolicy.minLength,
   };
 }

@@ -37,6 +37,16 @@ export async function confirmOtpSetup(
   return recoveryCodesSchema.parse(response.data).recoveryCodes
 }
 
+export async function renewRecoveryCodes(
+  realm: string,
+  currentPassword: string,
+): Promise<string[]> {
+  const response = await adminHttp.post<unknown>(`${accountPath(realm)}/otp/recovery-codes`, {
+    currentPassword,
+  })
+  return recoveryCodesSchema.parse(response.data).recoveryCodes
+}
+
 export async function removeOwnOtp(realm: string, currentPassword: string): Promise<void> {
   await adminHttp.post(`${accountPath(realm)}/otp/remove`, { currentPassword })
 }
