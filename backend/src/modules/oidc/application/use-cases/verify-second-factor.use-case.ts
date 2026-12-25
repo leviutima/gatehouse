@@ -15,7 +15,7 @@ import {
   AuthorizationRequestValidator,
   ValidAuthorizationRequest,
 } from '../services/authorization-request-validator.js';
-import { LoginFinisher } from '../services/login-finisher.js';
+import { LoginFinisher, type LoginResult } from '../services/login-finisher.js';
 import type { RejectionReason } from '../rejection-reason.js';
 
 const SECOND_FACTOR_AMR = ['pwd', 'otp'] as const;
@@ -36,12 +36,7 @@ export type VerifySecondFactorOutcome =
   | { kind: 'otp_failed'; realm: Realm }
   | { kind: 'setup_failed'; realm: Realm; setup: OtpSetup }
   | { kind: 'recovery_codes'; realm: Realm; codes: string[] }
-  | {
-      kind: 'signed_in';
-      location: string;
-      realm: Realm;
-      sessionToken: string;
-    };
+  | LoginResult;
 
 @Injectable()
 export class VerifySecondFactorUseCase {
@@ -139,16 +134,12 @@ export class VerifySecondFactorUseCase {
     sessionToken: string | undefined,
   ): Promise<VerifySecondFactorOutcome> {
     await this.challenges.end(challenge);
-    return {
-      kind: 'signed_in',
-      realm: request.realm,
-      ...(await this.finisher.finish(
-        request,
-        user,
-        SECOND_FACTOR_AMR,
-        device,
-        sessionToken,
-      )),
-    };
+    return this.finisher.finish(
+      request,
+      user,
+      SECOND_FACTOR_AMR,
+      device,
+      sessionToken,
+    );
   }
 }

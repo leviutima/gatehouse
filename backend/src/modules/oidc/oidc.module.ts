@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TokenVerifier } from '../../shared/application/auth/token-verifier.js';
 import { ClientsModule } from '../clients/clients.module.js';
 import { DpopModule } from '../dpop/dpop.module.js';
+import { EmailVerificationModule } from '../email-verification/email-verification.module.js';
 import { MfaModule } from '../mfa/mfa.module.js';
 import { PasswordResetModule } from '../password-reset/password-reset.module.js';
 import { RealmsModule } from '../realms/realms.module.js';
@@ -11,6 +12,7 @@ import { SigningKeysModule } from '../signing-keys/signing-keys.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { AccessTokenReader } from './application/access-token-reader.js';
 import { CodeChallengeVerifier } from './application/code-challenge-verifier.js';
+import { EmailVerificationMailer } from './application/email-verification-mailer.js';
 import { PasswordResetMailer } from './application/password-reset-mailer.js';
 import { RealmIssuer } from './application/realm-issuer.js';
 import { AccessTokenActivity } from './application/services/access-token-activity.js';
@@ -36,7 +38,9 @@ import { RefreshTokensUseCase } from './application/use-cases/refresh-tokens.use
 import { RequestPasswordResetUseCase } from './application/use-cases/request-password-reset.use-case.js';
 import { ResetPasswordUseCase } from './application/use-cases/reset-password.use-case.js';
 import { RevokeTokenUseCase } from './application/use-cases/revoke-token.use-case.js';
+import { SendEmailVerificationUseCase } from './application/use-cases/send-email-verification.use-case.js';
 import { SignInUseCase } from './application/use-cases/sign-in.use-case.js';
+import { VerifyEmailUseCase } from './application/use-cases/verify-email.use-case.js';
 import { VerifySecondFactorUseCase } from './application/use-cases/verify-second-factor.use-case.js';
 import { AuthorizationCodeRepository } from './domain/repositories/authorization-code.repository.js';
 import { RefreshTokenRepository } from './domain/repositories/refresh-token.repository.js';
@@ -50,6 +54,7 @@ import { PrismaRefreshTokenRepository } from './infrastructure/repositories/pris
 import { PrismaRevokedAccessTokenRepository } from './infrastructure/repositories/prisma-revoked-access-token.repository.js';
 import { AuthorizationController } from './presentation/controllers/authorization.controller.js';
 import { DiscoveryController } from './presentation/controllers/discovery.controller.js';
+import { EmailVerificationController } from './presentation/controllers/email-verification.controller.js';
 import { IntrospectionController } from './presentation/controllers/introspection.controller.js';
 import { JwksController } from './presentation/controllers/jwks.controller.js';
 import { LogoutController } from './presentation/controllers/logout.controller.js';
@@ -60,6 +65,7 @@ import { UserInfoController } from './presentation/controllers/user-info.control
 import { LoginCookies } from './presentation/http/login-cookies.js';
 import { DefaultLoginTheme } from './presentation/login/default-login-theme.js';
 import { LoginTheme } from './presentation/login/login-theme.js';
+import { ThemedEmailVerificationMailer } from './presentation/login/themed-email-verification-mailer.js';
 import { ThemedPasswordResetMailer } from './presentation/login/themed-password-reset-mailer.js';
 
 @Module({
@@ -73,12 +79,14 @@ import { ThemedPasswordResetMailer } from './presentation/login/themed-password-
     DpopModule,
     MfaModule,
     PasswordResetModule,
+    EmailVerificationModule,
   ],
   controllers: [
     JwksController,
     TokenController,
     AuthorizationController,
     PasswordResetController,
+    EmailVerificationController,
     UserInfoController,
     LogoutController,
     RevocationController,
@@ -99,6 +107,10 @@ import { ThemedPasswordResetMailer } from './presentation/login/themed-password-
       useClass: PrismaRevokedAccessTokenRepository,
     },
     { provide: LoginTheme, useClass: DefaultLoginTheme },
+    {
+      provide: EmailVerificationMailer,
+      useClass: ThemedEmailVerificationMailer,
+    },
     { provide: PasswordResetMailer, useClass: ThemedPasswordResetMailer },
     { provide: CodeChallengeVerifier, useClass: S256CodeChallengeVerifier },
     AccessTokenIssuer,
@@ -111,6 +123,8 @@ import { ThemedPasswordResetMailer } from './presentation/login/themed-password-
     AuthorizeUseCase,
     SignInUseCase,
     VerifySecondFactorUseCase,
+    SendEmailVerificationUseCase,
+    VerifyEmailUseCase,
     RequestPasswordResetUseCase,
     ResetPasswordUseCase,
     IdTokenIssuer,
