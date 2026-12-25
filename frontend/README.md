@@ -1,32 +1,32 @@
-# React + TypeScript + Vite
+# Gatehouse: console
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+O console de administração do Gatehouse, em React 19, Vite, TanStack Router, TanStack Query e o design system `@leviutima/ds`. Para uma visão geral do projeto, veja o [README principal](../README.md).
 
-Currently, two official plugins are available:
+## Desenvolvimento
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Requer Node.js 24 e o [backend](../backend/README.md) rodando em http://localhost:9000.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+O console abre em http://localhost:5173. O backend cria o client `admin-console` com o endereço de `GATEHOUSE_ADMIN_CONSOLE_URL` quando ele ainda não existe. Se o seu já existe com outro endereço, ajuste a redirect URI e a web origin dele.
+
+A URL do Gatehouse vem de `VITE_GATEHOUSE_ISSUER` e é fixada no build. Em desenvolvimento, ela está em `.env.development`; no Docker, é um argumento de build.
+
+## Comandos
+
+| Comando | O que faz |
+|---|---|
+| `npm run lint` | oxlint e Steiger, que confere as regras do FSD |
+| `npm test` | Testes |
+| `npm run build` | Verificação de tipos e build de produção |
+
+## Estrutura
+
+O código segue o [Feature-Sliced Design](https://feature-sliced.design): `app`, `pages`, `widgets`, `features`, `entities` e `shared`. Uma camada só importa das que estão abaixo dela, sempre pela API pública (`index.ts`) de cada slice.
+
+Os textos ficam em `src/shared/config/i18n/locales`, em português e inglês. Uma tradução que falta quebra a verificação de tipos.
+
+Os tokens ficam só na memória, então recarregar a página passa de novo pelo Gatehouse, que reaproveita a sessão SSO.

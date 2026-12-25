@@ -24,6 +24,7 @@ import { AuthorizationCodeIssuer } from '../services/authorization-code-issuer.j
 import { AuthorizationCompleter } from '../services/authorization-completer.js';
 import { AuthorizationRequestValidator } from '../services/authorization-request-validator.js';
 import {
+  PASSWORD_RESET_COOLDOWN_SECONDS,
   PASSWORD_RESET_LIFETIME_SECONDS,
   RequestPasswordResetUseCase,
 } from './request-password-reset.use-case.js';
@@ -203,9 +204,21 @@ describe('Password reset', () => {
       expect(mailer.sent).toEqual([]);
     });
 
-    it('replaces the previous link with a new one', async () => {
+    it('answers the same but keeps the first link when asked again too soon', async () => {
+      const first = await request('ana');
+      clock.advance(PASSWORD_RESET_COOLDOWN_SECONDS - 1);
+
+      expect(await request('ana')).toEqual(first);
+      expect(mailer.sent).toHaveLength(1);
+      expect((await resetPassword.check('shop', 'token-1')).kind).toBe('valid');
+    });
+
+    it('replaces the previous link with a new one after the cooldown', async () => {
       await request('ana');
+      clock.advance(PASSWORD_RESET_COOLDOWN_SECONDS);
       await request('ana');
+
+      expect(mailer.sent).toHaveLength(2);
 
       expect(tokens.tokens).toEqual([
         expect.objectContaining({ tokenHash: 'hashed:token-2' }),

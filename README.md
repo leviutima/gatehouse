@@ -1,0 +1,67 @@
+# Gatehouse
+
+Provedor de identidade (IdP) com login único, no estilo do Keycloak. Os usuários entram uma vez no Gatehouse e acessam todos os seus serviços, que recebem tokens OAuth 2.0 / OpenID Connect.
+
+## O que ele faz
+
+- **Realms** isolados, cada um com seus usuários, clients, papéis, chaves e regras.
+- **Login** com `authorization_code` + PKCE, sessão SSO, logout e páginas em português e inglês.
+- **Serviço para serviço** com `client_credentials`.
+- **Refresh token** com rotação e detecção de reuso.
+- **Verificação em duas etapas** (TOTP) com códigos de recuperação.
+- **Bloqueio temporário** depois de várias senhas erradas.
+- **Redefinição de senha** por email.
+- **DPoP**, revogação e introspecção de tokens.
+- **Rotação** automática e manual das chaves de assinatura.
+- **Console de administração** para realms, clients, usuários, papéis, sessões e chaves.
+
+## Rodar com Docker
+
+```bash
+cp .env.example .env
+```
+
+Preencha no `.env`:
+
+- `GATEHOUSE_KEY_ENCRYPTION_KEY`: gere com `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"`. Quem perde essa chave perde todas as chaves de assinatura.
+- `GATEHOUSE_ADMIN_PASSWORD`: a senha do primeiro admin, com pelo menos 12 caracteres.
+
+```bash
+docker compose up -d --build
+```
+
+| Endereço | O que é |
+|---|---|
+| http://localhost:8080 | Console de administração |
+| http://localhost:9000 | Gatehouse |
+| http://localhost:8025 | Mailpit, que mostra os emails enviados em desenvolvimento |
+
+## Conectar uma aplicação
+
+1. No console, crie um realm e, dentro dele, um client. Use **público** para uma SPA ou app mobile e **confidencial** para um backend.
+2. Cadastre a redirect URI exata e, se o navegador chamar o Gatehouse direto, a web origin.
+3. Aponte a biblioteca OIDC da aplicação para o issuer `http://localhost:9000/realms/{realm}`. Ela descobre o resto em `/.well-known/openid-configuration`.
+
+Uma API que recebe tokens pode validá-los de duas formas:
+
+- **Pelo JWKS**, sem chamar o Gatehouse a cada requisição. Um token revogado continua aceito até expirar (5 minutos por padrão).
+- **Pela introspecção** (`/token/introspect`), que enxerga a revogação na hora, ao custo de uma chamada por verificação.
+
+## Produção
+
+- Sirva o Gatehouse por HTTPS e use a URL pública em `GATEHOUSE_ISSUER`. Ela vai na claim `iss` de todos os tokens.
+- Atrás de um proxy, configure `GATEHOUSE_TRUST_PROXY` para as sessões guardarem o IP real.
+- Configure `GATEHOUSE_SMTP_URL` e `GATEHOUSE_MAIL_FROM` com um servidor de email real. Sem elas, o Gatehouse não mostra o link "Esqueci minha senha", mas o `compose.yaml` usa o Mailpit no lugar.
+- Não exponha o Mailpit (portas 1025 e 8025): ele não pede senha e mostra os links de redefinição de todos os usuários.
+- O bloqueio de login é por usuário. Limite de requisições por IP fica a cargo do proxy ou gateway.
+- Rode as migrations antes de subir uma versão nova. O serviço `migrate` do compose faz isso.
+
+## Repositório
+
+| Pasta | Conteúdo |
+|---|---|
+| [`backend`](backend/README.md) | O IdP e a Admin API (NestJS, Prisma, PostgreSQL) |
+| [`frontend`](frontend/README.md) | O console de administração (React, Vite) |
+| [`docs/glossary.md`](docs/glossary.md) | Termos, claims e códigos de erro |
+
+As mudanças seguem o caminho `feature → develop → staging → main`, sempre por pull request.
