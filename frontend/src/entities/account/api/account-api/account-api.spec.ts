@@ -9,6 +9,7 @@ import {
   getAccount,
   removeOwnOtp,
   renewRecoveryCodes,
+  requestEmailChange,
   startOtpSetup,
 } from './account-api.ts'
 
@@ -17,6 +18,7 @@ const ana = {
   username: 'ana',
   email: 'ana@shop.example',
   emailVerified: true,
+  canChangeEmail: true,
   otpConfigured: false,
   otpRequired: false,
   recoveryCodesLeft: 0,
@@ -56,6 +58,15 @@ describe('account API', () => {
     await changeOwnPassword('shop', passwords)
 
     expect(requests).toEqual([['PUT /realms/shop/account/password', passwords]])
+  })
+
+  it('asks for the email change', async () => {
+    const requests = answer({ status: 202 })
+    const change = { currentPassword: 'old', newEmail: 'ana@new.example', locale: 'en' }
+
+    await requestEmailChange('shop', change)
+
+    expect(requests).toEqual([['POST /realms/shop/account/email', change]])
   })
 
   it('starts the authenticator setup', async () => {

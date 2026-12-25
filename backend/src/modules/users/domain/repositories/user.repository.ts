@@ -15,6 +15,11 @@ export interface UpdateUserData {
   passwordHash?: string;
 }
 
+export interface ChangeEmailData {
+  email: string;
+  username?: string;
+}
+
 export interface AnonymizeUserData {
   username: string;
   email: string;
@@ -46,6 +51,7 @@ export abstract class UserRepository {
   abstract count(realmId: string, query?: UserQuery): Promise<number>;
   abstract create(data: CreateUserData): Promise<User>;
   abstract update(id: string, data: UpdateUserData): Promise<User>;
+  abstract changeEmail(id: string, data: ChangeEmailData): Promise<User>;
   abstract recordLoginFailure(
     id: string,
     policy: LoginLockoutPolicy,
