@@ -5,6 +5,7 @@ import { AccountModule } from './modules/account/account.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { BootstrapModule } from './modules/bootstrap/bootstrap.module.js';
 import { ClientsModule } from './modules/clients/clients.module.js';
+import { HealthModule } from './modules/health/health.module.js';
 import { OidcModule } from './modules/oidc/oidc.module.js';
 import { RolesModule } from './modules/roles/roles.module.js';
 import { SigningKeysModule } from './modules/signing-keys/signing-keys.module.js';
@@ -31,6 +32,7 @@ import { AccessTokenGuard } from './shared/presentation/guards/access-token.guar
     AdminModule,
     BootstrapModule,
     ClientsModule,
+    HealthModule,
     SigningKeysModule,
     OidcModule,
     RolesModule,
