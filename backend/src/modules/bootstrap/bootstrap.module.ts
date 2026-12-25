@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AccountModule } from '../account/account.module.js';
 import { ClientsModule } from '../clients/clients.module.js';
 import { RealmsModule } from '../realms/realms.module.js';
 import { RolesModule } from '../roles/roles.module.js';
@@ -15,6 +16,7 @@ import { MasterRealmBootstrap } from './infrastructure/master-realm.bootstrap.js
     SigningKeysModule,
     RolesModule,
     ClientsModule,
+    AccountModule,
   ],
   providers: [
     BootstrapMasterRealmUseCase,

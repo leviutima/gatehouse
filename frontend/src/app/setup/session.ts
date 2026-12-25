@@ -1,4 +1,6 @@
 import {
+  accountOidcConfig,
+  accountRealmOf,
   AuthSession,
   consoleOidcConfig,
   installSessionInterceptors,
@@ -6,8 +8,12 @@ import {
 import { adminHttp } from '@/shared/api'
 import { env } from '@/shared/config'
 
+export const accountRealm = accountRealmOf(window.location.pathname)
+
 export const session = new AuthSession(
-  consoleOidcConfig(env.VITE_GATEHOUSE_ISSUER, window.location.origin),
+  accountRealm === null
+    ? consoleOidcConfig(env.VITE_GATEHOUSE_ISSUER, window.location.origin)
+    : accountOidcConfig(env.VITE_GATEHOUSE_ISSUER, window.location.origin, accountRealm),
   {
     storage: window.sessionStorage,
     now: () => Date.now(),

@@ -101,4 +101,18 @@ export class InMemorySessionRepository extends SessionRepository {
     );
     return Promise.resolve();
   }
+
+  deleteOthersForUser(
+    realmId: string,
+    userId: string,
+    keptId: string,
+  ): Promise<void> {
+    this.sessions = this.sessions.filter(
+      (session) =>
+        session.id === keptId ||
+        session.realmId !== realmId ||
+        session.userId !== userId,
+    );
+    return Promise.resolve();
+  }
 }

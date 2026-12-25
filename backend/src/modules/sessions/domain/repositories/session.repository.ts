@@ -33,4 +33,9 @@ export abstract class SessionRepository {
     id: string,
   ): Promise<boolean>;
   abstract deleteAllForUser(realmId: string, userId: string): Promise<void>;
+  abstract deleteOthersForUser(
+    realmId: string,
+    userId: string,
+    keptId: string,
+  ): Promise<void>;
 }

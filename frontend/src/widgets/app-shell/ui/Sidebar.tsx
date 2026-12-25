@@ -3,6 +3,7 @@ import { Boxes, Building2, FileKey, KeyRound, Settings, Users } from 'lucide-rea
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { accountPath } from '@/entities/session'
 import { SignOutButton } from '@/features/sign-out'
 import { LanguageSwitcher } from '@/features/switch-language'
 import { BrandMark } from '@/shared/ui'
@@ -13,6 +14,8 @@ interface SidebarProps {
   username: string
   onNavigate(): void
 }
+
+const CONSOLE_REALM = 'master'
 
 const realmNav = [
   { to: '/realms/$realm/roles', label: 'shell.nav.roles', icon: KeyRound },
@@ -81,14 +84,16 @@ export function Sidebar({ realm, username, onNavigate }: SidebarProps) {
           <NavLabel icon={Building2}>{t('shell.nav.allRealms')}</NavLabel>
         </Link>
         <div className="flex items-center gap-1 pl-1">
-          <span className="flex min-w-0 items-center gap-2 text-sm">
+          <a
+            href={accountPath(CONSOLE_REALM)}
+            title={t('account.title')}
+            className="flex min-w-0 items-center gap-2 rounded-md text-sm hover:underline"
+          >
             <span className="grid size-6 shrink-0 place-items-center rounded-full bg-subtle-hover text-xs font-medium uppercase">
               {username.charAt(0)}
             </span>
-            <span className="truncate" title={username}>
-              {username}
-            </span>
-          </span>
+            <span className="truncate">{username}</span>
+          </a>
           <span className="ml-auto flex shrink-0 items-center">
             <LanguageSwitcher />
             <SignOutButton />

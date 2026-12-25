@@ -1,0 +1,138 @@
+import { Body, Controller, Get, HttpCode, Post, Put } from '@nestjs/common';
+import {
+  ApiBody,
+  ApiConflictResponse,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+  ApiUnprocessableEntityResponse,
+} from '@nestjs/swagger';
+import { errorResponseSchema } from '../../../../shared/presentation/openapi/error-response.schema.js';
+import { openApiSchema } from '../../../../shared/presentation/openapi/openapi-schema.js';
+import { ZodValidationPipe } from '../../../../shared/presentation/pipes/zod-validation.pipe.js';
+import type { AccountHolder } from '../../application/account-holder.js';
+import { ChangeOwnPasswordUseCase } from '../../application/use-cases/change-own-password.use-case.js';
+import { ConfirmOtpSetupUseCase } from '../../application/use-cases/confirm-otp-setup.use-case.js';
+import { GetAccountUseCase } from '../../application/use-cases/get-account.use-case.js';
+import { RemoveOwnOtpUseCase } from '../../application/use-cases/remove-own-otp.use-case.js';
+import { StartOtpSetupUseCase } from '../../application/use-cases/start-otp-setup.use-case.js';
+import { AccountAccess } from '../decorators/account-access.decorator.js';
+import { CurrentAccount } from '../decorators/current-account.decorator.js';
+import {
+  AccountResponse,
+  accountResponseSchema,
+  changePasswordSchema,
+  confirmOtpSchema,
+  currentPasswordSchema,
+  OtpSetupResponse,
+  otpSetupResponseSchema,
+  RecoveryCodesResponse,
+  recoveryCodesResponseSchema,
+  toAccountResponse,
+  toOtpSetupResponse,
+} from '../schemas/account.schemas.js';
+import type {
+  ChangePasswordRequest,
+  ConfirmOtpRequest,
+  CurrentPasswordRequest,
+} from '../schemas/account.schemas.js';
+
+const errorResponse = { schema: openApiSchema(errorResponseSchema) };
+
+@ApiTags('Account')
+@AccountAccess()
+@ApiParam({ name: 'realm', example: 'shop' })
+@Controller('realms/:realm/account')
+export class AccountController {
+  constructor(
+    private readonly getAccount: GetAccountUseCase,
+    private readonly changeOwnPassword: ChangeOwnPasswordUseCase,
+    private readonly startOtpSetup: StartOtpSetupUseCase,
+    private readonly confirmOtpSetup: ConfirmOtpSetupUseCase,
+    private readonly removeOwnOtp: RemoveOwnOtpUseCase,
+  ) {}
+
+  @Get()
+  @ApiOperation({ summary: 'Show the account of the signed-in user' })
+  @ApiOkResponse({ schema: openApiSchema(accountResponseSchema) })
+  async show(
+    @CurrentAccount() holder: AccountHolder,
+  ): Promise<AccountResponse> {
+    return toAccountResponse(await this.getAccount.execute(holder));
+  }
+
+  @Put('password')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Change the own password',
+    description:
+      'Ends every other session of the user. A wrong current password counts as a failed sign-in.',
+  })
+  @ApiBody({ schema: openApiSchema(changePasswordSchema, 'input') })
+  @ApiNoContentResponse()
+  @ApiConflictResponse(errorResponse)
+  @ApiUnprocessableEntityResponse(errorResponse)
+  async changePassword(
+    @CurrentAccount() holder: AccountHolder,
+    @Body(new ZodValidationPipe(changePasswordSchema))
+    body: ChangePasswordRequest,
+  ): Promise<void> {
+    await this.changeOwnPassword.execute(holder, body);
+  }
+
+  @Post('otp/setup')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Start setting up an authenticator app',
+    description: 'Nothing changes until the first code is confirmed.',
+  })
+  @ApiBody({ schema: openApiSchema(currentPasswordSchema, 'input') })
+  @ApiOkResponse({ schema: openApiSchema(otpSetupResponseSchema) })
+  @ApiConflictResponse(errorResponse)
+  @ApiUnprocessableEntityResponse(errorResponse)
+  async startOtp(
+    @CurrentAccount() holder: AccountHolder,
+    @Body(new ZodValidationPipe(currentPasswordSchema))
+    { currentPassword }: CurrentPasswordRequest,
+  ): Promise<OtpSetupResponse> {
+    return toOtpSetupResponse(
+      await this.startOtpSetup.execute(holder, currentPassword),
+    );
+  }
+
+  @Post('otp/confirm')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Turn two-step verification on with the first code',
+  })
+  @ApiBody({ schema: openApiSchema(confirmOtpSchema, 'input') })
+  @ApiOkResponse({ schema: openApiSchema(recoveryCodesResponseSchema) })
+  @ApiConflictResponse(errorResponse)
+  @ApiUnprocessableEntityResponse(errorResponse)
+  async confirmOtp(
+    @CurrentAccount() holder: AccountHolder,
+    @Body(new ZodValidationPipe(confirmOtpSchema)) body: ConfirmOtpRequest,
+  ): Promise<RecoveryCodesResponse> {
+    return { recoveryCodes: await this.confirmOtpSetup.execute(holder, body) };
+  }
+
+  @Post('otp/remove')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Turn two-step verification off',
+    description: 'Refused when the realm requires it.',
+  })
+  @ApiBody({ schema: openApiSchema(currentPasswordSchema, 'input') })
+  @ApiNoContentResponse()
+  @ApiConflictResponse(errorResponse)
+  @ApiUnprocessableEntityResponse(errorResponse)
+  async removeOtp(
+    @CurrentAccount() holder: AccountHolder,
+    @Body(new ZodValidationPipe(currentPasswordSchema))
+    { currentPassword }: CurrentPasswordRequest,
+  ): Promise<void> {
+    await this.removeOwnOtp.execute(holder, currentPassword);
+  }
+}

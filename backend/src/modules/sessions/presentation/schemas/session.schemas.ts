@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { UserSession } from '../../../sessions/domain/repositories/session.repository.js';
+import type { UserSession } from '../../domain/repositories/session.repository.js';
 
 export const sessionIdSchema = z.uuid();
 

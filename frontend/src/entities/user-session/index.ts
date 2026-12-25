@@ -1,3 +1,8 @@
+export { endOtherSessions, endOwnSession } from './api/own-session-api/own-session-api.ts'
+export {
+  ownSessionsQueryKey,
+  useOwnSessionsQuery,
+} from './api/use-own-sessions-query/use-own-sessions-query.ts'
 export {
   endAllUserSessions,
   endUserSession,

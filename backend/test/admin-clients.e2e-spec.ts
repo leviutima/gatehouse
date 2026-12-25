@@ -176,11 +176,10 @@ describe('Admin clients API (e2e)', () => {
       .auth(shopToken, { type: 'bearer' })
       .expect(200);
 
-    expect(list.map(({ clientId }: { clientId: string }) => clientId)).toEqual([
-      'admin-console',
-      'billing',
-      'web',
-    ]);
+    const clientIds = list
+      .map(({ clientId }: { clientId: string }) => clientId)
+      .filter((clientId: string) => clientId !== 'account-console');
+    expect(clientIds).toEqual(['admin-console', 'billing', 'web']);
     expect(billing.clientId).toBe('billing');
     expect(JSON.stringify([list, billing])).not.toMatch(/secret/i);
   });
