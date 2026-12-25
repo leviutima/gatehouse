@@ -16,6 +16,8 @@ Se a versão nova não ficar saudável, o script para ela e a antiga continua at
 
 Ninguém é deslogado: sessões, tokens e chaves de assinatura ficam no banco. O que desloga todo mundo é mudar `GATEHOUSE_ISSUER` ou `GATEHOUSE_KEY_ENCRYPTION_KEY`, ou perder o banco.
 
+Durante a troca, `/health/ready` pode responder 503 por até um segundo: é a versão antiga avisando que vai sair, enquanto ainda atende os outros pedidos. Num monitor externo, só alerte depois de duas falhas seguidas.
+
 ## Primeira vez
 
 1. Copie esta pasta para o servidor.
