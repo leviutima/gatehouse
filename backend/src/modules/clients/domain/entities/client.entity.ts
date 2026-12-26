@@ -18,6 +18,7 @@ export interface ClientProps {
   enabled: boolean;
   notBefore?: Date | null;
   requireDpop?: boolean;
+  nativeLogin?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -46,6 +47,7 @@ export class Client {
   readonly enabled: boolean;
   readonly notBefore: Date | null;
   readonly requireDpop: boolean;
+  readonly nativeLogin: boolean;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 
@@ -64,6 +66,7 @@ export class Client {
     this.enabled = props.enabled;
     this.notBefore = props.notBefore ?? null;
     this.requireDpop = props.requireDpop ?? false;
+    this.nativeLogin = props.nativeLogin ?? false;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
   }

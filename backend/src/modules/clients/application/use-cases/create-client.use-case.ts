@@ -25,6 +25,7 @@ export interface CreateClientInput {
   webOrigins?: string[];
   grantTypes: GrantType[];
   requireDpop?: boolean;
+  nativeLogin?: boolean;
 }
 
 export interface CreateClientResult {
@@ -65,6 +66,7 @@ export class CreateClientUseCase {
       webOrigins: input.webOrigins ?? [],
       grantTypes: input.grantTypes,
       requireDpop: input.requireDpop ?? false,
+      nativeLogin: input.nativeLogin ?? false,
     };
     Client.assertValid(data);
 

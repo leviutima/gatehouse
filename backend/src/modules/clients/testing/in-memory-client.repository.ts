@@ -54,6 +54,7 @@ export class InMemoryClientRepository extends ClientRepository {
       enabled: current.enabled,
       notBefore: current.notBefore,
       requireDpop: current.requireDpop,
+      nativeLogin: current.nativeLogin,
       createdAt: current.createdAt,
       updatedAt: current.updatedAt,
       ...definedFields(data),

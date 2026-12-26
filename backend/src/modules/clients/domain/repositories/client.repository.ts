@@ -13,6 +13,7 @@ export interface CreateClientData {
   webOrigins?: string[];
   grantTypes: GrantType[];
   requireDpop?: boolean;
+  nativeLogin?: boolean;
 }
 
 export interface UpdateClientData {
@@ -25,6 +26,7 @@ export interface UpdateClientData {
   secretHash?: string;
   notBefore?: Date;
   requireDpop?: boolean;
+  nativeLogin?: boolean;
 }
 
 export abstract class ClientRepository {
