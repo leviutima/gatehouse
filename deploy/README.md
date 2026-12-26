@@ -25,11 +25,11 @@ Durante a troca, `/health/ready` pode responder 503 por até um segundo: é a ve
 3. Ponha no Caddy o conteúdo de `Caddyfile.example`, com o endereço da máquina. O Caddy precisa buscar o certificado no Tailscale: ative HTTPS no painel do Tailscale e ponha `TS_PERMIT_CERT_UID=caddy` em `/etc/default/tailscaled`.
 4. Rode `./deploy.sh <tag>`.
 
-A tag é o commit da `main`. O workflow `Images` publica uma imagem para cada commit em `ghcr.io`.
+A tag é o commit da `main`. O workflow `Release` publica uma imagem para cada commit em `ghcr.io`.
 
 ## Deploy automático
 
-Quando as três imagens da `main` ficam prontas, o workflow `Images` aponta a tag `production` para elas. O `gatehouse-deploy.timer` olha essa tag a cada minuto e roda o `deploy.sh` quando ela muda. É o servidor que busca a versão: o GitHub não tem acesso a ele.
+Quando os testes passam e as três imagens da `main` ficam prontas, o workflow `Release` aponta a tag `production` para elas. O `gatehouse-deploy.timer` olha essa tag a cada minuto e roda o `deploy.sh` quando ela muda. É o servidor que busca a versão: o GitHub não tem acesso a ele.
 
 Uma versão que falhou não é tentada de novo, e uma volta manual de versão vale até a próxima subida na `main`.
 
