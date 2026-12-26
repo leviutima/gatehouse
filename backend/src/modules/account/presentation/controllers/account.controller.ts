@@ -1,4 +1,12 @@
-import { Body, Controller, Get, HttpCode, Post, Put } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Patch,
+  Post,
+  Put,
+} from '@nestjs/common';
 import {
   ApiAcceptedResponse,
   ApiBody,
@@ -23,6 +31,7 @@ import { RemoveOwnOtpUseCase } from '../../application/use-cases/remove-own-otp.
 import { RenewRecoveryCodesUseCase } from '../../application/use-cases/renew-recovery-codes.use-case.js';
 import { RequestEmailChangeUseCase } from '../../application/use-cases/request-email-change.use-case.js';
 import { StartOtpSetupUseCase } from '../../application/use-cases/start-otp-setup.use-case.js';
+import { UpdateOwnProfileUseCase } from '../../application/use-cases/update-own-profile.use-case.js';
 import { AccountAccess } from '../decorators/account-access.decorator.js';
 import { CurrentAccount } from '../decorators/current-account.decorator.js';
 import {
@@ -38,12 +47,14 @@ import {
   recoveryCodesResponseSchema,
   toAccountResponse,
   toOtpSetupResponse,
+  updateProfileSchema,
 } from '../schemas/account.schemas.js';
 import type {
   ChangeEmailRequest,
   ChangePasswordRequest,
   ConfirmOtpRequest,
   CurrentPasswordRequest,
+  UpdateProfileRequest,
 } from '../schemas/account.schemas.js';
 
 const errorResponse = { schema: openApiSchema(errorResponseSchema) };
@@ -55,6 +66,7 @@ const errorResponse = { schema: openApiSchema(errorResponseSchema) };
 export class AccountController {
   constructor(
     private readonly getAccount: GetAccountUseCase,
+    private readonly updateOwnProfile: UpdateOwnProfileUseCase,
     private readonly changeOwnPassword: ChangeOwnPasswordUseCase,
     private readonly requestEmailChange: RequestEmailChangeUseCase,
     private readonly startOtpSetup: StartOtpSetupUseCase,
@@ -69,6 +81,20 @@ export class AccountController {
   async show(
     @CurrentAccount() holder: AccountHolder,
   ): Promise<AccountResponse> {
+    return toAccountResponse(await this.getAccount.execute(holder));
+  }
+
+  @Patch()
+  @Audited('profile_updated')
+  @ApiOperation({ summary: 'Change the own profile' })
+  @ApiBody({ schema: openApiSchema(updateProfileSchema, 'input') })
+  @ApiOkResponse({ schema: openApiSchema(accountResponseSchema) })
+  async updateProfile(
+    @CurrentAccount() holder: AccountHolder,
+    @Body(new ZodValidationPipe(updateProfileSchema))
+    body: UpdateProfileRequest,
+  ): Promise<AccountResponse> {
+    await this.updateOwnProfile.execute(holder, body);
     return toAccountResponse(await this.getAccount.execute(holder));
   }
 

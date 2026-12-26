@@ -43,6 +43,9 @@ export type ResetPasswordRequest = z.infer<typeof resetPasswordSchema>;
 export const userResponseSchema = z.object({
   id: z.uuid(),
   username: z.string(),
+  name: z.string().nullable().meta({
+    description: 'Full name the user filled in on the own profile',
+  }),
   email: z.string(),
   emailVerified: z.boolean(),
   enabled: z.boolean(),
@@ -72,6 +75,7 @@ export function toUserResponse(user: User): UserResponse {
   return {
     id: user.id,
     username: user.username,
+    name: user.name,
     email: user.email,
     emailVerified: user.emailVerified,
     enabled: user.enabled,
