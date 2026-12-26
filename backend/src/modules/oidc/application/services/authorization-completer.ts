@@ -8,6 +8,11 @@ import type {
   ValidAuthorizationRequest,
 } from './authorization-request-validator.js';
 
+export interface CompletedAuthorization {
+  code: string;
+  location: string;
+}
+
 @Injectable()
 export class AuthorizationCompleter {
   constructor(
@@ -18,7 +23,7 @@ export class AuthorizationCompleter {
   async complete(
     request: ValidAuthorizationRequest,
     session: Session,
-  ): Promise<string> {
+  ): Promise<CompletedAuthorization> {
     const code = await this.codeIssuer.issue({
       realmId: request.realm.id,
       clientId: request.client.id,
@@ -30,11 +35,14 @@ export class AuthorizationCompleter {
       nonce: request.nonce,
       dpopJkt: request.dpopJkt,
     });
-    return authorizationRedirect(request.redirectUri, {
+    return {
       code,
-      state: request.state,
-      iss: this.realmIssuer.forRealm(request.realm.name),
-    });
+      location: authorizationRedirect(request.redirectUri, {
+        code,
+        state: request.state,
+        iss: this.realmIssuer.forRealm(request.realm.name),
+      }),
+    };
   }
 
   errorRedirect(
