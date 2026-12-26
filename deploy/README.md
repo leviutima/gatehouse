@@ -43,13 +43,13 @@ O `gatehouse-watch.timer` checa a cada minuto se o login e o console respondem e
 
 ## Painel na tela do servidor
 
-`panel.sh` mostra, em português, o que está acontecendo no servidor: a situação de cada aplicação, os acessos ao vivo, quem entrou e os problemas. Só precisa do Python 3 e do `tmux`. Para abrir de qualquer lugar com `painel`:
+`panel.sh` mostra, em português, o que está acontecendo no servidor: a máquina, cada aplicação e as partes dela, os acessos ao vivo, as rotas mais usadas, o banco de dados, quem está conectado e uma linha do tempo com entradas, mudanças e versões. Só precisa do Python 3 e do `tmux`. Para abrir de qualquer lugar com `painel`:
 
 ```
 ln -s /opt/gatehouse/panel.sh ~/.local/bin/painel
 ```
 
-Na tela do próprio servidor, uma letra maior ajuda: em `/etc/default/console-setup`, use `CODESET="Uni2"`, `FONTFACE="TerminusBold"` e `FONTSIZE="12x24"`, e rode `sudo setupcon --save`.
+Na tela do próprio servidor, `sudo panel/console/install.sh` instala uma fonte com os gráficos e as cores do painel. As fontes comuns de lá têm símbolos demais, e por isso perdem metade das cores.
 
 As aplicações aparecem sozinhas: cada projeto do Docker Compose é uma. Os acessos vêm do Caddy. Para uma aplicação nova aparecer neles, ponha `import access_log` no endereço dela. O registro não guarda o que vem depois do `?` nem os cabeçalhos, porque ali passam códigos e tokens.
 
