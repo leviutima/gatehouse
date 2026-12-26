@@ -19,6 +19,7 @@ const web: Client = {
   grantTypes: ['AUTHORIZATION_CODE', 'REFRESH_TOKEN'],
   enabled: true,
   requireDpop: true,
+  nativeLogin: false,
   notBefore: null,
 }
 
@@ -48,6 +49,7 @@ describe('client form', () => {
       webOrigins: ['https://app.example'],
       enabled: true,
       requireDpop: true,
+      nativeLogin: false,
     })
   })
 
@@ -70,6 +72,7 @@ describe('client form', () => {
       postLogoutRedirectUris: [],
       webOrigins: ['https://app.example'],
       requireDpop: true,
+      nativeLogin: false,
     })
   })
 })

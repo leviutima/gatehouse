@@ -14,6 +14,7 @@ export const clientFormSchema = z.object({
   webOrigins: z.string(),
   enabled: z.boolean(),
   requireDpop: z.boolean(),
+  nativeLogin: z.boolean(),
 })
 
 export type ClientFormValues = z.infer<typeof clientFormSchema>
@@ -28,6 +29,7 @@ export const emptyClientForm: ClientFormValues = {
   webOrigins: '',
   enabled: true,
   requireDpop: false,
+  nativeLogin: false,
 }
 
 export function clientFormValues(client: Client): ClientFormValues {
@@ -41,6 +43,7 @@ export function clientFormValues(client: Client): ClientFormValues {
     webOrigins: fromLines(client.webOrigins),
     enabled: client.enabled,
     requireDpop: client.requireDpop,
+    nativeLogin: client.nativeLogin,
   }
 }
 
@@ -53,6 +56,7 @@ export function toClientSettings(values: ClientFormValues): ClientSettings {
     webOrigins: toLines(values.webOrigins),
     enabled: values.enabled,
     requireDpop: values.requireDpop,
+    nativeLogin: values.nativeLogin,
   }
 }
 

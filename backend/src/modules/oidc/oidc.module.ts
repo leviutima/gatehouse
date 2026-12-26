@@ -27,6 +27,7 @@ import { LoginFinisher } from './application/services/login-finisher.js';
 import { RefreshFamilyRevoker } from './application/services/refresh-family-revoker.js';
 import { RefreshTokenIssuer } from './application/services/refresh-token-issuer.js';
 import { UserTokenIssuer } from './application/services/user-token-issuer.js';
+import { AuthorizeNativelyUseCase } from './application/use-cases/authorize-natively.use-case.js';
 import { AuthorizeUseCase } from './application/use-cases/authorize.use-case.js';
 import { EndSessionUseCase } from './application/use-cases/end-session.use-case.js';
 import { GetDiscoveryDocumentUseCase } from './application/use-cases/get-discovery-document.use-case.js';
@@ -52,6 +53,7 @@ import { RealmAccessTokenVerifier } from './infrastructure/realm-access-token-ve
 import { PrismaAuthorizationCodeRepository } from './infrastructure/repositories/prisma-authorization-code.repository.js';
 import { PrismaRefreshTokenRepository } from './infrastructure/repositories/prisma-refresh-token.repository.js';
 import { PrismaRevokedAccessTokenRepository } from './infrastructure/repositories/prisma-revoked-access-token.repository.js';
+import { AuthorizationChallengeController } from './presentation/controllers/authorization-challenge.controller.js';
 import { AuthorizationController } from './presentation/controllers/authorization.controller.js';
 import { DiscoveryController } from './presentation/controllers/discovery.controller.js';
 import { EmailVerificationController } from './presentation/controllers/email-verification.controller.js';
@@ -88,6 +90,7 @@ import { AccessAudit } from './application/services/access-audit.js';
     JwksController,
     TokenController,
     AuthorizationController,
+    AuthorizationChallengeController,
     PasswordResetController,
     EmailVerificationController,
     UserInfoController,
@@ -127,6 +130,7 @@ import { AccessAudit } from './application/services/access-audit.js';
     AuthorizeUseCase,
     SignInUseCase,
     VerifySecondFactorUseCase,
+    AuthorizeNativelyUseCase,
     SendEmailVerificationUseCase,
     VerifyEmailUseCase,
     RequestPasswordResetUseCase,

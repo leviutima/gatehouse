@@ -134,6 +134,7 @@ model Client {
   enabled                Boolean     @default(true)
   notBefore              DateTime?   @map("not_before") @db.Timestamptz
   requireDpop            Boolean     @default(false) @map("require_dpop")
+  nativeLogin            Boolean     @default(false) @map("native_login")
   createdAt              DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt              DateTime    @updatedAt @map("updated_at") @db.Timestamptz
 

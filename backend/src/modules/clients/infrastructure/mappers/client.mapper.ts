@@ -17,6 +17,7 @@ export const ClientMapper = {
       enabled: row.enabled,
       notBefore: row.notBefore,
       requireDpop: row.requireDpop,
+      nativeLogin: row.nativeLogin,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     });

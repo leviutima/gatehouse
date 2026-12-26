@@ -86,6 +86,7 @@ export const audit = {
     webOrigins: 'web origins',
     grantTypes: 'grant types',
     requireDpop: 'exigência de DPoP',
+    nativeLogin: 'login dentro do app',
     passwordMinLength: 'tamanho mínimo da senha',
     accessTokenLifespan: 'duração do access token',
     sessionIdleTimeout: 'inatividade da sessão',
