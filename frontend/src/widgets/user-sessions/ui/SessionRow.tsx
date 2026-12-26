@@ -2,10 +2,9 @@ import { Badge } from '@leviutima/ds'
 import { Monitor, Smartphone } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { deviceOf } from '@/entities/user-session'
+import { deviceLabel, deviceOf } from '@/entities/user-session'
 import type { UserSession } from '@/entities/user-session'
 import { formatDateTime, formatShortInstant } from '@/shared/lib/date-time'
-import { deviceLabel } from '../model/device-label.ts'
 
 interface SessionRowProps {
   session: UserSession

@@ -10,6 +10,7 @@ import {
   PasswordAuthenticator,
   PasswordCredentials,
 } from '../../../users/application/services/password-authenticator.js';
+import { AccessAudit } from '../services/access-audit.js';
 import { AuthorizationCompleter } from '../services/authorization-completer.js';
 import {
   AuthorizationParams,
@@ -47,6 +48,7 @@ export class SignInUseCase {
     private readonly challenges: LoginChallenges,
     private readonly finisher: LoginFinisher,
     private readonly completer: AuthorizationCompleter,
+    private readonly audit: AccessAudit,
   ) {}
 
   async execute({
@@ -74,6 +76,10 @@ export class SignInUseCase {
       credentials,
     );
     if (!user) {
+      await this.audit.passwordFailed(
+        { realm, device, clientId: request.client.clientId },
+        credentials.identifier,
+      );
       return { kind: 'failed', realm };
     }
 

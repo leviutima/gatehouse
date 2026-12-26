@@ -1,6 +1,7 @@
 import type { Messages } from '../../resources/resources.ts'
 import { account } from './account.ts'
 import { apiErrors } from './api-errors.ts'
+import { audit } from './audit.ts'
 import { clients } from './clients.ts'
 import { common } from './common.ts'
 import { keys } from './keys.ts'
@@ -19,6 +20,7 @@ export const en: Messages = {
   users,
   roles,
   keys,
+  audit,
   validation,
   account,
   apiErrors,

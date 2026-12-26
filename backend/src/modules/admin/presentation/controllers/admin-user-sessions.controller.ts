@@ -7,6 +7,7 @@ import {
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
+import { Audited } from '../../../audit/presentation/decorators/audited.decorator.js';
 import type { Principal } from '../../../../shared/application/auth/principal.js';
 import { CurrentUser } from '../../../../shared/presentation/decorators/current-user.decorator.js';
 import { errorResponseSchema } from '../../../../shared/presentation/openapi/error-response.schema.js';
@@ -59,6 +60,7 @@ export class AdminUserSessionsController {
   }
 
   @Delete()
+  @Audited('user_sessions_ended')
   @HttpCode(204)
   @ApiOperation({
     summary: 'End every session of a user',
@@ -74,6 +76,7 @@ export class AdminUserSessionsController {
   }
 
   @Delete(':sessionId')
+  @Audited('user_session_ended')
   @HttpCode(204)
   @ApiOperation({
     summary: 'End one session of a user',

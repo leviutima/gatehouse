@@ -11,6 +11,7 @@ export {
   userSessionsQueryKey,
   useUserSessionsQuery,
 } from './api/use-user-sessions-query/use-user-sessions-query.ts'
+export { deviceLabel } from './model/device-label/device-label.ts'
 export { deviceOf } from './model/device/device.ts'
 export type { Device } from './model/device/device.ts'
 export type { UserSession } from './model/user-session-schema/user-session.schema.ts'

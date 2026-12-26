@@ -12,6 +12,7 @@ export const shell: Messages['shell'] = {
     user: 'User',
     settings: 'Settings',
     keys: 'Keys',
+    audit: 'Audit log',
     allRealms: 'All realms',
     realmNav: 'Realm',
     breadcrumb: 'Breadcrumb',

@@ -20,8 +20,13 @@ import {
 import { VerifyEmailUseCase } from './verify-email.use-case.js';
 
 const returnTo = '/realms/shop/protocol/openid-connect/auth?client_id=web';
+import { UNKNOWN_DEVICE } from '../../../sessions/domain/session-device.js';
+import { AuditRecorder } from '../../../audit/application/services/audit-recorder.js';
+import { InMemoryAuditEventRepository } from '../../../audit/testing/in-memory-audit-event.repository.js';
+import { AccessAudit } from '../services/access-audit.js';
 
 describe('Email verification', () => {
+  let audit: InMemoryAuditEventRepository;
   const shop = aRealm({ name: 'shop', displayName: 'Shop' });
   let realms: InMemoryRealmRepository;
   let users: InMemoryUserRepository;
@@ -58,6 +63,12 @@ describe('Email verification', () => {
       clock,
     );
     realms = new InMemoryRealmRepository([shop, aRealm({ name: 'other' })]);
+    audit = new InMemoryAuditEventRepository();
+    const accessAudit = new AccessAudit(
+      new AuditRecorder(audit, clock),
+      users,
+      clock,
+    );
     verifyEmail = new VerifyEmailUseCase(
       realms,
       users,
@@ -66,6 +77,7 @@ describe('Email verification', () => {
       hasher,
       new FakeTransactionManager(),
       clock,
+      accessAudit,
     );
   });
 
@@ -77,7 +89,12 @@ describe('Email verification', () => {
       locale: 'en',
     });
   const verify = (token = 'token-1', realmName = 'shop') =>
-    verifyEmail.execute({ realmName, token, locale: 'en' });
+    verifyEmail.execute({
+      realmName,
+      token,
+      locale: 'en',
+      device: UNKNOWN_DEVICE,
+    });
   const isVerified = async () =>
     (await users.findById(shop.id, ana.id))!.emailVerified;
 

@@ -67,9 +67,12 @@ import { DefaultLoginTheme } from './presentation/login/default-login-theme.js';
 import { LoginTheme } from './presentation/login/login-theme.js';
 import { ThemedEmailVerificationMailer } from './presentation/login/themed-email-verification-mailer.js';
 import { ThemedPasswordResetMailer } from './presentation/login/themed-password-reset-mailer.js';
+import { AuditModule } from '../audit/audit.module.js';
+import { AccessAudit } from './application/services/access-audit.js';
 
 @Module({
   imports: [
+    AuditModule,
     RealmsModule,
     ClientsModule,
     SigningKeysModule,
@@ -119,6 +122,7 @@ import { ThemedPasswordResetMailer } from './presentation/login/themed-password-
     AuthorizationCodeIssuer,
     AuthorizationRequestValidator,
     AuthorizationCompleter,
+    AccessAudit,
     LoginFinisher,
     AuthorizeUseCase,
     SignInUseCase,

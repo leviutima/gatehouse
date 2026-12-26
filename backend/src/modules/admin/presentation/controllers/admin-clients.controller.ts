@@ -22,6 +22,7 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { z } from 'zod';
+import { Audited } from '../../../audit/presentation/decorators/audited.decorator.js';
 import { errorResponseSchema } from '../../../../shared/presentation/openapi/error-response.schema.js';
 import { openApiSchema } from '../../../../shared/presentation/openapi/openapi-schema.js';
 import { ZodValidationPipe } from '../../../../shared/presentation/pipes/zod-validation.pipe.js';
@@ -76,6 +77,7 @@ export class AdminClientsController {
   }
 
   @Post()
+  @Audited('client_created')
   @Header('Cache-Control', 'no-store')
   @ApiOperation({
     summary: 'Create a client',
@@ -111,6 +113,7 @@ export class AdminClientsController {
   }
 
   @Patch(':clientId')
+  @Audited('client_updated')
   @ApiOperation({
     summary: 'Update a client',
     description: 'The resulting configuration must follow the client rules.',
@@ -134,6 +137,7 @@ export class AdminClientsController {
   }
 
   @Post(':clientId/secret')
+  @Audited('client_secret_rotated')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   @ApiOperation({
@@ -156,6 +160,7 @@ export class AdminClientsController {
   }
 
   @Post(':clientId/revoke-tokens')
+  @Audited('client_tokens_revoked')
   @HttpCode(200)
   @ApiOperation({
     summary: 'Revoke every token of the client',
@@ -174,6 +179,7 @@ export class AdminClientsController {
   }
 
   @Delete(':clientId')
+  @Audited('client_deleted')
   @HttpCode(204)
   @ApiOperation({
     summary: 'Delete a client',

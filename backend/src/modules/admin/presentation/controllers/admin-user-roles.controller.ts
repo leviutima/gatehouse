@@ -9,6 +9,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { z } from 'zod';
+import { Audited } from '../../../audit/presentation/decorators/audited.decorator.js';
 import { errorResponseSchema } from '../../../../shared/presentation/openapi/error-response.schema.js';
 import { openApiSchema } from '../../../../shared/presentation/openapi/openapi-schema.js';
 import { ZodValidationPipe } from '../../../../shared/presentation/pipes/zod-validation.pipe.js';
@@ -49,6 +50,7 @@ export class AdminUserRolesController {
   }
 
   @Put(':roleName')
+  @Audited('user_role_assigned')
   @HttpCode(204)
   @ApiOperation({
     summary: 'Give a role to a user',
@@ -65,6 +67,7 @@ export class AdminUserRolesController {
   }
 
   @Delete(':roleName')
+  @Audited('user_role_removed')
   @HttpCode(204)
   @ApiOperation({
     summary: 'Take a role away from a user',

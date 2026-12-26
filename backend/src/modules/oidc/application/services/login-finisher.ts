@@ -5,6 +5,7 @@ import { LoginAttempts } from '../../../users/application/services/login-attempt
 import type { User } from '../../../users/domain/entities/user.entity.js';
 import type { Realm } from '../../../realms/domain/entities/realm.entity.js';
 import { EmailVerificationMailer } from '../email-verification-mailer.js';
+import { AccessAudit } from './access-audit.js';
 import { AuthorizationCompleter } from './authorization-completer.js';
 import type { ValidAuthorizationRequest } from './authorization-request-validator.js';
 
@@ -19,6 +20,7 @@ export class LoginFinisher {
     private readonly sessions: SessionManager,
     private readonly completer: AuthorizationCompleter,
     private readonly verificationMailer: EmailVerificationMailer,
+    private readonly audit: AccessAudit,
   ) {}
 
   async finish(
@@ -30,11 +32,15 @@ export class LoginFinisher {
   ): Promise<LoginResult> {
     await this.loginAttempts.succeeded(user);
     const { realm } = request;
+    const access = { realm, device, clientId: request.client.clientId };
     if (
       realm.emailVerificationRequired &&
       !user.emailVerified &&
       this.verificationMailer.enabled
     ) {
+      await this.audit.record('sign_in_failed', access, user, [
+        'email_unverified',
+      ]);
       return { kind: 'email_unverified', realm, user };
     }
     const { session, token } = await this.sessions.start(
@@ -44,6 +50,7 @@ export class LoginFinisher {
       device,
       currentSessionToken,
     );
+    await this.audit.record('sign_in', access, user, amr);
     return {
       kind: 'signed_in',
       realm,

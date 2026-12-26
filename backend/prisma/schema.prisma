@@ -56,8 +56,34 @@ model Realm {
   roles               Role[]
   sessions            Session[]
   revokedAccessTokens RevokedAccessToken[]
+  auditEvents         AuditEvent[]
 
   @@map("realms")
+}
+
+model AuditEvent {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  realmId    String   @map("realm_id") @db.Uuid
+  type       String
+  actorId    String?  @map("actor_id") @db.Uuid
+  actorName  String?  @map("actor_name")
+  actorRealm String?  @map("actor_realm")
+  userId     String?  @map("user_id") @db.Uuid
+  userName   String?  @map("user_name")
+  subject    String?
+  clientId   String?  @map("client_id")
+  details    String[] @default([])
+  ipAddress  String?  @map("ip_address")
+  userAgent  String?  @map("user_agent")
+  createdAt  DateTime @map("created_at") @db.Timestamptz
+
+  realm Realm @relation(fields: [realmId], references: [id], onDelete: Cascade)
+
+  @@index([realmId, createdAt(sort: Desc)])
+  @@index([userId])
+  @@index([actorId])
+  @@index([createdAt])
+  @@map("audit_events")
 }
 
 model User {
