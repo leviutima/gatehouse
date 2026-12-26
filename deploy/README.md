@@ -25,11 +25,11 @@ Durante a troca, `/health/ready` pode responder 503 por até um segundo: é a ve
 3. Ponha no Caddy o conteúdo de `Caddyfile.example`, com o endereço da máquina. O Caddy precisa buscar o certificado no Tailscale: ative HTTPS no painel do Tailscale e ponha `TS_PERMIT_CERT_UID=caddy` em `/etc/default/tailscaled`.
 4. Rode `./deploy.sh <tag>`.
 
-A tag é o commit da `main`. O workflow `Images` publica uma imagem para cada commit em `ghcr.io`.
+A tag é o commit da `main`. O workflow `Release` publica uma imagem para cada commit em `ghcr.io`.
 
 ## Deploy automático
 
-Quando as três imagens da `main` ficam prontas, o workflow `Images` aponta a tag `production` para elas. O `gatehouse-deploy.timer` olha essa tag a cada minuto e roda o `deploy.sh` quando ela muda. É o servidor que busca a versão: o GitHub não tem acesso a ele.
+Quando os testes passam e as três imagens da `main` ficam prontas, o workflow `Release` aponta a tag `production` para elas. O `gatehouse-deploy.timer` olha essa tag a cada minuto e roda o `deploy.sh` quando ela muda. É o servidor que busca a versão: o GitHub não tem acesso a ele.
 
 Uma versão que falhou não é tentada de novo, e uma volta manual de versão vale até a próxima subida na `main`.
 
@@ -40,6 +40,18 @@ As mudanças nesta pasta não chegam sozinhas ao servidor. Copie os arquivos que
 Os alertas usam o aplicativo [ntfy](https://ntfy.sh). Crie `alerts.env` com `NTFY_TOPIC=` e um nome longo e aleatório, rode `chmod 600 alerts.env` e assine esse nome no aplicativo. Quem souber o nome lê os alertas, então trate-o como senha.
 
 O `gatehouse-watch.timer` checa a cada minuto se o login e o console respondem e se o disco tem espaço, e avisa depois de três falhas seguidas. A cada 10 minutos ele adia um alerta de "servidor sem sinal". Se o servidor cair ou ficar sem internet, ninguém adia, e o alerta chega em até 25 minutos.
+
+## Painel na tela do servidor
+
+`panel.sh` mostra, em português, o que está acontecendo no servidor: a máquina, cada aplicação e as partes dela, os acessos ao vivo, as rotas mais usadas, o banco de dados, quem está conectado e uma linha do tempo com entradas, mudanças e versões. Só precisa do Python 3 e do `tmux`. Para abrir de qualquer lugar com `painel`:
+
+```
+ln -s /opt/gatehouse/panel.sh ~/.local/bin/painel
+```
+
+Na tela do próprio servidor, `sudo panel/console/install.sh` instala uma fonte com os gráficos e as cores do painel. As fontes comuns de lá têm símbolos demais, e por isso perdem metade das cores.
+
+As aplicações aparecem sozinhas: cada projeto do Docker Compose é uma. Os acessos vêm do Caddy. Para uma aplicação nova aparecer neles, ponha `import access_log` no endereço dela. O registro não guarda o que vem depois do `?` nem os cabeçalhos, porque ali passam códigos e tokens.
 
 ## Instalar os serviços
 

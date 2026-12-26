@@ -1,4 +1,5 @@
-name: Images
+name: Release
+run-name: "${{ github.ref_name == 'main' && 'Production' || 'Staging' }} release #${{ github.run_number }}"
 
 on:
   push:
@@ -6,68 +7,88 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: release-${{ github.ref }}
 
 permissions:
   contents: read
-  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}/gatehouse
 
 jobs:
-  build:
-    name: Image ${{ matrix.image }}
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  images:
+    name: Image (${{ matrix.image }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+
     strategy:
       matrix:
         include:
           - { image: backend, context: backend, target: runtime }
           - { image: migrate, context: backend, target: migrate }
           - { image: console, context: frontend, target: runtime }
+
     steps:
-      - uses: actions/checkout@v5
+      - name: Checkout
+        uses: actions/checkout@v7
 
-      - uses: docker/setup-buildx-action@v3
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
 
-      - uses: docker/login-action@v3
+      - name: Log in to the registry
+        uses: docker/login-action@v4
         with:
-          registry: ghcr.io
+          registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: docker/build-push-action@v6
+      - name: Build and push
+        uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.context }}
           target: ${{ matrix.target }}
           push: true
           platforms: linux/amd64
           tags: |
-            ghcr.io/${{ github.repository_owner }}/gatehouse-${{ matrix.image }}:${{ github.sha }}
-            ghcr.io/${{ github.repository_owner }}/gatehouse-${{ matrix.image }}:${{ github.ref_name }}
+            ${{ env.IMAGE_PREFIX }}-${{ matrix.image }}:${{ github.sha }}
+            ${{ env.IMAGE_PREFIX }}-${{ matrix.image }}:${{ github.ref_name }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.context }}
           cache-to: type=gha,scope=${{ matrix.context }},mode=max
 
-  release:
+  production:
     name: Release to production
-    needs: build
+    needs: [ci, images]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    steps:
-      - uses: docker/setup-buildx-action@v3
+    environment: production
+    permissions:
+      packages: write
 
-      - uses: docker/login-action@v3
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to the registry
+        uses: docker/login-action@v4
         with:
-          registry: ghcr.io
+          registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Point the production tag to this commit
-        env:
-          IMAGES: ghcr.io/${{ github.repository_owner }}/gatehouse
         run: |
           for image in migrate console backend; do
-            docker buildx imagetools create --tag "$IMAGES-$image:production" "$IMAGES-$image:$GITHUB_SHA"
+            docker buildx imagetools create --tag "$IMAGE_PREFIX-$image:production" "$IMAGE_PREFIX-$image:$GITHUB_SHA"
           done
