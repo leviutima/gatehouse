@@ -63,6 +63,8 @@ export const tips = {
       'Origens do navegador (esquema, host e porta, sem caminho) que podem chamar endpoints do Gatehouse, como token e userinfo, via CORS. Uma por linha. Necessário para SPAs; deixe vazio em clients que rodam no servidor.',
     requireDpop:
       'O DPoP vincula os tokens a uma chave que só o client tem, então um token roubado é inútil sem ela. Ligado, o Gatehouse recusa requisições de token sem uma prova DPoP válida; ligue apenas se o client já envia provas DPoP (RFC 9449).',
+    nativeLogin:
+      'Para apps de celular feitos por você. O app pede a senha e o código na própria tela e envia direto ao Gatehouse, que mantém o bloqueio, a verificação em duas etapas e a auditoria. Nunca ligue em um app feito por outra pessoa.',
     enabled:
       'Um client desabilitado não obtém tokens novos nem renova os existentes. Use para cortar o acesso de uma aplicação rapidamente sem perder a configuração dela.',
     secret:

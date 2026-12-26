@@ -11,7 +11,13 @@ import type { ValidAuthorizationRequest } from './authorization-request-validato
 
 export type LoginResult =
   | { kind: 'email_unverified'; realm: Realm; user: User }
-  | { kind: 'signed_in'; realm: Realm; location: string; sessionToken: string };
+  | {
+      kind: 'signed_in';
+      realm: Realm;
+      code: string;
+      location: string;
+      sessionToken: string;
+    };
 
 @Injectable()
 export class LoginFinisher {
@@ -51,10 +57,12 @@ export class LoginFinisher {
       currentSessionToken,
     );
     await this.audit.record('sign_in', access, user, amr);
+    const { code, location } = await this.completer.complete(request, session);
     return {
       kind: 'signed_in',
       realm,
-      location: await this.completer.complete(request, session),
+      code,
+      location,
       sessionToken: token,
     };
   }

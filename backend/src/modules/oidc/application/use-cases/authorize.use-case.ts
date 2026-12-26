@@ -50,10 +50,8 @@ export class AuthorizeUseCase {
     const { request } = outcome;
     const session = await this.usableSession(request, sessionToken);
     if (session) {
-      return {
-        kind: 'redirect',
-        location: await this.completer.complete(request, session),
-      };
+      const { location } = await this.completer.complete(request, session);
+      return { kind: 'redirect', location };
     }
     if (request.prompts.includes('none')) {
       return {

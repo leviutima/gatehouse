@@ -20,6 +20,7 @@ export interface ClientSettings {
   grantTypes: GrantType[]
   enabled: boolean
   requireDpop: boolean
+  nativeLogin: boolean
 }
 
 export interface NewClient extends Omit<ClientSettings, 'enabled'> {

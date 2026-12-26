@@ -13,6 +13,7 @@ export interface UpdateClientChanges {
   grantTypes?: GrantType[];
   enabled?: boolean;
   requireDpop?: boolean;
+  nativeLogin?: boolean;
 }
 
 export interface UpdateClientInput {
