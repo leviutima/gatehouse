@@ -1,1 +1,1 @@
-export { formatDateTime, formatShortInstant } from './date-time.ts'
+export { formatDate, formatDateTime, formatShortInstant } from './date-time.ts'

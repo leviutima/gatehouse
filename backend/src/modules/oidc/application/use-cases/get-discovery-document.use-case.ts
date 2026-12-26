@@ -93,6 +93,7 @@ export class GetDiscoveryDocumentUseCase {
         'nonce',
         'sid',
         'preferred_username',
+        'name',
         'email',
         'email_verified',
       ],

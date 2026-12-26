@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import { InfoTip } from '../info-tip/InfoTip.tsx'
 
 interface PanelProps {
+  id?: string
+  tourId?: string
   title?: string
   description?: ReactNode
   tip?: string
@@ -10,14 +12,16 @@ interface PanelProps {
   children: ReactNode
 }
 
-export function Panel({ title, description, tip, actions, children }: PanelProps) {
+export function Panel({ id, tourId, title, description, tip, actions, children }: PanelProps) {
   const headingId = useId()
   const hasHeader = title !== undefined || actions !== undefined
 
   return (
     <section
+      id={id}
+      data-tour={tourId}
       aria-labelledby={title !== undefined ? headingId : undefined}
-      className="min-w-0 rounded-md border border-border bg-background"
+      className="min-w-0 scroll-mt-20 rounded-md border border-border bg-background"
     >
       {hasHeader && (
         <header className="flex flex-wrap items-start justify-between gap-3 rounded-t-md border-b border-border bg-subtle px-4 py-3">

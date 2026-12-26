@@ -19,6 +19,7 @@ export function ClientsPage({ realm }: ClientsPageProps) {
           <Link
             to="/realms/$realm/clients/new"
             params={{ realm }}
+            data-tour="new-client"
             className={buttonVariants({ size: 'sm' })}
           >
             {t('clients.list.create')}

@@ -3,6 +3,7 @@ import { z } from 'zod'
 export const userSchema = z.object({
   id: z.string(),
   username: z.string(),
+  name: z.string().nullable(),
   email: z.string(),
   emailVerified: z.boolean(),
   enabled: z.boolean(),

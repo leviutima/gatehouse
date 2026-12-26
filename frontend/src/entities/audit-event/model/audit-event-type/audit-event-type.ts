@@ -7,6 +7,7 @@ export const auditEventTypes = [
   'sign_in_failed',
   'sign_out',
   'password_reset',
+  'profile_updated',
   'email_verified',
   'email_changed',
   'email_change_requested',

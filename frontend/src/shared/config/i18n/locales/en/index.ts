@@ -9,6 +9,7 @@ import { realms } from './realms.ts'
 import { roles } from './roles.ts'
 import { shell } from './shell.ts'
 import { tips } from './tips.ts'
+import { tour } from './tour.ts'
 import { users } from './users.ts'
 import { validation } from './validation.ts'
 
@@ -25,4 +26,5 @@ export const en: Messages = {
   account,
   apiErrors,
   tips,
+  tour,
 }

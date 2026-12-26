@@ -23,7 +23,10 @@ function userWhere(realmId: string, { search }: UserQuery) {
     contains: search.replace(/[\\%_]/g, (character) => `\\${character}`),
     mode: 'insensitive' as const,
   };
-  return { realmId, OR: [{ username: contains }, { email: contains }] };
+  return {
+    realmId,
+    OR: [{ username: contains }, { email: contains }, { name: contains }],
+  };
 }
 
 @Injectable()
@@ -178,6 +181,7 @@ export class PrismaUserRepository extends UserRepository {
       where: { id },
       data: {
         ...data,
+        name: null,
         emailVerified: false,
         enabled: false,
         loginFailures: 0,

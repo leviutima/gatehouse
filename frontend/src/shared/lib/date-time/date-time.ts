@@ -18,6 +18,14 @@ export function formatDateTime(
   }).format(date)
 }
 
+export function formatDate(iso: string, { locale, timeZone }: DateTimeOptions = {}): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) {
+    return ''
+  }
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone }).format(date)
+}
+
 interface ShortInstantOptions extends DateTimeOptions {
   now?: Date
 }

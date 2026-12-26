@@ -5,6 +5,7 @@ interface SettingsSectionProps {
   title: string
   description?: ReactNode
   tip?: string
+  tourId?: string
   children: ReactNode
 }
 
@@ -12,10 +13,14 @@ export function SettingsSection({
   title,
   description,
   tip,
+  tourId,
   children,
 }: SettingsSectionProps) {
   return (
-    <section className="grid gap-4 border-b border-border py-8 first:pt-0 last:border-b-0 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-10">
+    <section
+      data-tour={tourId}
+      className="grid gap-4 border-b border-border py-8 first:pt-0 last:border-b-0 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-10"
+    >
       <div>
         <div className="flex items-center gap-1">
           <h2 className="text-sm font-semibold">{title}</h2>

@@ -15,6 +15,14 @@ export async function getAccount(realm: string): Promise<Account> {
   return accountSchema.parse(response.data)
 }
 
+export async function updateProfile(
+  realm: string,
+  profile: { name: string | null },
+): Promise<Account> {
+  const response = await adminHttp.patch<unknown>(accountPath(realm), profile)
+  return accountSchema.parse(response.data)
+}
+
 export async function changeOwnPassword(
   realm: string,
   passwords: { currentPassword: string; newPassword: string },

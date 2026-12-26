@@ -7,6 +7,7 @@ const EVENTS = {
   sign_in_failed: 'access',
   sign_out: 'access',
   password_reset: 'access',
+  profile_updated: 'account',
   email_verified: 'account',
   email_changed: 'account',
   email_change_requested: 'account',

@@ -3,6 +3,7 @@ import { z } from 'zod'
 export const accountSchema = z.object({
   realmDisplayName: z.string(),
   username: z.string(),
+  name: z.string().nullable(),
   email: z.string(),
   emailVerified: z.boolean(),
   canChangeEmail: z.boolean(),
@@ -10,6 +11,7 @@ export const accountSchema = z.object({
   otpRequired: z.boolean(),
   recoveryCodesLeft: z.number(),
   passwordMinLength: z.number(),
+  createdAt: z.string(),
 })
 
 export type Account = z.infer<typeof accountSchema>
