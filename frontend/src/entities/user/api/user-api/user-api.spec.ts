@@ -24,6 +24,7 @@ const ana = {
   loginFailures: 0,
   lockedUntil: null,
   otpConfigured: false,
+  name: null,
   anonymizedAt: null,
 }
 

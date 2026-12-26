@@ -1,6 +1,7 @@
 export const common = {
   appName: 'Gatehouse',
   adminConsole: 'Console de administração',
+  console: 'Console',
   saveChanges: 'Salvar alterações',
   saved: 'Salvo.',
   confirm: 'Confirmar',

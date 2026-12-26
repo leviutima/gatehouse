@@ -11,7 +11,7 @@ export const users = {
     emptyPageBody: 'A lista é menor que o número desta página.',
     firstPage: 'Ir para a primeira página',
     searchLabel: 'Buscar usuários',
-    searchPlaceholder: 'Buscar por nome de usuário ou e-mail',
+    searchPlaceholder: 'Buscar por nome, usuário ou e-mail',
     count_zero: 'Nenhum usuário',
     count_one: '{{count, number}} usuário',
     count_other: '{{count, number}} usuários',
@@ -20,7 +20,7 @@ export const users = {
     found_other: '{{count, number}} usuários encontrados',
     noMatchTitle: 'Nenhum usuário encontrado',
     noMatchBody:
-      'Nenhum nome de usuário ou e-mail deste realm contém "{{search}}". Confira a grafia ou limpe a busca.',
+      'Nenhum nome, usuário ou e-mail deste realm contém "{{search}}". Confira a grafia ou limpe a busca.',
     clearSearch: 'Limpar busca',
     username: 'Nome de usuário',
     email: 'E-mail',

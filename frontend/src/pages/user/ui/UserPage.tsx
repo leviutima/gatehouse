@@ -59,7 +59,7 @@ export function UserPage({ realm, userId }: UserPageProps) {
             {anonymized && <Badge variant="outline">{t('users.anonymized')}</Badge>}
           </span>
         }
-        description={data.email}
+        description={data.name ? `${data.name} · ${data.email}` : data.email}
         actions={
           <Link
             to="/realms/$realm/audit"
@@ -81,7 +81,11 @@ export function UserPage({ realm, userId }: UserPageProps) {
             </Alert>
           ) : (
           <>
-          <Panel title={t('users.page.statusTitle')} description={t('users.page.statusDescription')}>
+          <Panel
+            tourId="user-status"
+            title={t('users.page.statusTitle')}
+            description={t('users.page.statusDescription')}
+          >
             <div className="flex flex-col gap-4">
               {lock.locked && (
                 <UserLockoutNotice
@@ -115,12 +119,14 @@ export function UserPage({ realm, userId }: UserPageProps) {
             <UserSessions realm={realm} userId={data.id} />
           </Panel>
           <Panel
+            tourId="user-password"
             title={t('users.page.passwordTitle')}
             description={t('users.page.passwordDescription')}
           >
             <SetUserPasswordForm realm={realm} userId={data.id} />
           </Panel>
           <Panel
+            tourId="user-roles"
             title={t('users.page.realmRolesTitle')}
             description={t('users.page.realmRolesDescription')}
             tip={t('tips.user.realmRoles')}

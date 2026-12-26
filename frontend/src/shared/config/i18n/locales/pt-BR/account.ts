@@ -1,8 +1,41 @@
 export const account = {
-  title: 'Sua conta',
-  documentTitle: 'Sua conta · Gatehouse',
-  loading: 'Carregando a sua conta…',
-  loadFailed: 'Não foi possível carregar a sua conta.',
+  title: 'Seu perfil',
+  documentTitle: 'Seu perfil · Gatehouse',
+  loading: 'Carregando o seu perfil…',
+  loadFailed: 'Não foi possível carregar o seu perfil.',
+  since: 'Conta criada em {{date}}',
+  profile: {
+    title: 'Dados pessoais',
+    description: 'Como você aparece no Gatehouse e nos apps em que entra.',
+    name: 'Nome completo',
+    nameHint: 'Opcional. Apps que pedem o seu perfil recebem este nome.',
+    namePlaceholder: 'Ana Souza',
+    usernameHint: 'É o que você digita para entrar. Não pode ser trocado aqui.',
+    failed: 'Não foi possível salvar o perfil.',
+  },
+  security: {
+    title: 'Segurança da conta',
+    allDone: 'Tudo em dia.',
+    pending_one: 'Falta {{count, number}} item.',
+    pending_other: 'Faltam {{count, number}} itens.',
+    checks: {
+      mfa: {
+        done: 'Verificação em duas etapas ativa',
+        todo: 'Só a senha protege a sua conta',
+        action: 'Ativar a verificação em duas etapas',
+      },
+      codes: {
+        done: 'Códigos de recuperação guardados',
+        todo: 'Seus códigos de recuperação estão acabando',
+        action: 'Gerar novos códigos',
+      },
+      email: {
+        done: 'E-mail confirmado',
+        todo: 'E-mail ainda não confirmado',
+        action: 'Ver o e-mail',
+      },
+    },
+  },
   email: {
     title: 'E-mail',
     description: 'Usado para falar com você e para redefinir a sua senha.',

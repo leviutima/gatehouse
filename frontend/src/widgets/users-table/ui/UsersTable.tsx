@@ -147,6 +147,11 @@ export function UsersTable({ realm, page, search }: UsersTableProps) {
                     >
                       {user.username}
                     </Link>
+                    {user.name && (
+                      <span className="block truncate text-xs font-normal text-muted-foreground">
+                        {user.name}
+                      </span>
+                    )}
                   </TableCell>
                   <TableCell>
                     <span className="flex min-w-0 items-center gap-2">
