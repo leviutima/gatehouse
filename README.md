@@ -35,7 +35,7 @@ docker compose up -d --build
 | Endereço | O que é |
 |---|---|
 | http://localhost:8080 | Console de administração |
-| http://localhost:8080/account/{realm} | Conta do usuário, aberta a qualquer pessoa do realm |
+| http://localhost:8080/account/{realm} | Perfil do usuário, aberto a qualquer pessoa do realm |
 | http://localhost:9000 | Gatehouse |
 | http://localhost:8025 | Mailpit, que mostra os emails enviados em desenvolvimento |
 
