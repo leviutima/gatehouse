@@ -7,6 +7,7 @@ import type { StartedOtpSetup } from '../../application/use-cases/start-otp-setu
 export const accountResponseSchema = z.object({
   realmDisplayName: z.string(),
   username: z.string(),
+  name: z.string().nullable(),
   email: z.string(),
   emailVerified: z.boolean(),
   canChangeEmail: z.boolean().meta({
@@ -21,6 +22,7 @@ export const accountResponseSchema = z.object({
     description: 'Recovery codes that were not used yet.',
   }),
   passwordMinLength: z.number().int(),
+  createdAt: z.iso.datetime(),
 });
 
 export type AccountResponse = z.infer<typeof accountResponseSchema>;
@@ -34,6 +36,7 @@ export function toAccountResponse({
   return {
     realmDisplayName: realm.displayName,
     username: user.username,
+    name: user.name,
     email: user.email,
     emailVerified: user.emailVerified,
     canChangeEmail,
@@ -41,8 +44,22 @@ export function toAccountResponse({
     otpRequired: realm.otpRequired,
     recoveryCodesLeft,
     passwordMinLength: realm.passwordPolicy.minLength,
+    createdAt: user.createdAt.toISOString(),
   };
 }
+
+export const updateProfileSchema = z.strictObject({
+  name: z
+    .string()
+    .trim()
+    .max(100)
+    .nullable()
+    .transform((name) => name || null)
+    .optional()
+    .meta({ description: 'Null or blank clears it.' }),
+});
+
+export type UpdateProfileRequest = z.infer<typeof updateProfileSchema>;
 
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1),

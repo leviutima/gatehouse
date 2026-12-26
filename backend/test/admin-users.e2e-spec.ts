@@ -90,6 +90,7 @@ describe('Admin users API (e2e)', () => {
     expect(body).toEqual({
       id: expect.any(String),
       username: 'bob',
+      name: null,
       email: 'bob@shop.example',
       emailVerified: false,
       enabled: true,

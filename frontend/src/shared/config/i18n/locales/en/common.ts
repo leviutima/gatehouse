@@ -3,6 +3,7 @@ import type { Messages } from '../../resources/resources.ts'
 export const common: Messages['common'] = {
   appName: 'Gatehouse',
   adminConsole: 'Admin console',
+  console: 'Console',
   saveChanges: 'Save changes',
   saved: 'Saved.',
   confirm: 'Confirm',

@@ -10,6 +10,7 @@ export interface CreateUserData {
 }
 
 export interface UpdateUserData {
+  name?: string | null;
   enabled?: boolean;
   emailVerified?: boolean;
   passwordHash?: string;

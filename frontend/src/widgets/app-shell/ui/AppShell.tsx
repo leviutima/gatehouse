@@ -4,6 +4,7 @@ import { Menu, X } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ConsoleTour, useConsoleTour } from '@/features/console-tour'
 import { env } from '@/shared/config'
 import { CopyButton } from '@/shared/ui'
 import { Breadcrumbs } from './Breadcrumbs.tsx'
@@ -18,6 +19,7 @@ export function AppShell({ username, children }: AppShellProps) {
   const { t } = useTranslation()
   const { realm } = useParams({ strict: false })
   const [menuOpen, setMenuOpen] = useState(false)
+  const tour = useConsoleTour()
   const issuer = realm
     ? `${env.VITE_GATEHOUSE_ISSUER.replace(/\/+$/, '')}/realms/${realm}`
     : undefined
@@ -25,7 +27,12 @@ export function AppShell({ username, children }: AppShellProps) {
   return (
     <div className="flex min-h-dvh bg-background">
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r border-border bg-subtle md:block">
-        <Sidebar realm={realm} username={username} onNavigate={() => undefined} />
+        <Sidebar
+          realm={realm}
+          username={username}
+          onNavigate={() => undefined}
+          onStartTour={tour.start}
+        />
       </aside>
 
       {menuOpen && (
@@ -46,7 +53,15 @@ export function AppShell({ username, children }: AppShellProps) {
             >
               <X className="size-4" />
             </Button>
-            <Sidebar realm={realm} username={username} onNavigate={() => setMenuOpen(false)} />
+            <Sidebar
+              realm={realm}
+              username={username}
+              onNavigate={() => setMenuOpen(false)}
+              onStartTour={() => {
+                setMenuOpen(false)
+                tour.start()
+              }}
+            />
           </aside>
         </div>
       )}
@@ -64,7 +79,10 @@ export function AppShell({ username, children }: AppShellProps) {
           </Button>
           <Breadcrumbs />
           {issuer && (
-            <div className="ml-auto hidden min-w-0 items-center gap-2 lg:flex">
+            <div
+              data-tour="issuer"
+              className="ml-auto hidden min-w-0 items-center gap-2 lg:flex"
+            >
               <span className="text-sm text-muted-foreground">{t('shell.issuer')}</span>
               <code
                 title={issuer}
@@ -80,6 +98,8 @@ export function AppShell({ username, children }: AppShellProps) {
           <div className="mx-auto w-full max-w-[1140px]">{children}</div>
         </main>
       </div>
+
+      {tour.open && <ConsoleTour username={username} onClose={tour.close} />}
     </div>
   )
 }

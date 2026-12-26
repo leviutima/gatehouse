@@ -4,15 +4,17 @@ import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { accountPath } from '@/entities/session'
+import { TourButton } from '@/features/console-tour'
 import { SignOutButton } from '@/features/sign-out'
 import { LanguageSwitcher } from '@/features/switch-language'
-import { BrandMark } from '@/shared/ui'
+import { Avatar, BrandMark } from '@/shared/ui'
 import { RealmSwitcher } from './RealmSwitcher.tsx'
 
 interface SidebarProps {
   realm: string | undefined
   username: string
   onNavigate(): void
+  onStartTour(): void
 }
 
 const CONSOLE_REALM = 'master'
@@ -40,7 +42,7 @@ function NavLabel({ icon: Icon, children }: { icon: LucideIcon; children: ReactN
   )
 }
 
-export function Sidebar({ realm, username, onNavigate }: SidebarProps) {
+export function Sidebar({ realm, username, onNavigate, onStartTour }: SidebarProps) {
   const { t } = useTranslation()
   return (
     <div className="flex h-full flex-col gap-6 px-3 py-4">
@@ -84,18 +86,20 @@ export function Sidebar({ realm, username, onNavigate }: SidebarProps) {
         >
           <NavLabel icon={Building2}>{t('shell.nav.allRealms')}</NavLabel>
         </Link>
-        <div className="flex items-center gap-1 pl-1">
-          <a
-            href={accountPath(CONSOLE_REALM)}
-            title={t('account.title')}
-            className="flex min-w-0 items-center gap-2 rounded-md text-sm hover:underline"
-          >
-            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-subtle-hover text-xs font-medium uppercase">
-              {username.charAt(0)}
-            </span>
-            <span className="truncate">{username}</span>
-          </a>
-          <span className="ml-auto flex shrink-0 items-center">
+        <a
+          href={accountPath(CONSOLE_REALM)}
+          data-tour="profile"
+          className="flex min-w-0 items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-subtle-hover"
+        >
+          <Avatar name={username} />
+          <span className="min-w-0">
+            <span className="block truncate font-medium">{username}</span>
+            <span className="block text-xs text-muted-foreground">{t('account.title')}</span>
+          </span>
+        </a>
+        <div className="flex items-center justify-between gap-1">
+          <TourButton onStart={onStartTour} />
+          <span className="flex shrink-0 items-center">
             <LanguageSwitcher />
             <SignOutButton />
           </span>

@@ -11,11 +11,13 @@ import {
   renewRecoveryCodes,
   requestEmailChange,
   startOtpSetup,
+  updateProfile,
 } from './account-api.ts'
 
 const ana = {
   realmDisplayName: 'Shop',
   username: 'ana',
+  name: null,
   email: 'ana@shop.example',
   emailVerified: true,
   canChangeEmail: true,
@@ -23,6 +25,7 @@ const ana = {
   otpRequired: false,
   recoveryCodesLeft: 0,
   passwordMinLength: 8,
+  createdAt: '2026-12-25T23:10:14.378Z',
 }
 
 function answer(response: FakeResponse) {
@@ -49,6 +52,14 @@ describe('account API', () => {
     answer({ status: 200, data: { ...ana, otpConfigured: undefined } })
 
     await expect(getAccount('shop')).rejects.toBeInstanceOf(ZodError)
+  })
+
+  it('changes the name and reads the account back', async () => {
+    const saved = { ...ana, name: 'Ana Souza' }
+    const requests = answer({ status: 200, data: saved })
+
+    await expect(updateProfile('shop', { name: 'Ana Souza' })).resolves.toEqual(saved)
+    expect(requests).toEqual([['PATCH /realms/shop/account', { name: 'Ana Souza' }]])
   })
 
   it('changes the password', async () => {

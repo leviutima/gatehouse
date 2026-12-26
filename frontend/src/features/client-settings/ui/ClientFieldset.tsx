@@ -27,6 +27,7 @@ export function ClientFieldset({
   return (
     <>
       <SettingsSection
+        tourId="client-identity"
         title={t('clients.form.identityTitle')}
         description={t('clients.form.identityDescription')}
       >
@@ -90,6 +91,7 @@ export function ClientFieldset({
       </SettingsSection>
 
       <SettingsSection
+        tourId="client-grants"
         title={t('clients.form.grantsTitle')}
         description={t('clients.form.grantsDescription')}
       >
@@ -117,6 +119,7 @@ export function ClientFieldset({
       </SettingsSection>
 
       <SettingsSection
+        tourId="client-urls"
         title={t('clients.form.urlsTitle')}
         description={t('clients.form.urlsDescription')}
       >

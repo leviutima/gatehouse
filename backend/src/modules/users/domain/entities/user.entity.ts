@@ -2,6 +2,7 @@ export interface UserProps {
   id: string;
   realmId: string;
   username: string;
+  name: string | null;
   email: string;
   emailVerified: boolean;
   passwordHash: string;
@@ -19,6 +20,7 @@ export class User {
   readonly id: string;
   readonly realmId: string;
   readonly username: string;
+  readonly name: string | null;
   readonly email: string;
   readonly emailVerified: boolean;
   readonly passwordHash: string;
@@ -35,6 +37,7 @@ export class User {
     this.id = props.id;
     this.realmId = props.realmId;
     this.username = props.username;
+    this.name = props.name;
     this.email = props.email;
     this.emailVerified = props.emailVerified;
     this.passwordHash = props.passwordHash;

@@ -15,7 +15,9 @@ export function RealmAuditPage({ realm, page, category, userId }: RealmAuditPage
   return (
     <>
       <PageHeader title={t('audit.title')} description={t('audit.description')} />
-      <AuditTable realm={realm} page={page} category={category} userId={userId} />
+      <div data-tour="audit-events">
+        <AuditTable realm={realm} page={page} category={category} userId={userId} />
+      </div>
     </>
   )
 }

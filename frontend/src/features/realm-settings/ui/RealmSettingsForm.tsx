@@ -120,6 +120,7 @@ export function RealmSettingsForm({ realm }: RealmSettingsFormProps) {
         </SettingField>
       </SettingsSection>
       <SettingsSection
+        tourId="realm-lockout"
         title={t('realms.settings.bruteForceTitle')}
         description={t('realms.settings.bruteForceDescription')}
       >
@@ -177,6 +178,7 @@ export function RealmSettingsForm({ realm }: RealmSettingsFormProps) {
         </div>
       </SettingsSection>
       <SettingsSection
+        tourId="realm-mfa"
         title={t('realms.settings.mfaTitle')}
         description={t('realms.settings.mfaDescription')}
       >

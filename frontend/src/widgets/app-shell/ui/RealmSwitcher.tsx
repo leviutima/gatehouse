@@ -15,7 +15,7 @@ export function RealmSwitcher({ realm }: RealmSwitcherProps) {
   const options = realm && !names.includes(realm) ? [realm, ...names] : names
 
   return (
-    <label className="block">
+    <label data-tour="realm-switcher" className="block">
       <span className="mb-1.5 block px-1 text-xs font-medium text-muted-foreground">
         {t('shell.realm')}
       </span>
