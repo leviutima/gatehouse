@@ -1,3 +1,9 @@
+{
+	log {
+		exclude http.handlers.reverse_proxy.health_checker.active
+	}
+}
+
 (two_slots) {
 	reverse_proxy {args[0]} {args[1]} {
 		health_uri {args[2]}
@@ -9,10 +15,25 @@
 	}
 }
 
+(access_log) {
+	log_append user_agent {header.User-Agent}
+	log {
+		output stderr
+		format filter {
+			request>uri regexp \?.* ""
+			request>headers delete
+			request>tls delete
+			resp_headers delete
+		}
+	}
+}
+
 https://MACHINE.TAILNET.ts.net {
+	import access_log
 	import two_slots 127.0.0.1:9001 127.0.0.1:9002 /health/ready
 }
 
 https://MACHINE.TAILNET.ts.net:8443 {
+	import access_log
 	import two_slots 127.0.0.1:8081 127.0.0.1:8082 /config.js
 }
