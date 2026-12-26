@@ -112,8 +112,13 @@ class View:
             top = self._server(canvas, top)
         else:
             top = self._server_line(canvas, top)
-        rows = sum(1 + len(app.relevant) for app in self.apps.all) or 1
-        top = self._applications(canvas, top, min(rows + 3, max(6, (bottom - top) // 2)), self.apps.all, 'APLICAÇÕES')
+        limit = max(6, (bottom - top) // 2)
+        apps = self.apps.all
+        for folded in (set(), {app.key for app in apps if app.state[0] == 'good'}, {app.key for app in apps}):
+            rows = sum(1 if app.key in folded else 1 + len(app.relevant) for app in apps) or 1
+            if rows + 3 <= limit:
+                break
+        top = self._applications(canvas, top, min(rows + 3, limit), apps, 'APLICAÇÕES', folded=folded)
         self._details(canvas, top, bottom, None)
 
     def _app(self, canvas, app, top, bottom):
@@ -208,7 +213,16 @@ class View:
             canvas.put(x, y + row, name, 'faint', min(label, width))
             canvas.put(x + label, y + row, value, style, max(0, width - label))
 
-    def _applications(self, canvas, top, height, apps, title, complete=False):
+    @property
+    def _names(self):
+        return {app.key: app.name for app in self.apps.all}
+
+    def _owner_width(self, app):
+        if app is not None or len(self.apps.all) < 2:
+            return 0
+        return min(16, max(len(name) for name in self._names.values()) + 2)
+
+    def _applications(self, canvas, top, height, apps, title, complete=False, folded=()):
         width = canvas.width
         canvas.box(0, top, width, height, title, 'acessos e tempos da última hora')
         columns = [
@@ -232,11 +246,15 @@ class View:
         for index, app in enumerate(self.apps.all, 1):
             if app not in apps:
                 continue
+            if row == top + height - 2 and index < len(self.apps.all) and not complete:
+                hidden = words.plural(len(self.apps.all) - index + 1, 'aplicação', 'aplicações')
+                canvas.put(5, row, f'mais {hidden} que não cabem aqui', 'warn')
+                break
             if row >= top + height - 1:
                 break
-            self._row(canvas, row, places, index, app.name, app, self.traffic.summary(app.key), True)
+            self._row(canvas, row, places, index if index < 10 else '', app.name, app, self.traffic.summary(app.key), True)
             row += 1
-            parts = app.services if complete else app.relevant
+            parts = app.services if complete else [] if app.key in folded else app.relevant
             for position, service in enumerate(parts):
                 if row >= top + height - 1:
                     break
@@ -300,16 +318,18 @@ class View:
     def _routes(self, canvas, x, top, width, height, app):
         rows = self.traffic.routes(app)
         canvas.box(x, top, width, height, 'ROTAS MAIS USADAS', '24 h')
+        owner = self._owner_width(app)
         path = width - 4 - 8 - 7 - 10 - 10 - 7
         for name, offset, size, align in (
             ('método', 0, 8, 'left'), ('rota', 8, path, 'left'), ('vezes', 8 + path, 7, 'right'),
             ('média', 15 + path, 10, 'right'), ('máxima', 25 + path, 10, 'right'), ('falhas', 35 + path, 7, 'right'),
         ):
             canvas.put(x + 2 + offset, top + 1, name, 'faint', size, align)
-        for index, (method, route, amount, average, maximum, failed) in enumerate(rows[: height - 3]):
+        for index, (key, method, route, amount, average, maximum, failed) in enumerate(rows[: height - 3]):
             y = top + 2 + index
             canvas.put(x + 2, y, method, METHODS.get(method, 'text'), 8)
-            canvas.put(x + 10, y, route, 'text', path - 1)
+            canvas.put(x + 10, y, self._names.get(key, ''), 'accent', max(0, owner - 1))
+            canvas.put(x + 10 + owner, y, route, 'text', path - owner - 1)
             canvas.put(x + 10 + path, y, words.number(amount), 'strong', 7, 'right')
             canvas.put(x + 17 + path, y, words.milliseconds(average), time_style(average), 10, 'right')
             canvas.put(x + 27 + path, y, words.milliseconds(maximum), time_style(maximum), 10, 'right')
@@ -416,12 +436,14 @@ class View:
             return
         device = 16 if width >= 90 else 0
         part = 10 if width >= 100 else 0
-        path = width - 4 - 10 - 8 - 5 - 9 - part - device
+        owner = self._owner_width(app)
+        path = width - 4 - 10 - 8 - 5 - 9 - part - device - owner
         for index, (item, amount) in enumerate(self._visible(rows, height - 2)):
             y, left = top + 1 + index, x + 2
             left = canvas.put(left, y, time.strftime('%H:%M:%S', time.localtime(item.at)), 'faint', 10)
             left = canvas.put(left, y, item.method, METHODS.get(item.method, 'text'), 8)
             left = canvas.put(left, y, item.status, status_style(item.status), 5)
+            left = canvas.put(left, y, self._names.get(item.app, ''), 'accent', owner)
             end = canvas.put(left, y, item.path, 'text', min(len(item.path), path - (6 if amount > 1 else 1)))
             if amount > 1:
                 canvas.put(end + 1, y, f'×{amount}', 'accent')
@@ -444,7 +466,7 @@ class View:
                 rows.append(day)
             rows.append(event)
         actor = min(16, max(len(event.actor) for event in events) + 2)
-        names = {item.key: item.name for item in self.apps.all}
+        names = self._names
         for index, event in enumerate(self._visible(rows, height - 2)):
             y, left = top + 1 + index, x + 2
             if isinstance(event, str):

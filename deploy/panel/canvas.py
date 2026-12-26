@@ -48,7 +48,7 @@ class Canvas:
         maximum = maximum or max(least, max(values, default=0))
         self.put(x, y + height - 1, '▁' * width, 'line')
         for column, value in enumerate(values[-width:], width - len(values[-width:])):
-            units = round(min(value / maximum, 1) * height * 8)
+            units = round(min(value / maximum, 1) * (height * 8 if height > 1 else 6))
             if value > 0:
                 units = max(1, units)
             for row in range(height):
