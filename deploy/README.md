@@ -41,6 +41,18 @@ Os alertas usam o aplicativo [ntfy](https://ntfy.sh). Crie `alerts.env` com `NTF
 
 O `gatehouse-watch.timer` checa a cada minuto se o login e o console respondem e se o disco tem espaço, e avisa depois de três falhas seguidas. A cada 10 minutos ele adia um alerta de "servidor sem sinal". Se o servidor cair ou ficar sem internet, ninguém adia, e o alerta chega em até 25 minutos.
 
+## Painel na tela do servidor
+
+`panel.sh` mostra, em português, o que está acontecendo no servidor: a situação de cada aplicação, os acessos ao vivo, quem entrou e os problemas. Só precisa do Python 3 e do `tmux`. Para abrir de qualquer lugar com `painel`:
+
+```
+ln -s /opt/gatehouse/panel.sh ~/.local/bin/painel
+```
+
+Na tela do próprio servidor, uma letra maior ajuda: em `/etc/default/console-setup`, use `CODESET="Uni2"`, `FONTFACE="TerminusBold"` e `FONTSIZE="12x24"`, e rode `sudo setupcon --save`.
+
+As aplicações aparecem sozinhas: cada projeto do Docker Compose é uma. Os acessos vêm do Caddy. Para uma aplicação nova aparecer neles, ponha `import access_log` no endereço dela. O registro não guarda o que vem depois do `?` nem os cabeçalhos, porque ali passam códigos e tokens.
+
 ## Instalar os serviços
 
 ```
