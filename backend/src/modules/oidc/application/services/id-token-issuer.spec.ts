@@ -44,6 +44,7 @@ describe('IdTokenIssuer', () => {
     id: 'user-1',
     realmId: realm.id,
     username: 'ana',
+    name: 'Ana Souza',
     email: 'ana@shop.example',
     emailVerified: true,
     passwordHash: 'hash',
@@ -133,6 +134,7 @@ describe('IdTokenIssuer', () => {
     const claims = await claimsOf(token);
     expect(claims).toMatchObject({
       preferred_username: 'ana',
+      name: 'Ana Souza',
       email: 'ana@shop.example',
       email_verified: true,
     });

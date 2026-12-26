@@ -50,7 +50,7 @@ describe('Account console API (e2e)', () => {
       password: withPassword,
     });
 
-  async function accountToken(clientId = 'account-console') {
+  async function accountToken(clientId = 'account-console', scope?: string) {
     const realm = (await app.get(RealmRepository).findByName(shop))!;
     const user = (await app.get(UserRepository).findById(realm.id, biaId))!;
     const { session } = await app
@@ -61,6 +61,7 @@ describe('Account console API (e2e)', () => {
       subject: user.id,
       clientId,
       sessionId: session.id,
+      scope,
     });
     return issued.token;
   }
@@ -115,6 +116,7 @@ describe('Account console API (e2e)', () => {
     expect(body).toEqual({
       realmDisplayName: shop,
       username: 'bia',
+      name: null,
       email: 'bia@shop.example',
       emailVerified: false,
       canChangeEmail: true,
@@ -122,7 +124,40 @@ describe('Account console API (e2e)', () => {
       otpRequired: false,
       recoveryCodesLeft: 0,
       passwordMinLength: expect.any(Number) as number,
+      createdAt: expect.any(String) as string,
     });
+  });
+
+  it('changes the name and shows it to the apps that ask for the profile', async () => {
+    const rename = (body: object) =>
+      http().patch(account()).auth(token, { type: 'bearer' }).send(body);
+
+    const { body } = await rename({ name: '  Bia Lima ' }).expect(200);
+    expect(body).toMatchObject({ username: 'bia', name: 'Bia Lima' });
+    await rename({ name: 'Bia Lima' }).expect(200);
+    await rename({ name: 'x'.repeat(101) }).expect(400);
+    await rename({ username: 'root' }).expect(400);
+
+    const { body: claims } = await http()
+      .get(`/realms/${shop}/protocol/openid-connect/userinfo`)
+      .auth(await accountToken('account-console', 'openid profile'), {
+        type: 'bearer',
+      })
+      .expect(200);
+    expect(claims).toEqual({
+      sub: biaId,
+      preferred_username: 'bia',
+      name: 'Bia Lima',
+    });
+    await expect(
+      prisma.auditEvent.findMany({
+        where: { userId: biaId, type: 'profile_updated' },
+        select: { details: true },
+      }),
+    ).resolves.toEqual([{ details: ['name'] }]);
+
+    await rename({ name: ' ' }).expect(200);
+    expect((await get()).body).toMatchObject({ name: null });
   });
 
   it('refuses requests without a token, from other clients and to other realms', async () => {

@@ -1,10 +1,43 @@
 import type { Messages } from '../../resources/resources.ts'
 
 export const account: Messages['account'] = {
-  title: 'Your account',
-  documentTitle: 'Your account · Gatehouse',
-  loading: 'Loading your account…',
-  loadFailed: 'Your account could not be loaded.',
+  title: 'Your profile',
+  documentTitle: 'Your profile · Gatehouse',
+  loading: 'Loading your profile…',
+  loadFailed: 'Your profile could not be loaded.',
+  since: 'Account created on {{date}}',
+  profile: {
+    title: 'Personal details',
+    description: 'How you appear in Gatehouse and in the apps you sign in to.',
+    name: 'Full name',
+    nameHint: 'Optional. Apps that ask for your profile receive this name.',
+    namePlaceholder: 'Ana Souza',
+    usernameHint: 'What you type to sign in. It cannot be changed here.',
+    failed: 'The profile could not be saved.',
+  },
+  security: {
+    title: 'Account security',
+    allDone: 'All set.',
+    pending_one: '{{count, number}} item left.',
+    pending_other: '{{count, number}} items left.',
+    checks: {
+      mfa: {
+        done: 'Two-step verification is on',
+        todo: 'Only the password protects your account',
+        action: 'Turn on two-step verification',
+      },
+      codes: {
+        done: 'Recovery codes saved',
+        todo: 'You are running out of recovery codes',
+        action: 'Generate new codes',
+      },
+      email: {
+        done: 'Email confirmed',
+        todo: 'Email not confirmed yet',
+        action: 'See the email',
+      },
+    },
+  },
   email: {
     title: 'Email',
     description: 'Used to reach you and to reset your password.',

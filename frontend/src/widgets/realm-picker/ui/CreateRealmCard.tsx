@@ -8,6 +8,7 @@ export function CreateRealmCard() {
   return (
     <Link
       to="/realms/new"
+      data-tour="create-realm"
       className={`${cardClass} items-center justify-center gap-2 border-dashed border-border text-center text-muted-foreground hover:surface-raised hover:border-muted-foreground/60 hover:text-foreground`}
     >
       <span className="grid size-10 place-items-center rounded-lg border border-dashed border-current transition-colors duration-200 group-hover:monogram-tile group-hover:border-solid group-hover:border-border motion-reduce:transition-none">

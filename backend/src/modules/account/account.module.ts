@@ -21,6 +21,7 @@ import { RemoveOwnOtpUseCase } from './application/use-cases/remove-own-otp.use-
 import { RenewRecoveryCodesUseCase } from './application/use-cases/renew-recovery-codes.use-case.js';
 import { RequestEmailChangeUseCase } from './application/use-cases/request-email-change.use-case.js';
 import { StartOtpSetupUseCase } from './application/use-cases/start-otp-setup.use-case.js';
+import { UpdateOwnProfileUseCase } from './application/use-cases/update-own-profile.use-case.js';
 import { ConfigAccountConsoleUrls } from './infrastructure/config-account-console-urls.js';
 import { AccountController } from './presentation/controllers/account.controller.js';
 import { AccountSessionsController } from './presentation/controllers/account-sessions.controller.js';
@@ -46,6 +47,7 @@ import { AuditModule } from '../audit/audit.module.js';
     OtpSetupTokens,
     EnsureAccountConsolesUseCase,
     GetAccountUseCase,
+    UpdateOwnProfileUseCase,
     ChangeOwnPasswordUseCase,
     RequestEmailChangeUseCase,
     StartOtpSetupUseCase,

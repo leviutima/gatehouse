@@ -10,7 +10,11 @@ export function SigningKeysPage({ realm }: { realm: string }) {
       <PageHeader
         title={t('keys.page.title')}
         description={t('keys.page.description')}
-        actions={<RotateSigningKeyButton realm={realm} />}
+        actions={
+          <span data-tour="rotate-key">
+            <RotateSigningKeyButton realm={realm} />
+          </span>
+        }
       />
       <SigningKeysTable realm={realm} />
     </>

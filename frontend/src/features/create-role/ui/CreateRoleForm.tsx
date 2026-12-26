@@ -52,7 +52,12 @@ export function CreateRoleForm({ scope }: CreateRoleFormProps) {
   })
 
   return (
-    <form onSubmit={onSubmit} noValidate className="mb-6 flex flex-col gap-3">
+    <form
+      data-tour="create-role"
+      onSubmit={onSubmit}
+      noValidate
+      className="mb-6 flex flex-col gap-3"
+    >
       <div className="grid gap-3 sm:grid-cols-[1fr_2fr_auto] sm:items-start">
         <SettingField
           label={t('roles.create.name')}

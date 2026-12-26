@@ -34,6 +34,7 @@ export const audit = {
     sign_in_failed: 'Tentativa de entrar falhou',
     sign_out: 'Saiu',
     password_reset: 'Redefiniu a senha pelo e-mail',
+    profile_updated: 'Alterou o próprio perfil',
     email_verified: 'Confirmou o e-mail',
     email_changed: 'Trocou o e-mail',
     email_change_requested: 'Pediu para trocar o e-mail',

@@ -12,6 +12,7 @@ export const validation: Messages['validation'] = {
   enterOtpCode: 'Enter the 6 digits of the code.',
   roleNamePattern:
     'Use up to 64 letters, digits, dots, underscores, colons or hyphens, starting with a letter or digit.',
+  nameTooLong: 'Use at most {{max}} characters.',
   descriptionTooLong: 'Keep it under 256 characters.',
   wholeNumber: 'Enter a whole number.',
   loginFailuresRange: 'Enter a whole number from {{min}} to {{max}}.',

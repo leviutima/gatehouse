@@ -104,6 +104,10 @@ describe('Admin deletions (e2e)', () => {
   describe('anonymizing a user', () => {
     it('wipes the personal data, keeps the id and signs the user out', async () => {
       const carla = await signedInUser('carla');
+      await prisma.user.update({
+        where: { id: carla.id },
+        data: { name: 'Carla Dias' },
+      });
       await http()
         .get(userinfoPath)
         .auth(carla.accessToken, { type: 'bearer' })
@@ -117,6 +121,7 @@ describe('Admin deletions (e2e)', () => {
       expect(body).toMatchObject({
         id: carla.id,
         username: `anonymized-${carla.id}`,
+        name: null,
         email: `${carla.id}@anonymized.invalid`,
         emailVerified: false,
         enabled: false,

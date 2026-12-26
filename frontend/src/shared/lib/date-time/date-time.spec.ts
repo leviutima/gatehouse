@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { formatDateTime, formatShortInstant } from './date-time.ts'
+import { formatDate, formatDateTime, formatShortInstant } from './date-time.ts'
+
+describe('formatDate', () => {
+  it('writes only the day, in the given time zone', () => {
+    const iso = '2026-12-26T01:30:00.000Z'
+
+    expect(formatDate(iso, { locale: 'pt-BR', timeZone: 'America/Sao_Paulo' })).toBe(
+      '25 de dezembro de 2026',
+    )
+    expect(formatDate('nope')).toBe('')
+  })
+})
 
 describe('formatDateTime', () => {
   it('writes the date and the time of an ISO instant', () => {

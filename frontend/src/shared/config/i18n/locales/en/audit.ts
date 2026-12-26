@@ -36,6 +36,7 @@ export const audit: Messages['audit'] = {
     sign_in_failed: 'Failed to sign in',
     sign_out: 'Signed out',
     password_reset: 'Reset the password by email',
+    profile_updated: 'Changed the own profile',
     email_verified: 'Verified the email',
     email_changed: 'Changed the email',
     email_change_requested: 'Asked to change the email',

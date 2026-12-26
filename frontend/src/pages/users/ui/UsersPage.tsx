@@ -21,6 +21,7 @@ export function UsersPage({ realm, page, search }: UsersPageProps) {
           <Link
             to="/realms/$realm/users/new"
             params={{ realm }}
+            data-tour="new-user"
             className={buttonVariants({ size: 'sm' })}
           >
             {t('users.list.create')}

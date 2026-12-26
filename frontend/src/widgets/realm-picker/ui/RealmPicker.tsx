@@ -101,7 +101,7 @@ export function RealmPicker() {
           }
         />
       ) : (
-        <ul className={gridClass} aria-label={t('realms.picker.listLabel')}>
+        <ul data-tour="realm-list" className={gridClass} aria-label={t('realms.picker.listLabel')}>
           {realms.map((realm) => (
             <li key={realm.id} className="grid">
               <RealmCard realm={realm} />

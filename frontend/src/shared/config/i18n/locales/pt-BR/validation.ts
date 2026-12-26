@@ -10,6 +10,7 @@ export const validation = {
   enterOtpCode: 'Digite os 6 dígitos do código.',
   roleNamePattern:
     'Use até 64 letras, dígitos, pontos, sublinhados, dois-pontos ou hífens, começando com letra ou dígito.',
+  nameTooLong: 'Use no máximo {{max}} caracteres.',
   descriptionTooLong: 'Use menos de 256 caracteres.',
   wholeNumber: 'Informe um número inteiro.',
   loginFailuresRange: 'Informe um número inteiro de {{min}} a {{max}}.',

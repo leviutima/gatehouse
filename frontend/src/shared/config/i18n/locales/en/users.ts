@@ -13,7 +13,7 @@ export const users: Messages['users'] = {
     emptyPageBody: 'The list is shorter than this page number.',
     firstPage: 'Go to the first page',
     searchLabel: 'Search users',
-    searchPlaceholder: 'Search by username or email',
+    searchPlaceholder: 'Search by name, username or email',
     count_zero: 'No users',
     count_one: '{{count, number}} user',
     count_other: '{{count, number}} users',
@@ -22,7 +22,7 @@ export const users: Messages['users'] = {
     found_other: '{{count, number}} users found',
     noMatchTitle: 'No users found',
     noMatchBody:
-      'No username or email in this realm contains "{{search}}". Check the spelling or clear the search.',
+      'No name, username or email in this realm contains "{{search}}". Check the spelling or clear the search.',
     clearSearch: 'Clear search',
     username: 'Username',
     email: 'Email',
