@@ -1,10 +1,11 @@
 import json
+import os
 import re
 import urllib.request
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from server import CpuMeter, container_usage, run
+from server import Rate, network_totals, read, run
 
 SERVICE_NAMES = {
     'backend': 'Backend',
@@ -48,13 +49,22 @@ class Service:
     started: float
     ports: list
     restarts: bool
+    memory_limit: int = 0
+    crashes: int = 0
     memory: int = 0
     cpu: float = 0
+    received: float = 0
+    sent: float = 0
+    disk_written: float = 0
     standby: bool = False
 
     @property
     def label(self):
         return service_label(self.name, self.slot)
+
+    @property
+    def part(self):
+        return service_label(self.name)
 
     @property
     def state(self):
@@ -67,9 +77,9 @@ class Service:
         if self.running:
             return 'good', 'no ar'
         if self.standby:
-            return 'dim', 'reserva, desligada'
+            return 'faint', 'reserva, desligada'
         if not self.restarts and self.exit_code == 0:
-            return 'dim', 'terminou'
+            return 'faint', 'terminou'
         return 'bad', 'parado'
 
 
@@ -93,6 +103,10 @@ class App:
         return [service for service in self.services if service.running]
 
     @property
+    def relevant(self):
+        return [service for service in self.services if service.running or service.state[0] == 'bad']
+
+    @property
     def version(self):
         return next((s.version for s in self.active if s.version), '')
 
@@ -108,6 +122,14 @@ class App:
     @property
     def cpu(self):
         return sum(service.cpu for service in self.services)
+
+    @property
+    def received(self):
+        return sum(service.received for service in self.services)
+
+    @property
+    def sent(self):
+        return sum(service.sent for service in self.services)
 
     @property
     def state(self):
@@ -149,6 +171,8 @@ def read_service(container):
         health=(state.get('Health') or {}).get('Status', ''),
         restarting=state['Restarting'],
         exit_code=state['ExitCode'],
+        memory_limit=container['HostConfig'].get('Memory') or 0,
+        crashes=container.get('RestartCount') or 0,
         started=timestamp(state['StartedAt']),
         ports=[port['HostPort'] for binding in bindings for port in binding or []],
         restarts=container['HostConfig']['RestartPolicy']['Name'] not in ('', 'no'),
@@ -187,7 +211,8 @@ class Apps:
         self.all = []
         self.routes = {}
         self.docker_ok = True
-        self._meter = CpuMeter()
+        self._rate = Rate()
+        self._links = {}
 
     def refresh(self):
         listing = run('docker', 'ps', '-aq', '--no-trunc')
@@ -200,6 +225,7 @@ class Apps:
         if ids and not containers:
             return
         apps = {}
+        network = network_totals()
         for container in containers:
             labels = container['Config'].get('Labels') or {}
             if labels.get('com.docker.compose.oneoff') == 'True':
@@ -208,8 +234,7 @@ class Apps:
             app = apps.setdefault(key, App(key, app_name(key)))
             service = read_service(container)
             if service.running:
-                service.memory, seconds = container_usage(service.id)
-                service.cpu = self._meter.percent(service.id, seconds)
+                self._measure(service, network)
             app.services.append(service)
         routes = read_routes()
         if routes is None:
@@ -225,10 +250,37 @@ class Apps:
             for host, ports in routes.items():
                 service = next((s for s in app.services if ports & set(s.ports)), None)
                 if service:
-                    found[host] = (app.key, SERVICE_NAMES.get(service.name, service.name), ports)
-                    app.addresses.append((SERVICE_NAMES.get(service.name, service.name), f'https://{host}'))
+                    found[host] = (app.key, service.part, ports)
+                    app.addresses.append((service.part, f'https://{host}'))
         self.routes = found
         self.all = sorted(apps.values(), key=lambda app: app.name)
+
+    def _measure(self, service, network):
+        base = f'/sys/fs/cgroup/system.slice/docker-{service.id}.scope'
+        if not os.path.isdir(base):
+            return
+        stat = dict(line.split() for line in read(f'{base}/memory.stat').strip().split('\n') if line)
+        service.memory = max(int(read(f'{base}/memory.current') or 0) - int(stat.get('inactive_file', 0)), 0)
+        cpu = read(f'{base}/cpu.stat').split('\n')[0].split()
+        if len(cpu) == 2:
+            service.cpu = 100 * self._rate.per_second((service.id, 'cpu'), int(cpu[1]) / 1e6)
+        written = sum(int(value) for value in re.findall(r'wbytes=(\d+)', read(f'{base}/io.stat')))
+        service.disk_written = self._rate.per_second((service.id, 'disk'), written)
+        interface = self._interface(service)
+        if interface in network:
+            sent, received = network[interface]
+            service.received = self._rate.per_second((service.id, 'received'), received)
+            service.sent = self._rate.per_second((service.id, 'sent'), sent)
+
+    def _interface(self, service):
+        key = (service.id, service.started)
+        if key not in self._links:
+            index = run('docker', 'exec', service.container, 'cat', '/sys/class/net/eth0/iflink', timeout=5).strip()
+            self._links[key] = next(
+                (name for name in os.listdir('/sys/class/net') if index and read(f'/sys/class/net/{name}/ifindex').strip() == index),
+                None,
+            )
+        return self._links[key]
 
     def find(self, key):
         return next((app for app in self.all if app.key == key), None)
