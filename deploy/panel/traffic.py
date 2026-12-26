@@ -118,13 +118,13 @@ class Traffic:
         groups = {}
         for item in self._recent(DAY):
             if app in (None, item.app) and not item.asset and not item.ignored:
-                groups.setdefault((item.method, IDENTIFIER.sub(':id', item.path)), []).append(item)
+                groups.setdefault((item.app, item.method, IDENTIFIER.sub(':id', item.path)), []).append(item)
         rows = [
-            (method, path, len(items), sum(i.ms for i in items) / len(items), max(i.ms for i in items),
+            (key, method, path, len(items), sum(i.ms for i in items) / len(items), max(i.ms for i in items),
              sum(1 for i in items if i.status >= 400))
-            for (method, path), items in groups.items()
+            for (key, method, path), items in groups.items()
         ]
-        return sorted(rows, key=lambda row: (-row[2], row[1]))
+        return sorted(rows, key=lambda row: (-row[3], row[0], row[2]))
 
     def live(self, app=None, limit=100):
         rows = []
@@ -132,7 +132,8 @@ class Traffic:
             if app not in (None, item.app) or item.asset or item.ignored:
                 continue
             last = rows[-1][0] if rows else None
-            if last and (last.method, last.path, last.status, last.who) == (item.method, item.path, item.status, item.who):
+            if last and (last.app, last.method, last.path, last.status, last.who) == (
+                item.app, item.method, item.path, item.status, item.who):
                 rows[-1][1] += 1
             elif len(rows) >= limit:
                 break
