@@ -81,6 +81,11 @@ export const clients = {
     requireDpop: 'Exigir DPoP',
     requireDpopHelp:
       'O Gatehouse recusa tokens a este client, a menos que cada requisição de token traga uma prova DPoP de posse da chave (RFC 9449). Ligue apenas se o client envia provas DPoP.',
+    nativeTitle: 'App de celular',
+    nativeDescription: 'Como as pessoas entram em um app feito por você.',
+    nativeLogin: 'Login dentro do app',
+    nativeLoginHelp:
+      'O app mostra a própria tela de login em vez de abrir a página do Gatehouse. Ligue apenas em apps feitos por você: o app vê a senha.',
     statusTitle: 'Status',
     statusDescription: 'Um client desabilitado não obtém tokens novos nem renova os antigos.',
     enabled: 'Habilitado',

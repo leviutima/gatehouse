@@ -83,6 +83,11 @@ export const clients: Messages['clients'] = {
     requireDpop: 'Require DPoP',
     requireDpopHelp:
       'Gatehouse refuses tokens to this client unless every token request carries a DPoP proof of possession of its key (RFC 9449). Turn on only if the client sends DPoP proofs.',
+    nativeTitle: 'Mobile app',
+    nativeDescription: 'How people sign in to an app you made.',
+    nativeLogin: 'Sign-in inside the app',
+    nativeLoginHelp:
+      'The app shows its own sign-in screen instead of opening the Gatehouse page. Turn on only for apps you made: the app sees the password.',
     statusTitle: 'Status',
     statusDescription: 'A disabled client cannot get new tokens or refresh old ones.',
     enabled: 'Enabled',

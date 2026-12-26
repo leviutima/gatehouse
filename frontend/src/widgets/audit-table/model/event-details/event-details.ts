@@ -20,6 +20,7 @@ const detailKeys = [
   'webOrigins',
   'grantTypes',
   'requireDpop',
+  'nativeLogin',
   'passwordMinLength',
   'accessTokenLifespan',
   'sessionIdleTimeout',

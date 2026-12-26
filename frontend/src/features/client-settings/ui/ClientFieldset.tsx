@@ -23,6 +23,7 @@ export function ClientFieldset({
   const { t } = useTranslation()
   const typeLegendId = useId()
   const dpopHintId = useId()
+  const nativeLoginHintId = useId()
 
   return (
     <>
@@ -165,6 +166,24 @@ export function ClientFieldset({
           </WithTip>
           <p id={dpopHintId} className="ml-10 text-xs text-muted-foreground">
             {t('clients.form.requireDpopHelp')}
+          </p>
+        </div>
+      </SettingsSection>
+
+      <SettingsSection
+        title={t('clients.form.nativeTitle')}
+        description={t('clients.form.nativeDescription')}
+      >
+        <div className="flex max-w-xl flex-col gap-1">
+          <WithTip label={t('clients.form.nativeLogin')} tip={t('tips.client.nativeLogin')}>
+            <Switch
+              {...register('nativeLogin')}
+              label={t('clients.form.nativeLogin')}
+              aria-describedby={nativeLoginHintId}
+            />
+          </WithTip>
+          <p id={nativeLoginHintId} className="ml-10 text-xs text-muted-foreground">
+            {t('clients.form.nativeLoginHelp')}
           </p>
         </div>
       </SettingsSection>
