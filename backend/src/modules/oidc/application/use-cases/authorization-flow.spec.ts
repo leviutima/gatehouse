@@ -36,8 +36,12 @@ import { VerifySecondFactorUseCase } from './verify-second-factor.use-case.js';
 
 const redirectUri = 'https://app.example.com/callback';
 const issuer = 'https://auth.example.com/realms/shop';
+import { AuditRecorder } from '../../../audit/application/services/audit-recorder.js';
+import { InMemoryAuditEventRepository } from '../../../audit/testing/in-memory-audit-event.repository.js';
+import { AccessAudit } from '../services/access-audit.js';
 
 describe('Authorization flow', () => {
+  let audit: InMemoryAuditEventRepository;
   let codes: InMemoryAuthorizationCodeRepository;
   let sessions: InMemorySessionRepository;
   let realms: InMemoryRealmRepository;
@@ -126,11 +130,18 @@ describe('Authorization flow', () => {
       hasher,
       clock,
     );
+    audit = new InMemoryAuditEventRepository();
+    const accessAudit = new AccessAudit(
+      new AuditRecorder(audit, clock),
+      users,
+      clock,
+    );
     const finisher = new LoginFinisher(
       loginAttempts,
       sessionManager,
       completer,
       verificationMailer,
+      accessAudit,
     );
     signIn = new SignInUseCase(
       validator,
@@ -144,6 +155,7 @@ describe('Authorization flow', () => {
       challenges,
       finisher,
       completer,
+      accessAudit,
     );
     verify = new VerifySecondFactorUseCase(
       validator,
@@ -152,6 +164,7 @@ describe('Authorization flow', () => {
       users,
       finisher,
       completer,
+      accessAudit,
     );
   });
 
@@ -230,6 +243,70 @@ describe('Authorization flow', () => {
       }),
     ).resolves.toMatchObject({ kind: 'rejected' });
     expect(sessions.sessions).toHaveLength(0);
+  });
+
+  describe('audit log', () => {
+    const attempt = (identifier: string, password: string) =>
+      signIn.execute({
+        device: { ipAddress: '203.0.113.7', userAgent: 'Firefox' },
+        realmName: 'shop',
+        params,
+        credentials: { identifier, password },
+      });
+
+    it('records who signed in, how and from where', async () => {
+      await attempt('ana', 'right-password');
+
+      expect(audit.events).toMatchObject([
+        {
+          type: 'sign_in',
+          realmId: 'shop-id',
+          actorName: 'ana',
+          userName: 'ana',
+          clientId: 'web',
+          details: ['pwd'],
+          ipAddress: '203.0.113.7',
+          userAgent: 'Firefox',
+        },
+      ]);
+    });
+
+    it('records a wrong password against the user', async () => {
+      await attempt('ana', 'wrong');
+
+      expect(audit.events).toMatchObject([
+        {
+          type: 'sign_in_failed',
+          userName: 'ana',
+          details: ['wrong_password'],
+        },
+      ]);
+    });
+
+    it('never keeps what was typed when no user has that name', async () => {
+      await attempt('my-secret-password', 'x');
+
+      expect(audit.events).toMatchObject([
+        { type: 'sign_in_failed', userId: null, details: ['unknown_user'] },
+      ]);
+      expect(JSON.stringify(audit.events)).not.toContain('my-secret-password');
+    });
+
+    it('tells a disabled account from a wrong password', async () => {
+      const ana = await users.findByUsername('shop-id', 'ana');
+      await users.update(ana!.id, { enabled: false });
+      await attempt('ana', 'right-password');
+
+      expect(audit.events).toMatchObject([{ details: ['disabled'] }]);
+    });
+
+    it('still signs in when the event cannot be saved', async () => {
+      audit.append = () => Promise.reject(new Error('database is full'));
+
+      await expect(attempt('ana', 'right-password')).resolves.toMatchObject({
+        kind: 'signed_in',
+      });
+    });
   });
 
   it('returns protocol errors to the registered redirect URI', async () => {

@@ -1,5 +1,5 @@
-import { Alert, Badge } from '@leviutima/ds'
-import { useNavigate, useRouteContext } from '@tanstack/react-router'
+import { Alert, Badge, buttonVariants } from '@leviutima/ds'
+import { Link, useNavigate, useRouteContext } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useRealmQuery } from '@/entities/realm'
@@ -60,6 +60,16 @@ export function UserPage({ realm, userId }: UserPageProps) {
           </span>
         }
         description={data.email}
+        actions={
+          <Link
+            to="/realms/$realm/audit"
+            params={{ realm }}
+            search={{ userId: data.id }}
+            className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+          >
+            {t('users.page.activity')}
+          </Link>
+        }
       />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="flex min-w-0 flex-col gap-6">

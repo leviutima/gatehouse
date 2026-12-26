@@ -10,12 +10,15 @@ import {
   IdTokenHintReader,
 } from '../services/id-token-hint-reader.js';
 import type { RejectionReason } from '../rejection-reason.js';
+import type { SessionDevice } from '../../../sessions/domain/session-device.js';
+import { AccessAudit } from '../services/access-audit.js';
 
 export interface EndSessionInput {
   realmName: string;
   params: Record<string, unknown>;
   sessionToken: string | undefined;
   confirmed: boolean;
+  device: SessionDevice;
 }
 
 export type EndSessionOutcome =
@@ -30,6 +33,7 @@ export class EndSessionUseCase {
     private readonly clients: ClientRepository,
     private readonly hintReader: IdTokenHintReader,
     private readonly sessions: SessionManager,
+    private readonly audit: AccessAudit,
   ) {}
 
   async execute({
@@ -37,6 +41,7 @@ export class EndSessionUseCase {
     params,
     sessionToken,
     confirmed,
+    device,
   }: EndSessionInput): Promise<EndSessionOutcome> {
     const realm = await this.realms.findByName(realmName);
     if (!realm?.enabled) {
@@ -73,7 +78,13 @@ export class EndSessionUseCase {
       return { kind: 'confirm', realm };
     }
 
-    await this.endSessions(realm, sessionToken, hint);
+    for (const userId of await this.endSessions(realm, sessionToken, hint)) {
+      await this.audit.recordById(
+        'sign_out',
+        { realm, device, clientId: client?.clientId },
+        userId,
+      );
+    }
     return {
       kind: 'signed_out',
       realm,
@@ -89,17 +100,21 @@ export class EndSessionUseCase {
     realm: Realm,
     sessionToken: string | undefined,
     hint: IdTokenHint | null,
-  ): Promise<void> {
+  ): Promise<Set<string>> {
+    const signedOut = new Set<string>();
     const current = await this.sessions.resume(realm, sessionToken);
     if (current) {
       await this.sessions.end(current.session.id);
+      signedOut.add(current.session.userId);
     }
     if (hint?.sessionId) {
       const hinted = await this.sessions.find(hint.sessionId);
       if (hinted?.realmId === realm.id && hinted.userId === hint.subject) {
         await this.sessions.end(hinted.id);
+        signedOut.add(hinted.userId);
       }
     }
+    return signedOut;
   }
 }
 

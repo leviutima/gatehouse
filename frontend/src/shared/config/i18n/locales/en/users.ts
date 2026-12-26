@@ -28,12 +28,6 @@ export const users: Messages['users'] = {
     email: 'Email',
     status: 'Status',
     unverified: 'Unverified',
-    pages: 'Pages',
-    first: 'First',
-    previous: 'Previous',
-    next: 'Next',
-    last: 'Last',
-    pageOf: 'Page {{page, number}} of {{pages, number}}',
   },
   create: {
     title: 'New user',
@@ -44,6 +38,7 @@ export const users: Messages['users'] = {
     failed: 'The user could not be created.',
   },
   page: {
+    activity: 'See activity',
     loading: 'Loading user…',
     notFound: 'This realm has no such user.',
     loadFailed: 'The user could not be loaded.',

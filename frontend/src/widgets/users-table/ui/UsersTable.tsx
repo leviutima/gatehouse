@@ -17,8 +17,7 @@ import { useRealmQuery } from '@/entities/realm'
 import { SessionExpiredError } from '@/entities/session'
 import { isLocked, useUsersQuery } from '@/entities/user'
 import { useNow } from '@/shared/lib/use-now'
-import { EmptyState, ListToolbar, LoadFailed, SearchField } from '@/shared/ui'
-import { pagination } from '../model/pagination.ts'
+import { EmptyState, ListToolbar, LoadFailed, Pager, SearchField } from '@/shared/ui'
 
 const PAGE_SIZE = 50
 const SEARCH_DELAY_MS = 300
@@ -78,7 +77,6 @@ export function UsersTable({ realm, page, search }: UsersTableProps) {
     )
   }
 
-  const pages = pagination(page, data.total, PAGE_SIZE)
   const pageLink = (target: number) => ({
     to: '/realms/$realm/users' as const,
     params: { realm },
@@ -175,42 +173,16 @@ export function UsersTable({ realm, page, search }: UsersTableProps) {
           </Table>
         )}
       </div>
-      {pages.pages > 1 && (
-        <nav className="flex flex-wrap items-center justify-center gap-2 text-sm" aria-label={t('users.list.pages')}>
-          {pages.hasPrevious && (
-            <>
-              <Link {...pageLink(1)} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
-                {t('users.list.first')}
-              </Link>
-              <Link
-                {...pageLink(page - 1)}
-                className={buttonVariants({ variant: 'secondary', size: 'sm' })}
-              >
-                {t('users.list.previous')}
-              </Link>
-            </>
-          )}
-          <span className="px-1 text-muted-foreground tabular-nums">
-            {t('users.list.pageOf', { page, pages: pages.pages })}
-          </span>
-          {pages.hasNext && (
-            <>
-              <Link
-                {...pageLink(page + 1)}
-                className={buttonVariants({ variant: 'secondary', size: 'sm' })}
-              >
-                {t('users.list.next')}
-              </Link>
-              <Link
-                {...pageLink(pages.pages)}
-                className={buttonVariants({ variant: 'ghost', size: 'sm' })}
-              >
-                {t('users.list.last')}
-              </Link>
-            </>
-          )}
-        </nav>
-      )}
+      <Pager
+        page={page}
+        total={data.total}
+        pageSize={PAGE_SIZE}
+        renderLink={(target, className, label) => (
+          <Link {...pageLink(target)} className={className}>
+            {label}
+          </Link>
+        )}
+      />
     </div>
   )
 }

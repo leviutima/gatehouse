@@ -7,6 +7,7 @@ import {
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
+import { Audited } from '../../../audit/presentation/decorators/audited.decorator.js';
 import { errorResponseSchema } from '../../../../shared/presentation/openapi/error-response.schema.js';
 import { openApiSchema } from '../../../../shared/presentation/openapi/openapi-schema.js';
 import { ZodValidationPipe } from '../../../../shared/presentation/pipes/zod-validation.pipe.js';
@@ -50,6 +51,7 @@ export class AccountSessionsController {
   }
 
   @Delete()
+  @Audited('other_sessions_ended')
   @HttpCode(204)
   @ApiOperation({
     summary: 'End every other session',
@@ -61,6 +63,7 @@ export class AccountSessionsController {
   }
 
   @Delete(':sessionId')
+  @Audited('session_ended')
   @HttpCode(204)
   @ApiOperation({ summary: 'End one of the own sessions' })
   @ApiNoContentResponse()

@@ -35,6 +35,8 @@ import { AdminUserRolesController } from './presentation/controllers/admin-user-
 import { AdminUserSessionsController } from './presentation/controllers/admin-user-sessions.controller.js';
 import { AdminUsersController } from './presentation/controllers/admin-users.controller.js';
 import { AdminGuard } from './presentation/guards/admin.guard.js';
+import { AuditModule } from '../audit/audit.module.js';
+import { AdminAuditController } from './presentation/controllers/admin-audit.controller.js';
 
 @Module({
   imports: [
@@ -46,8 +48,10 @@ import { AdminGuard } from './presentation/guards/admin.guard.js';
     SessionsModule,
     ClientsModule,
     AccountModule,
+    AuditModule,
   ],
   controllers: [
+    AdminAuditController,
     AdminRealmsController,
     AdminUsersController,
     AdminUserSessionsController,

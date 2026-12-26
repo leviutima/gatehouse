@@ -1,6 +1,7 @@
 import { Controller, Get, Param, Post, Req, Res } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
+import { requestDevice } from '../../../sessions/presentation/http/request-device.js';
 import { SecretGenerator } from '../../../../shared/application/crypto/secret-generator.js';
 import { Public } from '../../../../shared/presentation/decorators/public.decorator.js';
 import type { Realm } from '../../../realms/domain/entities/realm.entity.js';
@@ -129,6 +130,7 @@ export class PasswordResetController {
       token,
       password: single(body.password),
       confirmation: single(body.confirmation),
+      device: requestDevice(request),
     });
     switch (outcome.kind) {
       case 'invalid':

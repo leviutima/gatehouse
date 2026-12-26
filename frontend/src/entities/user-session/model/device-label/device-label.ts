@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import type { Device } from '@/entities/user-session'
+import type { Device } from '../device/device.ts'
 
 export function deviceLabel({ browser, os }: Device, t: TFunction): string {
   if (browser && os) {

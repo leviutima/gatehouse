@@ -21,6 +21,7 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { z } from 'zod';
+import { Audited } from '../../../audit/presentation/decorators/audited.decorator.js';
 import type { Principal } from '../../../../shared/application/auth/principal.js';
 import { CurrentUser } from '../../../../shared/presentation/decorators/current-user.decorator.js';
 import { errorResponseSchema } from '../../../../shared/presentation/openapi/error-response.schema.js';
@@ -57,6 +58,7 @@ export class AdminRealmsController {
   ) {}
 
   @Post()
+  @Audited('realm_created')
   @MasterAdmin()
   @ApiOperation({
     summary: 'Create a realm',
@@ -96,6 +98,7 @@ export class AdminRealmsController {
   }
 
   @Patch(':realm')
+  @Audited('realm_updated')
   @RealmAdmin()
   @ApiOperation({
     summary: 'Update a realm',
@@ -124,6 +127,7 @@ export class AdminRealmsController {
   }
 
   @Delete(':realm')
+  @Audited('realm_deleted')
   @MasterAdmin()
   @HttpCode(204)
   @ApiOperation({

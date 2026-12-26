@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Post, Req, Res } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
-import { sessionDevice } from '../../../sessions/domain/session-device.js';
+import { requestDevice } from '../../../sessions/presentation/http/request-device.js';
 import type { Request, Response } from 'express';
 import { SecretGenerator } from '../../../../shared/application/crypto/secret-generator.js';
 import { Public } from '../../../../shared/presentation/decorators/public.decorator.js';
@@ -35,10 +35,6 @@ interface SignedIn {
   realm: Realm;
   location: string;
   sessionToken: string;
-}
-
-function requestDevice(request: Request) {
-  return sessionDevice(request.ip, request.get('user-agent'));
 }
 
 @ApiExcludeController()
