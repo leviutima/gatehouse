@@ -34,6 +34,7 @@ describe('OpenID Provider configuration (e2e)', () => {
     expect(body).toMatchObject({
       issuer,
       authorization_endpoint: `${issuer}/protocol/openid-connect/auth`,
+      authorization_challenge_endpoint: `${issuer}/protocol/openid-connect/auth/challenge`,
       token_endpoint: `${issuer}/protocol/openid-connect/token`,
       userinfo_endpoint: `${issuer}/protocol/openid-connect/userinfo`,
       jwks_uri: `${issuer}/protocol/openid-connect/certs`,
