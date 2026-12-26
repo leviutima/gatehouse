@@ -1,15 +1,20 @@
 import curses
+import json
 import locale
-import os
 import signal
 import sys
 import threading
 import time
 
 from apps import Apps
-from feed import Feed, LogTail
+from database import Databases
+from feed import Feed, follow
+from logs import LogTail
 from screen import View
-from server import Server, run
+from server import Server
+from traffic import Traffic
+
+failures = {}
 
 
 def repeat(seconds, action):
@@ -24,25 +29,27 @@ def repeat(seconds, action):
     threading.Thread(target=loop, daemon=True).start()
 
 
-failures = {}
-
-
 def start():
     server = Server()
     apps = Apps()
+    traffic = Traffic(apps, server)
+    databases = Databases(apps)
     feed = Feed(apps, server)
     server.refresh()
     server.refresh_slow()
     apps.refresh()
+    follow(traffic.read, 'journalctl', '-f', '-u', 'caddy', '-g', r'http\.log\.access', '-o', 'cat', '-n', 'all', '--since', '-24h')
     feed.start()
     feed.refresh_audit()
-    feed.refresh_numbers()
+    databases.refresh()
+    databases.refresh_realms()
     repeat(2, server.refresh)
     repeat(4, apps.refresh)
     repeat(3, feed.refresh_audit)
-    repeat(20, feed.refresh_numbers)
+    repeat(5, databases.refresh)
+    repeat(15, databases.refresh_realms)
     repeat(60, server.refresh_slow)
-    return View(server, apps, feed)
+    return View(server, apps, traffic, databases, feed)
 
 
 def follow_log(view):
@@ -70,8 +77,6 @@ def press(view, key):
         view.scroll += 1 if key == curses.KEY_DOWN else 20
     elif key in (curses.KEY_UP, curses.KEY_PPAGE):
         view.scroll = max(0, view.scroll - (1 if key == curses.KEY_UP else 20))
-    elif key == ord('i'):
-        view.important, view.scroll = not view.important, 0
     elif key == ord('r'):
         view.routine, view.scroll = not view.routine, 0
     elif key == ord('p'):
@@ -82,21 +87,31 @@ def press(view, key):
 def styles():
     curses.start_color()
     curses.use_default_colors()
-    for pair, color in enumerate((curses.COLOR_GREEN, curses.COLOR_YELLOW, curses.COLOR_RED, curses.COLOR_CYAN), 1):
-        curses.init_pair(pair, color, -1)
-    curses.init_pair(5, curses.COLOR_BLACK, curses.COLOR_GREEN)
-    curses.init_pair(6, curses.COLOR_WHITE, curses.COLOR_RED)
-    curses.init_pair(7, curses.COLOR_BLACK, curses.COLOR_WHITE)
-    terminal = run('tmux', 'display-message', '-p', '#{client_termname}').strip() or os.environ.get('TERM')
-    dim, plain = (0, curses.A_BOLD) if terminal == 'linux' else (curses.A_DIM, 0)
+    rich = curses.COLORS >= 16
+    pairs = {}
+
+    def color(number, background=-1):
+        attribute = 0
+        if not rich and number >= 8:
+            number, attribute = number - 8, curses.A_BOLD
+        pair = pairs.setdefault((number, background), len(pairs) + 1)
+        curses.init_pair(pair, number, background)
+        return curses.color_pair(pair) | attribute
+
     return {
-        'plain': plain, 'dim': dim, 'strong': curses.A_BOLD, 'heading': curses.color_pair(4) | curses.A_BOLD,
-        'good': curses.color_pair(1), 'warn': curses.color_pair(2) | curses.A_BOLD,
-        'bad': curses.color_pair(3) | curses.A_BOLD, 'info': curses.color_pair(4), 'app': curses.color_pair(4),
-        'title': curses.color_pair(7), 'title_good': curses.color_pair(5), 'title_bad': curses.color_pair(6) | curses.A_BOLD,
-        'key': curses.color_pair(7), 'key_text': curses.color_pair(4) | curses.A_BOLD,
-        'tab': dim, 'tab_on': curses.color_pair(7),
+        'text': color(7), 'strong': color(15), 'faint': color(8), 'line': color(8), 'title': color(15),
+        'accent': color(12), 'good': color(10), 'warn': color(11), 'bad': color(9), 'cyan': color(14),
+        'magenta': color(13), 'selected': color(0, 7),
     }
+
+
+def draw(view, width, height):
+    try:
+        return view.render(width, height)
+    except Exception as error:
+        view.app_key, view.tab = None, 0
+        message = f' O painel não conseguiu desenhar esta tela: {error!r}'
+        return [[(message[:width].ljust(width), 'bad')], *[[(' ' * width, 'text')]] * (height - 1)]
 
 
 def interactive(window, view):
@@ -109,8 +124,7 @@ def interactive(window, view):
         height, width = window.getmaxyx()
         follow_log(view)
         if frame is None or not view.paused:
-            frame = view.render(width, height)
-        window.erase()
+            frame = draw(view, width, height)
         for row, line in enumerate(frame[:height]):
             column = 0
             for text, style in line:
@@ -121,22 +135,25 @@ def interactive(window, view):
                 column += len(text)
         window.refresh()
         key = window.getch()
-        if key != -1:
+        if key == curses.KEY_RESIZE:
+            window.erase()
+            frame = None
+        elif key != -1:
             if not press(view, key):
                 return
             frame = None
 
 
 def snapshot(view, width, height, keys):
-    time.sleep(3)
+    time.sleep(8)
     for key in keys:
         press(view, curses.KEY_RIGHT if key == '>' else ord(key))
     follow_log(view)
     time.sleep(2)
     for line in view.render(width, height):
-        print(''.join(text for text, _ in line)[:width].rstrip())
-    for name, error in failures.items():
-        print(f'{name}: {error}', file=sys.stderr)
+        print(''.join(text for text, _ in line).rstrip())
+    if failures:
+        print(json.dumps(failures), file=sys.stderr)
 
 
 if __name__ == '__main__':
