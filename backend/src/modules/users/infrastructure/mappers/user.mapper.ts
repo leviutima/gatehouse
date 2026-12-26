@@ -7,6 +7,7 @@ export const UserMapper = {
       id: row.id,
       realmId: row.realmId,
       username: row.username,
+      name: row.name,
       email: row.email,
       emailVerified: row.emailVerified,
       passwordHash: row.passwordHash,

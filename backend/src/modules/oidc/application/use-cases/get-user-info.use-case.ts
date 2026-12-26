@@ -38,7 +38,10 @@ export class GetUserInfoUseCase {
     return {
       sub: user.id,
       ...(principal.scopes.includes('profile')
-        ? { preferred_username: user.username }
+        ? {
+            preferred_username: user.username,
+            ...(user.name === null ? {} : { name: user.name }),
+          }
         : {}),
       ...(principal.scopes.includes('email')
         ? { email: user.email, email_verified: user.emailVerified }

@@ -48,7 +48,10 @@ export class IdTokenIssuer {
       amr: [...session.amr],
       ...(nonce === null ? {} : { nonce }),
       ...(scopes.includes('profile')
-        ? { preferred_username: user.username }
+        ? {
+            preferred_username: user.username,
+            ...(user.name === null ? {} : { name: user.name }),
+          }
         : {}),
       ...(scopes.includes('email')
         ? { email: user.email, email_verified: user.emailVerified }

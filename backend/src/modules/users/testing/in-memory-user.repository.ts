@@ -75,6 +75,7 @@ export class InMemoryUserRepository extends UserRepository {
     }
     const user = new User({
       id: `user-${this.users.length + 1}`,
+      name: null,
       enabled: true,
       loginFailures: 0,
       lockedUntil: null,
@@ -168,6 +169,7 @@ export class InMemoryUserRepository extends UserRepository {
     return Promise.resolve(
       this.replace(id, {
         ...data,
+        name: null,
         emailVerified: false,
         enabled: false,
         loginFailures: 0,
@@ -190,7 +192,8 @@ export class InMemoryUserRepository extends UserRepository {
         user.realmId === realmId &&
         (!needle ||
           user.username.toLowerCase().includes(needle) ||
-          user.email.toLowerCase().includes(needle)),
+          user.email.toLowerCase().includes(needle) ||
+          user.name?.toLowerCase().includes(needle)),
     );
   }
 
@@ -201,6 +204,7 @@ export class InMemoryUserRepository extends UserRepository {
       id: current.id,
       realmId: current.realmId,
       username: current.username,
+      name: current.name,
       email: current.email,
       emailVerified: current.emailVerified,
       passwordHash: current.passwordHash,

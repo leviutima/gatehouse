@@ -90,6 +90,7 @@ model User {
   id                 String    @id @default(uuid(7)) @db.Uuid
   realmId            String    @map("realm_id") @db.Uuid
   username           String    @db.Citext
+  name               String?
   email              String    @db.Citext
   emailVerified      Boolean   @default(false) @map("email_verified")
   passwordHash       String    @map("password_hash")
