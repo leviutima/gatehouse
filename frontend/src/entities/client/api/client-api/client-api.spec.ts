@@ -24,6 +24,7 @@ const billing = {
   grantTypes: ['CLIENT_CREDENTIALS'],
   enabled: true,
   requireDpop: false,
+  nativeLogin: false,
   notBefore: null,
 }
 
@@ -56,6 +57,7 @@ describe('listClients', () => {
     ['has a revocation time that is not a date', [{ ...billing, notBefore: 'yesterday' }]],
     ['has no revocation time', [{ ...billing, notBefore: undefined }]],
     ['does not say whether it requires DPoP', [{ ...billing, requireDpop: undefined }]],
+    ['does not say whether it signs in natively', [{ ...billing, nativeLogin: undefined }]],
   ])('rejects an answer that %s', async (_name, data) => {
     answer({ status: 200, data })
 
@@ -90,6 +92,7 @@ describe('one client', () => {
         webOrigins: [],
         grantTypes: ['CLIENT_CREDENTIALS'],
         requireDpop: false,
+        nativeLogin: false,
       }),
     ).resolves.toEqual({ ...billing, secret: 's3cret' })
   })

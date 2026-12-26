@@ -19,6 +19,7 @@ export const clientSchema = z.object({
   grantTypes: z.array(z.enum(grantTypes)),
   enabled: z.boolean(),
   requireDpop: z.boolean(),
+  nativeLogin: z.boolean(),
   notBefore: z.iso.datetime({ offset: true }).nullable(),
 })
 

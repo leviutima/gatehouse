@@ -65,6 +65,8 @@ export const tips: Messages['tips'] = {
       'Browser origins (scheme, host and port, no path) allowed to call Gatehouse endpoints such as token and userinfo through CORS, one per line. Needed for SPAs; leave empty for server-side clients.',
     requireDpop:
       'DPoP binds tokens to a key only the client holds, so a stolen token is useless without it. When on, Gatehouse refuses token requests without a valid DPoP proof; turn it on only if the client already sends DPoP proofs (RFC 9449).',
+    nativeLogin:
+      'For mobile apps you own. The app asks for the password and the code in its own screen and sends them straight to Gatehouse, which keeps the lockout, the two-step verification and the audit. Never turn it on for an app made by someone else.',
     enabled:
       'A disabled client cannot get new tokens or refresh existing ones. Use it to cut off an application quickly without losing its configuration.',
     secret:

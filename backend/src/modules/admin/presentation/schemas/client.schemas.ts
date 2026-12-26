@@ -18,6 +18,10 @@ export const createClientSchema = z.object({
     description:
       'Refuse tokens to this client unless it proves possession of a key with DPoP (RFC 9449)',
   }),
+  nativeLogin: z.boolean().default(false).meta({
+    description:
+      'Let this client collect the password in its own screen and use the authorization challenge endpoint. Only for apps you own',
+  }),
 });
 
 export type CreateClientRequest = z.infer<typeof createClientSchema>;
@@ -31,6 +35,7 @@ export const updateClientSchema = z
     grantTypes: z.array(z.enum(GrantType)),
     enabled: z.boolean(),
     requireDpop: z.boolean(),
+    nativeLogin: z.boolean(),
   })
   .partial()
   .meta({
@@ -50,6 +55,7 @@ export const clientResponseSchema = z.object({
   grantTypes: z.array(z.enum(GrantType)),
   enabled: z.boolean(),
   requireDpop: z.boolean(),
+  nativeLogin: z.boolean(),
   notBefore: z.iso.datetime().nullable().meta({
     description:
       'Tokens issued to the client before this instant are revoked. Null until a revocation or a secret rotation',
@@ -87,6 +93,7 @@ export function toClientResponse(client: Client): ClientResponse {
     grantTypes: [...client.grantTypes],
     enabled: client.enabled,
     requireDpop: client.requireDpop,
+    nativeLogin: client.nativeLogin,
     notBefore: client.notBefore?.toISOString() ?? null,
     createdAt: client.createdAt.toISOString(),
     updatedAt: client.updatedAt.toISOString(),

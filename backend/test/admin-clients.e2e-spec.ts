@@ -103,6 +103,7 @@ describe('Admin clients API (e2e)', () => {
       grantTypes: ['CLIENT_CREDENTIALS'],
       enabled: true,
       requireDpop: false,
+      nativeLogin: false,
       notBefore: null,
       secret: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
       createdAt: expect.any(String),

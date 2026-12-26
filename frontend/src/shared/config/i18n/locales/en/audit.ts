@@ -88,6 +88,7 @@ export const audit: Messages['audit'] = {
     webOrigins: 'web origins',
     grantTypes: 'grant types',
     requireDpop: 'DPoP requirement',
+    nativeLogin: 'sign-in inside the app',
     passwordMinLength: 'minimum password length',
     accessTokenLifespan: 'access token lifespan',
     sessionIdleTimeout: 'session idle timeout',

@@ -15,6 +15,7 @@ const CLIENT_AUTH_METHODS = [
 export interface DiscoveryDocument {
   issuer: string;
   authorization_endpoint: string;
+  authorization_challenge_endpoint: string;
   token_endpoint: string;
   userinfo_endpoint: string;
   jwks_uri: string;
@@ -57,6 +58,7 @@ export class GetDiscoveryDocumentUseCase {
     return {
       issuer,
       authorization_endpoint: endpoint('auth'),
+      authorization_challenge_endpoint: endpoint('auth/challenge'),
       token_endpoint: endpoint('token'),
       userinfo_endpoint: endpoint('userinfo'),
       jwks_uri: endpoint('certs'),
