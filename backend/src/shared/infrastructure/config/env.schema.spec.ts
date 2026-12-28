@@ -13,6 +13,7 @@ describe('validateEnv', () => {
       DATABASE_URL,
       GATEHOUSE_KEY_ENCRYPTION_KEY,
       GATEHOUSE_SHUTDOWN_DRAIN_SECONDS: 0,
+      GATEHOUSE_AUDIT_FORWARD_CLIENT_ID: 'gatehouse-events',
     });
   });
 
@@ -155,6 +156,29 @@ describe('validateEnv', () => {
 
       expect(env.GATEHOUSE_ADMIN_USERNAME).toBe('admin');
       expect(env.GATEHOUSE_ADMIN_PASSWORD).toBe('  spaced password  ');
+    });
+  });
+
+  describe('audit forwarding', () => {
+    const forwarding = {
+      GATEHOUSE_AUDIT_FORWARD_URL: 'http://localhost:9200',
+      GATEHOUSE_AUDIT_FORWARD_CLIENT_SECRET: 'secret',
+    };
+
+    it('is optional and needs the address and the secret together', () => {
+      expect(validateEnv({ ...required })).not.toHaveProperty(
+        'GATEHOUSE_AUDIT_FORWARD_URL',
+      );
+      expect(validateEnv({ ...required, ...forwarding })).toMatchObject({
+        ...forwarding,
+        GATEHOUSE_AUDIT_FORWARD_CLIENT_ID: 'gatehouse-events',
+      });
+      expect(() =>
+        validateEnv({
+          ...required,
+          GATEHOUSE_AUDIT_FORWARD_URL: forwarding.GATEHOUSE_AUDIT_FORWARD_URL,
+        }),
+      ).toThrow(/GATEHOUSE_AUDIT_FORWARD_CLIENT_SECRET/);
     });
   });
 
