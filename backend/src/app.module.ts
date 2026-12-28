@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { AccountModule } from './modules/account/account.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
+import { AuditForwardingModule } from './modules/audit-forwarding/audit-forwarding.module.js';
 import { BootstrapModule } from './modules/bootstrap/bootstrap.module.js';
 import { ClientsModule } from './modules/clients/clients.module.js';
 import { HealthModule } from './modules/health/health.module.js';
@@ -30,6 +31,7 @@ import { AccessTokenGuard } from './shared/presentation/guards/access-token.guar
     MailModule,
     AccountModule,
     AdminModule,
+    AuditForwardingModule,
     BootstrapModule,
     ClientsModule,
     HealthModule,
