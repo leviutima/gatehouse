@@ -9,6 +9,8 @@ x-backend: &backend
     DATABASE_URL: &database postgresql://gatehouse:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/gatehouse?schema=public
     GATEHOUSE_TRUST_PROXY: 1
     GATEHOUSE_SHUTDOWN_DRAIN_SECONDS: 5
+  extra_hosts:
+    - "${GATEHOUSE_AUDIT_FORWARD_HOST:-audit-forward.invalid}:host-gateway"
   depends_on:
     postgres:
       condition: service_healthy

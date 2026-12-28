@@ -354,3 +354,11 @@ model EmailVerificationToken {
   @@index([expiresAt])
   @@map("email_verification_tokens")
 }
+
+model AuditForwarding {
+  id        Int      @id @default(1)
+  createdAt DateTime @map("created_at") @db.Timestamptz
+  eventId   String   @map("event_id") @db.Uuid
+
+  @@map("audit_forwarding")
+}

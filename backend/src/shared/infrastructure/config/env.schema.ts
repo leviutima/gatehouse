@@ -8,9 +8,15 @@ const ADMIN_KEYS = [
 
 const MAIL_KEYS = ['GATEHOUSE_SMTP_URL', 'GATEHOUSE_MAIL_FROM'] as const;
 
+const AUDIT_FORWARD_KEYS = [
+  'GATEHOUSE_AUDIT_FORWARD_URL',
+  'GATEHOUSE_AUDIT_FORWARD_CLIENT_SECRET',
+] as const;
+
 const KEY_GROUPS = [
   { keys: ADMIN_KEYS, name: 'GATEHOUSE_ADMIN_*' },
   { keys: MAIL_KEYS, name: 'GATEHOUSE_SMTP_URL / GATEHOUSE_MAIL_FROM' },
+  { keys: AUDIT_FORWARD_KEYS, name: 'GATEHOUSE_AUDIT_FORWARD_*' },
 ] as const;
 
 export const envSchema = z
@@ -46,6 +52,15 @@ export const envSchema = z
       .default(0),
     GATEHOUSE_SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
     GATEHOUSE_MAIL_FROM: z.string().trim().min(1).optional(),
+    GATEHOUSE_AUDIT_FORWARD_URL: z
+      .url({ protocol: /^https?$/ })
+      .refine((value) => !value.endsWith('/'), 'must not end with "/"')
+      .optional(),
+    GATEHOUSE_AUDIT_FORWARD_CLIENT_ID: z
+      .string()
+      .min(1)
+      .default('gatehouse-events'),
+    GATEHOUSE_AUDIT_FORWARD_CLIENT_SECRET: z.string().min(1).optional(),
   })
   .superRefine((env, ctx) => {
     for (const group of KEY_GROUPS) {
