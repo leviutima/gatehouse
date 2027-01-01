@@ -1,8 +1,15 @@
 # Gatehouse
 
-A portaria dos seus aplicativos. Cada pessoa tem uma conta, entra uma vez no Gatehouse e acessa todos os serviços que você liberar. Quem decide quem entra, onde e com qual papel é você, no seu próprio servidor.
+**A portaria dos seus aplicativos.** Cada pessoa tem uma conta, entra uma vez e acessa os serviços que você liberar. Você decide quem entra, onde e com qual papel, no seu próprio servidor.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/audit-dark.png">
+  <img src="docs/images/audit-light.png" alt="Auditoria de um realm no console: quem entrou, quem errou a senha, quando e de qual aparelho">
+</picture>
 
 Por baixo, é um provedor de identidade (IdP) com o protocolo escrito do zero: os serviços recebem tokens OAuth 2.0 / OpenID Connect e funcionam com qualquer biblioteca desses padrões.
+
+[Rodar com Docker](#rodar-com-docker) · [Conectar uma aplicação](#conectar-uma-aplicação) · [Produção](#produção) · [Glossário](docs/glossary.md)
 
 ## O que ele faz
 
@@ -18,6 +25,43 @@ Por baixo, é um provedor de identidade (IdP) com o protocolo escrito do zero: o
 - **Auditoria** de acessos, senhas erradas e ações de administradores, guardada por 180 dias.
 - **Console de administração** para realms, clients, usuários, papéis, sessões e chaves.
 - **Tela da conta** para cada usuário trocar o email e a senha, configurar a verificação em duas etapas e encerrar sessões.
+
+## Por dentro
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/login-dark.png">
+  <img src="docs/images/login-light.png" alt="Tela de login do realm Acme">
+</picture>
+
+**Login** em português e inglês
+
+</td>
+<td width="33%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/users-dark.png">
+  <img src="docs/images/users-light.png" alt="Lista de usuários no console de administração">
+</picture>
+
+**Console** para usuários, clients, papéis e chaves
+
+</td>
+<td width="33%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/account-dark.png">
+  <img src="docs/images/account-light.png" alt="Página de perfil de um usuário">
+</picture>
+
+**Conta** que cada pessoa cuida sozinha
+
+</td>
+</tr>
+</table>
 
 ## Rodar com Docker
 
