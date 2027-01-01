@@ -1,6 +1,8 @@
 # Gatehouse
 
-Provedor de identidade (IdP) com login único, no estilo do Keycloak. Os usuários entram uma vez no Gatehouse e acessam todos os seus serviços, que recebem tokens OAuth 2.0 / OpenID Connect.
+A portaria dos seus aplicativos. Cada pessoa tem uma conta, entra uma vez no Gatehouse e acessa todos os serviços que você liberar. Quem decide quem entra, onde e com qual papel é você, no seu próprio servidor.
+
+Por baixo, é um provedor de identidade (IdP) com o protocolo escrito do zero: os serviços recebem tokens OAuth 2.0 / OpenID Connect e funcionam com qualquer biblioteca desses padrões.
 
 ## O que ele faz
 

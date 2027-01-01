@@ -24,7 +24,7 @@ Siglas e termos que aparecem no código, nos tokens e nas respostas HTTP do Gate
 
 | Sigla | Nome | O que é |
 |---|---|---|
-| **IdP** | Identity Provider | Provedor de identidade: o sistema que autentica usuários e aplicações e emite tokens dizendo quem eles são. O Gatehouse é um IdP, no mesmo estilo do Keycloak. |
+| **IdP** | Identity Provider | Provedor de identidade: o sistema que autentica usuários e aplicações e emite tokens dizendo quem eles são. O Gatehouse é um IdP. |
 | **SSO** | Single Sign-On | Login único: o usuário entra uma vez no IdP e passa a acessar várias aplicações sem logar de novo em cada uma. |
 | **OAuth 2.0** | — | Protocolo de **autorização** (RFC 6749). Define como uma aplicação obtém um *access token* para acessar recursos em nome de alguém ou dela mesma. |
 | **OIDC** | OpenID Connect | Camada de **autenticação** sobre o OAuth 2.0. Acrescenta o `id_token`, que diz quem o usuário é. É por isso que as rotas ficam em `/protocol/openid-connect/`. |
