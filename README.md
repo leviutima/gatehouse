@@ -117,3 +117,7 @@ Uma API que recebe tokens pode validá-los de duas formas:
 | [`docs/glossary.md`](docs/glossary.md) | Termos, claims e códigos de erro |
 
 As mudanças seguem o caminho `feature → develop → staging → main`, sempre por pull request.
+
+## Licença
+
+O Gatehouse usa a [licença MIT](LICENSE).
