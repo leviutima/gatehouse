@@ -70,6 +70,10 @@ export const audit: Messages['audit'] = {
     signing_key_rotated: 'Rotated the signing key',
     signing_key_revoked: 'Revoked the signing key',
   },
+  roleChanges: {
+    user_role_assigned: 'Gave the role <subject/> to the user <user/>',
+    user_role_removed: 'Took the role <subject/> from the user <user/>',
+  },
   details: {
     pwd: 'password',
     otp: 'two-step verification',
