@@ -1,10 +1,10 @@
 import { TableCell, TableRow } from '@leviutima/ds'
 import { Link } from '@tanstack/react-router'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import type { AuditEvent } from '@/entities/audit-event'
 import { deviceLabel, deviceOf } from '@/entities/user-session'
 import { formatDateTime } from '@/shared/lib/date-time'
-import { eventDetails, eventLabel } from '../model/event-details/event-details.ts'
+import { eventDetails, eventLabel, roleChangeOf } from '../model/event-details/event-details.ts'
 
 const DELETED = 'user_deleted'
 
@@ -17,6 +17,7 @@ export function AuditRow({ realm, event }: AuditRowProps) {
   const { t, i18n } = useTranslation()
   const { actor, user } = event
   const details = eventDetails(event, t)
+  const roleChange = roleChangeOf(event)
   const aboutSomeoneElse = user && user.id !== actor?.id
 
   return (
@@ -27,20 +28,34 @@ export function AuditRow({ realm, event }: AuditRowProps) {
         </time>
       </TableCell>
       <TableCell className="align-top">
-        <span className="font-medium">{eventLabel(event.type, t)}</span>
-        {event.subject && (
+        {roleChange && user ? (
+          <span className="font-medium">
+            <Trans
+              i18nKey={`audit.roleChanges.${roleChange}`}
+              components={{
+                subject: <Subject name={event.subject} />,
+                user: <UserLink realm={realm} user={user} />,
+              }}
+            />
+          </span>
+        ) : (
           <>
-            {' '}
-            <code className="font-mono text-xs">{event.subject}</code>
-          </>
-        )}
-        {aboutSomeoneElse && (
-          <>
-            {' '}
-            {event.type === DELETED ? (
-              t('audit.removedUser')
-            ) : (
-              <UserLink realm={realm} user={user} />
+            <span className="font-medium">{eventLabel(event.type, t)}</span>
+            {event.subject && (
+              <>
+                {' '}
+                <Subject name={event.subject} />
+              </>
+            )}
+            {aboutSomeoneElse && (
+              <>
+                {' '}
+                {event.type === DELETED ? (
+                  t('audit.removedUser')
+                ) : (
+                  <UserLink realm={realm} user={user} />
+                )}
+              </>
             )}
           </>
         )}
@@ -74,16 +89,20 @@ export function AuditRow({ realm, event }: AuditRowProps) {
   )
 }
 
+function Subject({ name }: { name: string | null }) {
+  return <code className="font-mono text-xs font-normal">{name}</code>
+}
+
 function UserLink({ realm, user }: { realm: string; user: { id: string; name: string | null } }) {
   const { t } = useTranslation()
   if (user.name === null) {
-    return <span className="text-muted-foreground">{t('audit.removedUser')}</span>
+    return <span className="font-normal text-muted-foreground">{t('audit.removedUser')}</span>
   }
   return (
     <Link
       to="/realms/$realm/users/$userId"
       params={{ realm, userId: user.id }}
-      className="underline-offset-4 hover:underline"
+      className="font-normal underline-offset-4 hover:underline"
     >
       {user.name}
     </Link>
