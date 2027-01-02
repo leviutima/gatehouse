@@ -12,6 +12,10 @@ is_running() {
   docker compose ps --status running --services | grep -qx "backend-$1"
 }
 
+is_healthy() {
+  [ "$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q "$1")")" = healthy ]
+}
+
 old=$(cat .active 2>/dev/null || true)
 if [ -z "$old" ] || ! is_running "$old"; then
   old=""
@@ -40,7 +44,7 @@ fi
 docker compose run --rm -T migrate
 
 for service in "backend-$new" "console-$new"; do
-  if ! docker compose up -d --no-deps --wait --wait-timeout 90 "$service"; then
+  if ! docker compose up -d --no-deps --wait --wait-timeout 90 "$service" || ! is_healthy "$service"; then
     docker compose logs --no-color --tail 40 "$service" || true
     docker compose stop "backend-$new" "console-$new"
     echo "$TAG did not become healthy. ${old:-Nothing} is still serving."
