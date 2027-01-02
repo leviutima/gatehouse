@@ -9,7 +9,7 @@
 
 Por baixo, é um provedor de identidade (IdP) com o protocolo escrito do zero: os serviços recebem tokens OAuth 2.0 / OpenID Connect e funcionam com qualquer biblioteca desses padrões.
 
-[Rodar com Docker](#rodar-com-docker) · [Conectar uma aplicação](#conectar-uma-aplicação) · [Produção](#produção) · [Glossário](docs/glossary.md)
+[Arquitetura](#arquitetura) · [Como se conecta](#como-se-conecta) · [Rodar com Docker](#rodar-com-docker) · [Conectar uma aplicação](#conectar-uma-aplicação) · [Produção](#produção) · [Glossário](docs/glossary.md)
 
 ## O que ele faz
 
@@ -62,6 +62,78 @@ Por baixo, é um provedor de identidade (IdP) com o protocolo escrito do zero: o
 </td>
 </tr>
 </table>
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+  app[Seu app] -->|login e tokens| oidc
+  console[Console] -->|token de administrador| admin
+  subgraph backend[Backend]
+    oidc[OAuth 2.0 / OpenID Connect]
+    admin[Admin API]
+    regras[Regras do domínio]
+    oidc --> regras
+    admin --> regras
+  end
+  regras --> banco[(PostgreSQL)]
+  api[Sua API] -.->|busca a chave pública| oidc
+```
+
+O backend é um serviço só, dividido em módulos como `realms`, `clients`, `sessions` e `signing-keys`. Cada módulo separa as regras do que é detalhe: o domínio não conhece NestJS, Prisma nem HTTP.
+
+| Decisão | Por quê |
+|---|---|
+| **Protocolo escrito aqui**, sem biblioteca de servidor OAuth | O login é o produto. PKCE, rotação de tokens e detecção de reuso são código deste repositório, com testes |
+| **Realms isolados** | Cada produto tem usuários, chaves e emissor próprios. Um token de um realm não vale em outro |
+| **Regras separadas da infraestrutura** | Os testes de unidade usam repositórios em memória. Trocar o banco não mexe em quem pode entrar |
+| **Tudo que importa no PostgreSQL** | Sessões, tokens e chaves sobrevivem à troca de versão. Publicar não desloga ninguém |
+| **Tokens assinados** | Cada API confere o token com a chave pública, sem consultar o Gatehouse a cada pedido |
+| **Console como um client comum** | Ele entra pelo mesmo login e usa a mesma Admin API que qualquer automação pode usar |
+| **Console em Feature-Sliced Design** | As camadas só importam para baixo, e o lint recusa o que fugir disso |
+| **O servidor busca a versão nova** | O GitHub nunca recebe acesso à máquina. Se a versão nova não ficar saudável, a antiga continua atendendo |
+
+## Como se conecta
+
+O Gatehouse atende qualquer aplicação que fale OpenID Connect. Estes projetos já usam:
+
+```mermaid
+flowchart LR
+  subgraph celular[Celular]
+    hubapp[App Life Hub]
+    argosapp[App Argos]
+  end
+  subgraph servidor[Servidor de casa]
+    gate[Gatehouse<br/>contas e tokens]
+    hub[Life Hub<br/>o dia, os livros e a casa]
+    argos[Argos<br/>histórico e conversa]
+  end
+  pc[Computador]
+  leitor[Leitor de livros]
+
+  celular -->|login| gate
+  celular -->|conversa| argos
+  hubapp -->|dados e comandos| hub
+  gate -->|auditoria, sem nomes| argos
+  hub -->|o que aconteceu| argos
+  argos -->|pedidos| hub
+  pc -->|busca comandos| hub
+  leitor -->|livros e progresso| hub
+
+  classDef aqui stroke-width:4px
+  class gate aqui
+```
+
+| Projeto | Papel no conjunto |
+|---|---|
+| **Gatehouse** (este) | Guarda as contas e emite os tokens que os outros conferem |
+| [Life Hub](https://github.com/leviutima/life-hub) | Guarda tarefas, hábitos, metas e livros, e comanda o computador |
+| [Argos](https://github.com/leviutima/assistant) | Recebe o que acontece nos outros, avisa e executa pedidos |
+| [Design System](https://github.com/leviutima/Design-System) | Dá a aparência: componentes prontos para a web e o modelo dos apps |
+
+- **Os apps** têm a própria tela de login e trocam a senha por tokens direto com o Gatehouse. Os backends deles nunca veem a senha.
+- **Os serviços** falam entre si com `client_credentials`. Cada um tem seu client e só alcança o que é dele.
+- **A auditoria** pode ser enviada ao Argos em segundo plano, com identificadores no lugar de nomes, endereços de rede e navegador. Vem desligada, e nenhum login espera por ela.
 
 ## Rodar com Docker
 
