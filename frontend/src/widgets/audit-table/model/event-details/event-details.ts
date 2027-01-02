@@ -33,6 +33,16 @@ const detailKeys = [
   'keyRotationDays',
 ] as const
 
+const roleChanges = ['user_role_assigned', 'user_role_removed'] as const
+
+export function roleChangeOf({
+  type,
+  subject,
+  user,
+}: AuditEvent): (typeof roleChanges)[number] | undefined {
+  return subject && user ? roleChanges.find((change) => change === type) : undefined
+}
+
 export function eventLabel(type: string, t: TFunction): string {
   return isAuditEventType(type) ? t(`audit.events.${type}`) : type
 }

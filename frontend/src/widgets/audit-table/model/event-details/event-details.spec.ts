@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next'
 import { describe, expect, it } from 'vitest'
 import type { AuditEvent } from '@/entities/audit-event'
-import { eventDetails, eventLabel } from './event-details.ts'
+import { eventDetails, eventLabel, roleChangeOf } from './event-details.ts'
 
 const t = ((key: string, values?: Record<string, string>) =>
   values ? `${key}:${Object.values(values).join('/')}` : key) as unknown as TFunction
@@ -27,6 +27,26 @@ describe('eventLabel', () => {
 
   it('shows the raw type when it does not know it', () => {
     expect(eventLabel('something_new', t)).toBe('something_new')
+  })
+})
+
+describe('roleChangeOf', () => {
+  const user = { id: 'u1', name: 'diego.rocha' }
+
+  it.each(['user_role_assigned', 'user_role_removed'])('knows %s', (type) => {
+    expect(roleChangeOf({ ...event, type, subject: 'support', user })).toBe(type)
+  })
+
+  it('leaves the other events out', () => {
+    expect(roleChangeOf({ ...event, type: 'role_created', subject: 'support', user })).toBe(
+      undefined,
+    )
+  })
+
+  it('needs both the role and the user', () => {
+    const type = 'user_role_assigned'
+    expect(roleChangeOf({ ...event, type, subject: 'support' })).toBe(undefined)
+    expect(roleChangeOf({ ...event, type, user })).toBe(undefined)
   })
 })
 
