@@ -68,6 +68,10 @@ export const audit = {
     signing_key_rotated: 'Rotacionou a chave de assinatura',
     signing_key_revoked: 'Revogou a chave de assinatura',
   },
+  roleChanges: {
+    user_role_assigned: 'Deu a role <subject/> ao usuário <user/>',
+    user_role_removed: 'Tirou a role <subject/> do usuário <user/>',
+  },
   details: {
     pwd: 'senha',
     otp: 'verificação em duas etapas',
